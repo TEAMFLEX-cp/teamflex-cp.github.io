@@ -10009,9 +10009,13 @@ function renderSettleDetail(s){
     var qtyFmt=r.qty?r.qty.toLocaleString('ko-KR'):'-';
     var priceFmt=r.price?fmt(r.price)+'원':'-';
     var subFmt=r.subtotal?fmt(r.subtotal)+'원':'-';
+    // [_tf_bkdate_v1] 백업요청·백업지원: '수익항목' 표시 없이 이름 옆에 날짜(정산 프로그램이 보낸 date='MM/DD')
+    var _isBk=/백업(요청|지원)/.test(String(r.name||''));
+    var _bkDt=(function(d){var mt=String(d||'').match(/^(\d{1,2})\/(\d{1,2})$/);return mt?(+mt[1])+'월 '+(+mt[2])+'일':'';})(r.date);
     return '<tr>'+
       '<td style="text-align:left;font-weight:600;word-break:keep-all;white-space:normal;line-height:1.25;font-size:11px;padding:4px 2px 4px 4px">'+r.name+
-        '<div style="font-size:9px;color:#5c6bc0;margin-top:1px">'+r.type+'</div></td>'+
+        (_bkDt?'<span style="display:inline-block;background:#e8eaf6;color:#283593;border-radius:5px;padding:0 5px;margin-left:4px;font-size:9.5px;font-weight:700;white-space:nowrap">'+_bkDt+'</span>':'')+
+        (_isBk?'':'<div style="font-size:9px;color:#5c6bc0;margin-top:1px">'+r.type+'</div>')+'</td>'+
       '<td style="text-align:right;padding:4px 2px;vertical-align:middle">'+
         '<div style="font-size:11px;'+ell+'">'+qtyFmt+'</div>'+
         '<div style="color:#888;font-size:9px;'+ell+'">'+priceFmt+'</div></td>'+
