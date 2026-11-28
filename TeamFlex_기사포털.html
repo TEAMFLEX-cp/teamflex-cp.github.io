@@ -1894,6 +1894,10 @@ function sbSaveAnn(ann){
 // sendPushToAll → 하단에 async 버전(targetName 지원)으로 통합
 
 // ── Supabase에 스케줄 변경 저장 (웹앱 → Supabase → PC 자동 반영) ────
+function tfCopyId(t){t=String(t||'');var done=function(){try{showToast('아이디 복사됨: '+t,true);}catch(e){}};
+  try{if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t).then(done,function(){_tfCopyFb(t);done();});return;}}catch(e){}
+  _tfCopyFb(t);done();}
+function _tfCopyFb(t){try{var a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.position='fixed';a.style.top='-1000px';document.body.appendChild(a);a.select();a.setSelectionRange(0,t.length);document.execCommand('copy');document.body.removeChild(a);}catch(e){}}
 function showToast(msg,ok){
   var t=document.createElement('div');
   t.textContent=msg;
@@ -10063,7 +10067,10 @@ function renderSettleDetail(s){
 
   // 공통 헤더 렌더 함수
   function _makeHero(extraNote){
-    var infoLine=hdrLine?'<div style="font-size:10px;opacity:.6;margin-bottom:8px">'+hdrLine+'</div>':'';
+    // [_tf_idcopy_v1] 정산 화면 맨 위 'ID: xxx@df' → 누르면 복사
+    var _hid=((hdrLine||'').match(/ID:\s*(\S+)/)||[])[1]||'';
+    var _hdrHtml=_hid?String(hdrLine).replace(_hid,'<span onclick="event.stopPropagation();tfCopyId(\''+_hid+'\')" title="눌러서 아이디 복사" style="cursor:pointer;text-decoration:underline dotted;padding:2px 4px;border-radius:5px;background:rgba(255,255,255,.18)">'+_hid+' &#x1F4CB;</span>'):hdrLine;
+    var infoLine=hdrLine?'<div style="font-size:10px;opacity:.6;margin-bottom:8px">'+_hdrHtml+'</div>':'';
     // 세금계산서: 작게, 옅은 노란색
     var taxBlock='<div style="display:inline-block;background:rgba(255,255,255,.15);border-radius:10px;padding:6px 16px;margin-bottom:10px">'+
       '<div style="font-size:10px;color:rgba(255,255,255,.75);margin-bottom:2px">'+(mLabel?mLabel+' ':'')+'세금계산서 발행금액</div>'+
