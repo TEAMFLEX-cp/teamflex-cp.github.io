@@ -3705,7 +3705,7 @@ async function registerSW(){
   if(!('serviceWorker' in navigator)){window._swRegError='serviceWorker 미지원 브라우저';return null;}
   try{
     var reg=null;
-    try{ reg=await navigator.serviceWorker.getRegistration('/'); }catch(e){}
+    try{ reg=await navigator.serviceWorker.getRegistration('/c/sowon/');if(reg&&reg.scope.indexOf('/c/sowon/')<0)reg=null; }catch(e){}
     if(reg&&reg.active&&reg.active.scriptURL&&reg.active.scriptURL.indexOf('blob:')>=0){ try{await reg.unregister();}catch(e){} reg=null; }
     if(!reg){ reg=await navigator.serviceWorker.register('/c/sowon/sw.js',{scope:'/c/sowon/'}); console.log('[SW] 등록 시도'); }
     if(reg&&!reg.active){ try{ var rdy=await Promise.race([navigator.serviceWorker.ready, new Promise(function(res){setTimeout(function(){res(null);},4000);})]); if(rdy)reg=rdy; }catch(e){} }
@@ -4377,11 +4377,11 @@ function clearCacheAndReload(){
   try{localStorage.setItem('tf_cache_cleared','1');}catch(e){}
   if('serviceWorker' in navigator){
     navigator.serviceWorker.getRegistrations().then(function(regs){
-      return Promise.all(regs.map(function(r){return r.unregister();}));
+      return Promise.all(regs.filter(function(r){return String(r.scope||'').indexOf('/c/sowon/')>=0;}).map(function(r){return r.unregister();}));
     }).then(function(){
       return caches.keys();
     }).then(function(keys){
-      return Promise.all(keys.map(function(k){return caches.delete(k);}));
+      return Promise.all(keys.filter(function(k){return k.indexOf('sowon-')===0;}).map(function(k){return caches.delete(k);}));
     }).then(function(){
       window.location.reload(true);
     }).catch(function(){window.location.reload(true);});
@@ -6315,6 +6315,7 @@ function launchApp(){
 
 function _swPostMessage(data){
   if(!navigator.serviceWorker||!navigator.serviceWorker.controller)return;
+  if(String(navigator.serviceWorker.controller.scriptURL||'').indexOf('/c/sowon/')<0)return;
   try{navigator.serviceWorker.controller.postMessage(data);}catch(e){}
 }
 
