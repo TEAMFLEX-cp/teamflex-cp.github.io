@@ -279,7 +279,7 @@ function vDash(){
    '<td>'+(own?'<div class="st">'+pill(pr.poller?'ok':ps.cls==='unk'?'unk':'bad',pr.poller?'작동 중':'확인 필요')+'<small>'+ago(ps.a)+'</small></div>':'<span class="muted">도입 후 표시</span>')+'</td>'+
    '<td>'+(own?'<div class="st">'+pill(pr.fresh?'ok':'bad',pr.fresh?'작동 중':'확인 필요')+'</div>':'<span class="muted">—</span>')+'</td>'+
    '<td><div class="st">'+(own&&pr.session!=null?pill(pr.session?'ok':'bad',pr.session?'로그인 유지':'로그인 필요'):connPill(t))+'<small>'+esc(t&&t.account_id||'')+'</small></div></td>'+
-   '<td>'+connPill(m)+'</td>'+
+   '<td><div class="st">'+connPill(m)+'<small>'+esc(m&&m.account_id||'')+'</small></div></td>'+
    '<td>'+(hbc?'<div class="st">'+pill(hbc.age_s<60&&hbc.info&&hbc.info.ok!==false?'ok':hbc.age_s<180?'warn':'bad',hbc.age_s<60?'작동 중':'신호 늦음')+'<small>'+ago(hbc.age_s)+' · 방 '+((hbc.info||{}).rooms||0)+'곳</small></div>':'<span class="muted">—</span>')+'</td>'+
    '<td>'+(own?(D.today.md==null?'—':D.today.md)+' · '+(D.today.rq==null?'—':D.today.rq)+' · '+(D.today.ann==null?'—':D.today.ann):'<span class="muted">—</span>')+'</td>'+
    '<td>'+({builtin:'통합 정산',file:'결과 파일 연동',none:'미사용'}[(sl||{}).mode]||'—')+'</td></tr>';
