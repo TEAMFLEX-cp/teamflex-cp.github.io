@@ -369,7 +369,7 @@ async function setFeat(fid,mode){var c=co(SELCO);var f=(D.features||[]).find(fun
 
 /* ── 4. 로그인 계정 (위탁 보관) ── */
 var KINDS=[['teams','Microsoft Teams','캠프 채팅방 감지 · 인입·각종요청·2회전 수량','회사 계정 (예: name@회사.onmicrosoft.com)'],['meta','쿠팡 메타어드민','신선·팀 수량 감지','메타어드민 로그인 아이디']];
-function credCards(cn,edit,fn){
+function credCards(cn,edit,fn,cid){
  var h='<div class="grid g2">';
  KINDS.forEach(function(k){
   var x=cn.find(function(z){return z.kind===k[0];})||{};
@@ -378,18 +378,59 @@ function credCards(cn,edit,fn){
    fld('비밀번호 '+(x.has_secret?'<span class="pill ok" style="margin-left:6px">금고에 저장됨</span>':''),'<input id="cpw_'+k[0]+'" type="password" autocomplete="new-password" placeholder="'+(x.has_secret?'바꿀 때만 입력 (비워두면 그대로)':'비밀번호 입력')+'">')+
    '<div class="row" style="margin-top:12px"><button class="btn pri" onclick="'+fn+'(\''+k[0]+'\')">금고에 저장</button><small class="muted">마지막 변경 '+(x.updated_at?new Date(x.updated_at).toLocaleString('ko-KR'):'—')+'</small></div>';}
   else h+=row('아이디',esc(x.account_id||'—'))+row('비밀번호',x.has_secret?pill('ok','금고에 저장됨'):pill('unk','미입력'))+row('마지막 변경',x.updated_at?new Date(x.updated_at).toLocaleString('ko-KR'):'—');
+  if(k[0]==='teams'&&cid)h+=coLive(cid);   /* [r10] 서버 로그인 연동 */
   if(k[0]==='meta')h+='<div class="help" style="margin:12px 0 0">메타어드민은 로그인할 때 <b>2차 인증 번호</b>를 받아요. 서버가 로그인을 시작하면 이 화면에 “인증 번호 입력” 칸이 떠요 (새 감지 전환 단계에서 연결돼요).</div>';
   h+='</div>';
  });
  return h+'</div>';
 }
+
+/* ── [r10] 업체 팀즈 서버 로그인 연동: [로그인 시도] 버튼 · 인증 번호 입력 · 감지할 방 고르기 ── */
+var _coT={},_coDirty={},_coRoomsAt={};
+function _coH(){return {apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'}}
+async function coGet(k){try{var rr=await fetch(SB_URL+'/rest/v1/app_settings?select=value&key=eq.'+encodeURIComponent(k),{headers:_coH(),cache:'no-store'});var j=await rr.json();var v=j&&j[0]&&j[0].value;if(typeof v==='string'){try{return JSON.parse(v)}catch(e){return v}}return v||null}catch(e){return null}}
+async function coPut(k,v){var rr=await fetch(SB_URL+'/rest/v1/app_settings?on_conflict=key',{method:'POST',headers:Object.assign(_coH(),{Prefer:'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify({key:k,value:JSON.stringify(v)})});if(!rr.ok)throw new Error('HTTP '+rr.status+' '+(await rr.text()).slice(0,120));}
+function coLive(cid){setTimeout(function(){coLivePoll(cid,true)},60);return '<div id="colive_'+cid+'" style="margin-top:14px;border-top:1px dashed #e2e8f0;padding-top:12px"><span class="muted">서버 연결 상태 불러오는 중…</span></div>';}
+var CO_ST={logging:['run','서버가 로그인 중…'],need_code:['warn','인증 번호 필요'],ok:['ok','서버 연결 정상'],fail:['bad','로그인 필요']};
+async function coLivePoll(cid,force){
+ var el=document.getElementById('colive_'+cid);if(!el)return;
+ var st=await coGet('qo_co_state_'+cid)||{},rm=await coGet('qo_co_rooms_'+cid),sel=await coGet('qo_co_roomsel_'+cid)||{rooms:[]};
+ var ae=document.activeElement;var busy=ae&&el.contains(ae)&&/^(INPUT|SELECT)$/.test(ae.tagName);
+ if(!busy&&(force||!_coDirty[cid]))el.innerHTML=coLiveHtml(cid,st,rm,sel);
+ clearTimeout(_coT[cid]);var fast=st.stage==='logging'||st.stage==='need_code';
+ _coT[cid]=setTimeout(function(){coLivePoll(cid)},fast?3000:15000);
+}
+function coLiveHtml(cid,st,rm,sel){
+ var m=CO_ST[st.stage]||['unk','로그인 전'];var h='<div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div><b>서버 로그인</b> '+pill(m[0]==='run'?'warn':m[0],m[1])+(st.at?' <small class="muted">'+esc(st.at)+'</small>':'')+'</div>'+
+  '<button class="btn '+(st.stage==='ok'?'':'pri')+'" '+(st.stage==='logging'?'disabled':'')+' onclick="coLogin(\''+cid+'\')">🔑 '+(st.stage==='ok'?'다시 로그인':'로그인 시도')+'</button></div>';
+ if(st.msg)h+='<div class="muted" style="margin-top:6px">'+esc(st.msg)+'</div>';
+ if(!st.stage)h+='<div class="help" style="margin:10px 0 0">아이디·비밀번호를 저장한 뒤 <b>[로그인 시도]</b>를 누르면 서버가 팀즈에 로그인해요. 인증 번호가 오면 바로 받을 수 있을 때 눌러주세요.</div>';
+ if(st.stage==='need_code'){h+='<div class="help warn" style="margin:10px 0 0"><b>마이크로소프트가 인증 번호를 보냈어요.</b> 메일·문자·인증 앱으로 받은 번호를 넣어주세요. (10분 안에)'+(st.hint?'<br><small class="muted">'+esc(st.hint).slice(0,180)+'</small>':'')+'</div>'+
+  '<div class="row" style="margin-top:8px;gap:8px"><input id="cocode_'+cid+'" inputmode="numeric" maxlength="10" placeholder="인증 번호" style="max-width:170px;letter-spacing:4px;font-weight:800;text-align:center" onkeydown="if(event.key===\'Enter\')coCode(\''+cid+'\')"><button class="btn pri" onclick="coCode(\''+cid+'\')">확인</button></div>';}
+ if(st.stage==='ok'){
+  var rooms=(rm&&rm.rooms)||[];var on={};(sel.rooms||[]).forEach(function(r){on[r.id]=r.camp||'';});
+  h+='<div style="margin-top:12px"><div class="row" style="justify-content:space-between"><b>📡 감지할 방 고르기</b><button class="btn" onclick="coRooms(\''+cid+'\')">방 목록 다시 불러오기</button></div>';
+  if(!rooms.length)h+='<div class="muted" style="margin-top:6px">방 목록을 불러오는 중이에요…</div>';
+  else{h+='<div class="muted" style="margin:4px 0 6px">감지할 캠프 방만 켜고 캠프를 골라주세요. 저장하면 <b>연습 모드(보기만)</b>로 시작돼요 — 답글·따봉·알림 없음.</div><div style="max-height:300px;overflow:auto;border:1px solid #e2e8f0;border-radius:8px">';
+   rooms.forEach(function(r,i){var c=on[r.id];h+='<div class="row" style="padding:7px 9px;border-bottom:1px solid #f1f5f9;gap:8px"><label style="flex:1;min-width:0;display:flex;gap:7px;align-items:center"><input type="checkbox" id="cor_'+cid+'_'+i+'" '+(c!==undefined?'checked':'')+' onchange="_coDirty[\''+cid+'\']=1"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(r.title)+'</span></label>'+
+    '<select id="coc_'+cid+'_'+i+'" style="width:96px" onchange="_coDirty[\''+cid+'\']=1">'+['','2','3','6','8'].map(function(v){return '<option value="'+v+'" '+((c||'')===v?'selected':'')+'>'+(v?v+'캠프':'캠프 선택')+'</option>'}).join('')+'</select><small class="muted" style="width:92px;text-align:right">'+esc((r.last||'').replace('T',' ').slice(5,16))+'</small></div>';});
+   h+='</div><div class="row" style="margin-top:8px;gap:8px"><button class="btn pri" onclick="coRoomsSave(\''+cid+'\')">감지할 방 저장</button><small class="muted">'+((sel.rooms||[]).length?'저장됨 '+sel.rooms.length+'곳 · '+esc(sel.at||''):'아직 저장 안 함')+'</small></div>';}
+  h+='</div>';}
+ return h;
+}
+async function coLogin(cid){try{await coPut('qo_co_req_'+cid,{act:'login',ts:Date.now(),by:(ME&&ME.name)||'운영자'});toast('서버에 로그인을 요청했어요 — 인증 번호가 오면 이 화면에 입력 칸이 떠요');setTimeout(function(){coLivePoll(cid,true)},2500);}catch(e){toast('요청 실패: '+(e.message||e),true);}}
+async function coCode(cid){var el=document.getElementById('cocode_'+cid);var v=(el&&el.value||'').replace(/\D/g,'');if(v.length<4)return toast('인증 번호를 확인해 주세요',true);try{await coPut('qo_co_code_'+cid,{code:v,ts:Date.now()});el.value='';toast('인증 번호를 보냈어요 — 확인 중');setTimeout(function(){coLivePoll(cid,true)},3000);}catch(e){toast('전송 실패: '+(e.message||e),true);}}
+async function coRooms(cid){try{await coPut('qo_co_req_'+cid,{act:'rooms',ts:Date.now(),by:(ME&&ME.name)||''});toast('방 목록을 다시 불러와요');setTimeout(function(){coLivePoll(cid,true)},6000);}catch(e){toast('요청 실패',true);}}
+async function coRoomsSave(cid){var rm=await coGet('qo_co_rooms_'+cid);var rooms=(rm&&rm.rooms)||[];var out=[];
+ for(var i=0;i<rooms.length;i++){var cb=document.getElementById('cor_'+cid+'_'+i),se=document.getElementById('coc_'+cid+'_'+i);if(cb&&cb.checked){if(!se||!se.value)return toast('켠 방은 캠프를 골라주세요: '+rooms[i].title,true);out.push({id:rooms[i].id,title:rooms[i].title,camp:se.value});}}
+ try{await coPut('qo_co_roomsel_'+cid,{rooms:out,at:new Date().toLocaleString('ko-KR'),by:(ME&&ME.name)||''});_coDirty[cid]=0;toast('감지할 방 '+out.length+'곳 저장 — 연습 모드로 시작돼요');coLivePoll(cid,true);}catch(e){toast('저장 실패: '+(e.message||e),true);}}
 function vConn(){
  var c=co(SELCO);if(!c)return '<h1>로그인 계정</h1>';
  var cn=by(D.connections,c.id);
  var h='<h1>로그인 계정</h1><p class="subt">팀즈·메타어드민 로그인 정보는 <b>각 업체의 대표·관리자가 QUICKOPS에 직접 로그인해서</b> 넣어요. 비밀번호는 암호화 금고에만 저장되고 운영자 화면에도 보이지 않아요. 여기서는 <b>입력됐는지·연결됐는지 상태만</b> 확인해요.</p>'+coTabs();
  if(c.is_owner){h+='<div class="help">팀플렉스는 대표님 업체라서 여기서 직접 넣어요. 지금 서버는 이미 로그인된 상태로 운영 중이고, 이 값은 <b>새 감지 방식 전환 때</b> 자동 재로그인에 쓰여요. 비워둬도 지금 운영에는 영향이 없어요.</div>';return h+credCards(cn,true,'saveCred');}
  h+='<div class="help warn">'+esc(c.name)+'의 로그인 정보는 업체가 직접 입력해요. 아직 비어 있으면 업체 대표에게 <b>QUICKOPS 로그인 → 로그인 계정</b>에서 넣어달라고 안내해주세요.</div>';
- return h+credCards(cn,false)+teamsGuide();
+ return h+credCards(cn,false,null,c.id)+teamsGuide();
 }
 async function saveCred(kind){var c=co(SELCO);var id=val('cid_'+kind),pw=document.getElementById('cpw_'+kind).value;
  if(!id&&!pw)return toast('아이디나 비밀번호를 넣어주세요',true);
@@ -442,7 +483,7 @@ function teamsGuide(){return '<div class="card" style="margin-top:14px"><h3>📘
 function vMconn(){
  var edit=ME.role!=='staff';
  return '<h1>로그인 계정</h1><p class="subt">자동 감지에 쓸 <b>팀즈·메타어드민</b> 아이디와 비밀번호를 넣어주세요. 비밀번호는 <b>암호화 금고</b>에만 저장되고, 저장한 뒤에는 이 화면과 운영팀을 포함해 <b>누구에게도 다시 보이지 않아요</b>.</p>'+
-  (edit?'':'<div class="help warn">담당자는 상태만 볼 수 있어요. 입력은 대표·관리자가 해요.</div>')+credCards(D.connections||[],edit,'saveMyCred')+teamsGuide();
+  (edit?'':'<div class="help warn">담당자는 상태만 볼 수 있어요. 입력은 대표·관리자가 해요.</div>')+credCards(D.connections||[],edit,'saveMyCred',ME&&ME.company)+teamsGuide();
 }
 async function saveMyCred(kind){var id=val('cid_'+kind),pw=document.getElementById('cpw_'+kind).value;
  if(!id&&!pw)return toast('아이디나 비밀번호를 넣어주세요',true);
