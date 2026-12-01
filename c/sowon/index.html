@@ -2228,13 +2228,43 @@ function findCurWeek(){
   return keys[0];
 }
 function weekLabel(k){
-  var w=AW[k];
+  var w=AW[k];if(!w)return '스케줄 없음';
   var sp=w.s.split('-'),ep=w.e.split('-');
   var sm=parseInt(sp[1]),sd=parseInt(sp[2]),em=parseInt(ep[1]),ed=parseInt(ep[2]);
   if(sm===em)return sm+'월 '+sd+'일 ~ '+ed+'일';
   return sm+'월 '+sd+'일 ~ '+em+'월 '+ed+'일';
 }
 function getWeekKeys(){return Object.keys(AW).sort();}
+/* [co_f04] 스케줄 처음 시작 */
+function _coSun(d){var x=new Date(d);x.setHours(12,0,0,0);x.setDate(x.getDate()-x.getDay());return x;}
+function _coDs(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
+function _coSchedEmpty(isAdm){var h='<div style="margin:24px 16px;padding:28px 20px;background:#fff;border-radius:20px;text-align:center;box-shadow:0 2px 12px rgba(0,0,0,.08);border:1.5px solid #e0e7ff"><div style="font-size:46px;margin-bottom:10px">📅</div><div style="font-size:17px;font-weight:900;color:#1e3a8a;margin-bottom:8px">아직 스케줄이 없어요</div>';
+ if(!isAdm)return h+'<div style="font-size:13px;color:#64748b;line-height:1.7">관리자가 스케줄을 올리면 여기에 보여요.</div></div>';
+ return h+'<div style="font-size:13px;color:#475569;line-height:1.7;margin-bottom:16px">① 양식을 내려받아 캠프·라우트·기사 이름을 채우고<br>② 그대로 올리면 바로 적용돼요 (캠프 → 라우트 순서로 정렬)</div>'
+ +'<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button onclick="coSchedTemplate()" style="border:none;background:#1d4ed8;color:#fff;border-radius:12px;padding:12px 18px;font-weight:900;font-size:14px">📥 양식 내려받기</button>'
+ +'<button onclick="document.getElementById(\'co-sched-file\').click()" style="border:none;background:#15803d;color:#fff;border-radius:12px;padding:12px 18px;font-weight:900;font-size:14px">📤 스케줄 올리기</button></div>'
+ +'<input type="file" id="co-sched-file" accept=".xlsx,.xls" style="display:none" onchange="coSchedUpload(this.files[0]);this.value=\'\'"><div id="co-sched-st" style="margin-top:12px;font-size:12.5px;color:#475569"></div></div>';}
+function coSchedTemplate(){hcLoadXLSX(function(ok){if(!ok){alert('엑셀 모듈 로드 실패');return;}var s=_coSun(new Date());var ds=[];for(var i=0;i<7;i++){var d=new Date(s);d.setDate(s.getDate()+i);ds.push(d);}
+ var hdr=['캠프','라우트','팀장·조장'].concat(ds.map(function(d){return d;}));var ex=['예) 1캠프','101A','홍길동'].concat(ds.map(function(){return '기사이름';}));
+ var sh=XLSX.utils.aoa_to_sheet([hdr,ex],{cellDates:true});for(var c=3;c<hdr.length;c++){var ad=XLSX.utils.encode_cell({r:0,c:c});if(sh[ad])sh[ad].z='m/d(aaa)';}
+ sh['!cols']=[{wch:10},{wch:10},{wch:14}].concat(ds.map(function(){return {wch:11};}));var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,sh,'스케줄');
+ XLSX.writeFile(wb,(window.TF_COMPANY||'')+'_스케줄_양식_'+_coDs(s)+'.xlsx');});}
+function coSchedUpload(f){if(!f)return;if(!(CU&&CU.role==='admin'))return;var st=document.getElementById('co-sched-st');if(st)st.textContent='엑셀 읽는 중…';hcLoadXLSX(async function(ok){if(!ok){alert('엑셀 모듈 로드 실패');return;}
+ try{var wb=XLSX.read(new Uint8Array(await f.arrayBuffer()),{type:'array',cellDates:true});var rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:null});
+ var hdr=rows[0]||[];var dc=[];for(var c=3;c<hdr.length;c++){var d=_sxCellDate(hdr[c]);if(d)dc.push({c:c,d:d});}
+ if(!dc.length){alert('날짜 칸(4번째 열부터)을 찾지 못했어요. 내려받은 양식을 그대로 써 주세요.');if(st)st.textContent='';return;}
+ var items=[];for(var r=1;r<rows.length;r++){var row=rows[r]||[];var camp=String(row[0]==null?'':row[0]).trim(),rt=String(row[1]==null?'':row[1]).trim(),ld=String(row[2]==null?'':row[2]).trim();if(!rt||/^예\)/.test(camp))continue;items.push({camp:camp,rt:rt,ld:ld,row:row});}
+ items.sort(function(a,b){return a.camp.localeCompare(b.camp,'ko',{numeric:true})||a.rt.localeCompare(b.rt,'ko',{numeric:true});});
+ var out=[];items.forEach(function(it){var gl=it.ld?it.ld.split(/[·\/,]/).map(function(x){return x.trim();}).filter(Boolean):[it.camp||'캠프'];
+  dc.forEach(function(x){var nm=String(it.row[x.c]==null?'':it.row[x.c]).trim();if(!nm||nm==='기사이름')return;var s=_coSun(new Date(x.d+'T12:00:00'));var e=new Date(s);e.setDate(s.getDate()+6);
+  out.push({week_start:_coDs(s),week_end:_coDs(e),work_date:x.d,route:it.rt,route_raw:it.rt,driver_name:nm,grp_leaders:JSON.stringify(gl),is_backup:false,drv_suffix:'',synced_at:new Date().toISOString()});});});
+ if(!out.length){alert('넣을 기사 배정이 없어요.');if(st)st.textContent='';return;}
+ if(!confirm(items.length+'개 라우트 · '+out.length+'칸을 스케줄로 넣을까요?'))return;
+ for(var i=0;i<out.length;i+=500){var res=await sbClient.from('weekly_schedules').upsert(out.slice(i,i+500),{onConflict:'week_start,work_date,route,driver_name'});if(res&&res.error)throw res.error;if(st)st.textContent='넣는 중… '+Math.min(out.length,i+500)+'/'+out.length;}
+ if(st)st.textContent='✅ '+out.length+'칸 넣었어요 — 새로고침합니다';setTimeout(function(){location.reload();},900);
+ }catch(e){alert('스케줄 올리기 오류: '+((e&&e.message)||e));if(st)st.textContent='';}});}
+window.coSchedTemplate=coSchedTemplate;window.coSchedUpload=coSchedUpload;
+
 
 // ── SERVICE WORKER & WEB PUSH ─────────────────────────────────────────
 var VAPID_PUBLIC_KEY='BLzatW0XMphfRY8rlynT8AIwZPHk-z5IdTWREp37m7QLJOn04RR1YIU3AG9BVuZnYFIZOqypxe9SLUJLgKCq15w';
@@ -8731,6 +8761,7 @@ function clearSchedLog(){
 }
 
 function pgMySched(){
+  if(!getWeekKeys().length)return _coSchedEmpty(false);
   if(!MY_WK)MY_WK=findCurWeek();
   var keys=getWeekKeys();
   var idx=keys.indexOf(MY_WK);
@@ -9281,6 +9312,7 @@ function colClass(di,todIdx){
 }
 function pgFullSched(){
   var isAdm=CU&&CU.role==='admin';
+  if(!getWeekKeys().length)return _coSchedEmpty(isAdm);
   if(!getFeatureCtrl('schedule','active')&&!isAdm){
     return _featureBar('schedule')+'<div style="margin:60px 16px;padding:40px 24px;background:#fff;border-radius:20px;text-align:center;box-shadow:0 2px 12px rgba(0,0,0,.08);border:1.5px solid #e0e0e0"><div style="font-size:52px;margin-bottom:16px">&#x1F512;</div><div style="font-size:17px;font-weight:800;color:#555;margin-bottom:10px">기능이 잠겼습니다</div><div style="font-size:13px;color:#999;line-height:1.7">관리자에 의해서 비활성화되었습니다.<br>업데이트 예정입니다.</div></div>';
   }
