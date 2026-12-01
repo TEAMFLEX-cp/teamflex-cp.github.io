@@ -1,0 +1,33 @@
+{
+  "name": "소원물류 기사 앱",
+  "short_name": "소원물류",
+  "description": "근무 스케줄, 정산 내역, 업무 변경 요청, 공지사항",
+  "start_url": "/c/sowon/",
+  "scope": "/c/sowon/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1e40af",
+  "orientation": "portrait",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "/c/sowon/icons/tf-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/c/sowon/icons/tf-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/c/sowon/icons/tf-180.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "id": "/c/sowon/"
+}
