@@ -12,7 +12,7 @@ self.addEventListener('install', e => {
     try {
       const c = await caches.open(CACHE_NAME);
       await Promise.all(['/c/sowon/', '/c/sowon/index.html']
-        .map(u => c.add(u).catch(() => {})));
+        .map(u => c.add(new Request(u, {cache: 'reload'})).catch(() => {})));
     } catch (_) {}
     await self.skipWaiting();
   })());
