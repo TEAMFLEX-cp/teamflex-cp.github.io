@@ -2255,7 +2255,7 @@ function coSchedUpload(f){if(!f)return;if(!(CU&&CU.role==='admin'))return;var st
  if(!dc.length){alert('날짜 칸(4번째 열부터)을 찾지 못했어요. 내려받은 양식을 그대로 써 주세요.');if(st)st.textContent='';return;}
  var items=[];for(var r=1;r<rows.length;r++){var row=rows[r]||[];var camp=String(row[0]==null?'':row[0]).trim(),rt=String(row[1]==null?'':row[1]).trim(),ld=String(row[2]==null?'':row[2]).trim();if(!rt||/^예\)/.test(camp))continue;items.push({camp:camp,rt:rt,ld:ld,row:row});}
  items.sort(function(a,b){return a.camp.localeCompare(b.camp,'ko',{numeric:true})||a.rt.localeCompare(b.rt,'ko',{numeric:true});});
- var out=[];items.forEach(function(it){var gl=it.ld?it.ld.split(/[·\/,]/).map(function(x){return x.trim();}).filter(Boolean):[it.camp||'캠프'];
+ var out=[];items.forEach(function(it){var lds=it.ld?it.ld.split(/[·\/,]/).map(function(x){return x.trim();}).filter(Boolean):[];var gl=(it.camp?[it.camp]:[]).concat(lds);if(!gl.length)gl=['캠프'];
   dc.forEach(function(x){var nm=String(it.row[x.c]==null?'':it.row[x.c]).trim();if(!nm||nm==='기사이름')return;var s=_coSun(new Date(x.d+'T12:00:00'));var e=new Date(s);e.setDate(s.getDate()+6);
   out.push({week_start:_coDs(s),week_end:_coDs(e),work_date:x.d,route:it.rt,route_raw:it.rt,driver_name:nm,grp_leaders:JSON.stringify(gl),is_backup:false,drv_suffix:'',synced_at:new Date().toISOString()});});});
  if(!out.length){alert('넣을 기사 배정이 없어요.');if(st)st.textContent='';return;}
