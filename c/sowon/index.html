@@ -18167,9 +18167,7 @@ function pgRequest(){
   var campSelect = '<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;background:#e8eaf6;border-radius:10px;padding:9px 12px">'+
     '<span style="font-size:12px;font-weight:800;color:#3949ab">&#x1F3E2; 캠프</span>'+
     '<select id="rq-camp-select" onchange="rqSetCamp(this.value)" style="flex:1;padding:6px 10px;border:1.5px solid #7986cb;border-radius:8px;font-size:13px;font-weight:700;color:#3949ab;background:#fff;cursor:pointer">'+
-      '<option value="일산3캠프"'+(rqGetCamp()==='일산3캠프'?' selected':'')+'>일산3캠프</option>'+
-      '<option value="일산6캠프"'+(rqGetCamp()==='일산6캠프'?' selected':'')+'>일산6캠프</option>'+
-      '<option value="일산8캠프2wave"'+(rqGetCamp()==='일산8캠프2wave'?' selected':'')+'>일산8캠프2wave</option>'+
+      _rqCampOpts()+
     '</select>'+
     '<span style="font-size:10px;color:#7986cb">전송 채팅방 구분</span>'+
   '</div>';
@@ -19037,7 +19035,7 @@ function rqBcChip(kind){if(_rqBcMode()!=='bc'){try{localStorage.setItem('rq_bc_m
 /* 바코드 캠프(ISN3 등)와 선택 캠프가 다르면 알려주기 */
 function _rqBcCampWarn(kind){try{var inf=window._rqBcInfo||{};var raw=window._rqRetRaw[kind]||'';var nums=[];rqParsePairs(raw).forEach(function(p){if(inf[p.wb])nums.push(inf[p.wb]);});if(!nums.length)return '';
   var cs={};nums.forEach(function(t){var m=String(t).match(/ISN(\d)/i);if(m)cs[m[1]]=1;});var ks=Object.keys(cs);if(ks.length!==1)return '';var k=ks[0];var cur=(String(rqGetCamp()).match(/(\d)/)||[])[1];if(k===cur)return '';
-  var v=k==='8'?'일산8캠프2wave':(k==='6'?'일산6캠프':'일산3캠프');
+  var v=_rqCampByDigit(k);if(!v)return '';
   return '<div style="background:#fff8e1;border:1.5px solid #ffb300;border-radius:9px;padding:8px 10px;margin:-2px 0 8px;font-size:12.5px;font-weight:800;color:#e65100;display:flex;align-items:center;gap:8px">⚠ 바코드는 '+k+'캠프 송장이에요<button onclick="rqBcFixCamp(\''+v+'\',\''+kind+'\')" style="margin-left:auto;border:none;background:#ef6a2b;color:#fff;border-radius:8px;padding:6px 10px;font-weight:900;font-size:12px;cursor:pointer">'+k+'캠프로 바꾸기</button></div>';}catch(e){return '';}}
 function rqBcFixCamp(v,kind){try{window.rqSetCamp(v);}catch(e){}try{rqCampPaint();}catch(e){}rqRenderBody();try{showToast('✅ 캠프를 바꿨어요',true);}catch(e){}}
 var _ZXP=null;
@@ -19404,7 +19402,7 @@ var _rqOldBusy=false;
 
 // ── [v873] 타캠프 반품 반납 확인 요청 ─────────────────────────────────
 //   다른 캠프에 반품을 반납했을 때, 그 캠프 팀즈방에 '정상 수량 반납 확인' 요청을 남김
-var _RC_CAMPS=[{v:'일산3캠프',l:'일산3캠프'},{v:'일산6캠프',l:'일산6캠프'},{v:'일산8캠프2wave',l:'일산8캠프'}];
+var _RC_CAMPS=[];/*[co_f05]*/
 function _rcLbl(v){v=String(v||'');for(var i=0;i<_RC_CAMPS.length;i++){if(_RC_CAMPS[i].v===v)return _RC_CAMPS[i].l;}return v.replace(/2wave$/,'');}
 function _rcNowLocal(){var d=new Date();var k=new Date(d.getTime()+(9*60+d.getTimezoneOffset())*60000);function z(n){return (n<10?'0':'')+n;}return k.getFullYear()+'-'+z(k.getMonth()+1)+'-'+z(k.getDate())+'T'+z(k.getHours())+':'+z(k.getMinutes());}
 function _rcFmt(s){var m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);if(!m)return '';var d=new Date(+m[1],+m[2]-1,+m[3]);var w='일월화수목금토'.charAt(d.getDay());return (+m[2])+'/'+(+m[3])+'('+w+') '+m[4]+':'+m[5];}
@@ -19481,7 +19479,7 @@ async function rqAdSubmit(){var w=_rqAdWbs(window._rqAdRaw||'');if(!w.length){al
 /* [v975] 채번 / 반품 송장 출력 요청 → 서버가 캠프별 쿠팡 구글 서베이에 대신 제출
    - 링크: app_settings.chaebun_cfg (관리자 ⚙️ 링크)  - 아이디: 기사 정보의 쿠팡 아이디 자동
    - 기사: 제출한 건은 다음날까지만 보임 / 관리자: 하루 지난 건은 아래에 접힘 / 서버 기록 7일 후 자동 삭제 */
-var _CB_DEF={'일산3캠프':{url:'',mc:['본캠프','덕은MB','양평MB']},'일산6캠프':{url:'',mc:['본캠프']},'일산8캠프2wave':{url:'',mc:['본캠프']}};
+var _CB_DEF={};/*[co_f05]*/
 window._cbCfg=null;window._cbJob=window._cbJob||'chae';window._cbQty=window._cbQty||1;window._cbMc=window._cbMc||'';window._cbRaw=window._cbRaw||'';window._cbDrv=window._cbDrv||'';
 async function _cbLoadCfg(force){if(window._cbCfg&&!force)return window._cbCfg;var c={};
   try{var r=await sbClient.from('app_settings').select('value').eq('key','chaebun_cfg').maybeSingle();var v=r&&r.data&&r.data.value;if(typeof v==='string')v=JSON.parse(v);if(v&&typeof v==='object')c=v;}catch(e){}
@@ -19963,7 +19961,7 @@ function rqRaText(){var sep='─'.repeat(12);var w=window._raWbs||[];var why=_RA
   return '■ 재할당 요청 ['+rqGetCamp()+'] ■\n'+sep+'\n'+(w.length?w.map(function(x){return '운송장번호: '+x;}).join('\n'):'운송장번호: ')+'\n\n사유: '+(why?why[3]:'(원인 선택)')+'\n\n재할당 부탁드립니다.\n'+sep+'\n요청자: '+((CU&&CU.name)||'');}
 function rqRaPv(){var p=document.getElementById('rq-ra-pv');if(p)p.textContent=rqRaText();}
 function _raCampWarn(){try{var inf=window._rqBcInfo||{};var cs={};(window._raWbs||[]).forEach(function(w){var m=String(inf[w]||'').match(/ISN(\d)/i);if(m)cs[m[1]]=1;});var ks=Object.keys(cs);if(ks.length!==1)return '';var k=ks[0];var cur=(String(rqGetCamp()).match(/(\d)/)||[])[1];if(k===cur)return '';
-  var v=k==='8'?'일산8캠프2wave':(k==='6'?'일산6캠프':'일산3캠프');
+  var v=_rqCampByDigit(k);if(!v)return '';
   return '<div style="background:#fff8e1;border:1.5px solid #ffb300;border-radius:9px;padding:8px 10px;margin:0 0 8px;font-size:12.5px;font-weight:800;color:#e65100;display:flex;align-items:center;gap:8px">⚠ 바코드는 '+k+'캠프 송장이에요<button onclick="rqBcFixCamp(\''+v+'\',\'realloc\')" style="margin-left:auto;border:none;background:#ef6a2b;color:#fff;border-radius:8px;padding:6px 10px;font-weight:900;font-size:12px;cursor:pointer">'+k+'캠프로 바꾸기</button></div>';}catch(e){return '';}}
 function rqReallocForm(){
   if(!document.getElementById('rq-css')) document.head.insertAdjacentHTML('beforeend',_rqCSS);
@@ -20000,7 +19998,7 @@ async function rqSendRealloc(){var w=window._raWbs||[];
   if(!_ok)return;window._raWbs=[];window._raWhy='';rqRenderBody();try{var o=document.getElementById('rq-ra-ok');if(o){o.style.display='block';setTimeout(function(){o.style.display='none';},4000);}}catch(e){}}
 
 function rqGetCamp(){
-  try{ var v=localStorage.getItem('rqCamp'); return v||'일산3캠프'; }catch(e){ return window._rqCamp||'일산3캠프'; }
+  try{ var v=localStorage.getItem('rqCamp'); return v||((_RQ_CAMPS[0]||[''])[0]); }catch(e){ return window._rqCamp||((_RQ_CAMPS[0]||[''])[0]); }
 }
 /* [v850] 기사 스케줄(오늘 이후 가장 가까운 근무) 라우트의 캠프로 자동 선택 — 기사가 직접 바꾸면 그 선택 유지 */
 async function rqAutoCamp(){try{
@@ -20011,14 +20009,30 @@ async function rqAutoCamp(){try{
   var r=await sbClient.from('weekly_schedules').select('route,work_date,driver_name').gte('work_date',t).like('driver_name',nm+'%').order('work_date',{ascending:true}).limit(20);
   var rows=((r&&r.data)||[]).filter(function(x){return splitDriverSuffix(String(x.driver_name||'').replace(/★/g,'').trim()).base===nm;});
   for(var i=0;i<rows.length;i++){var pl=_rrPlaceAt(rows[i].route,rows[i].work_date);var m=String(pl).match(/(\d)\s*캠프/);if(!m)continue;
-    var v=m[1]==='8'?'일산8캠프2wave':(m[1]==='6'?'일산6캠프':'일산3캠프');if(window._rqCampManual===_td)return;
+    var v=_rqCampByDigit(m[1]);if(!v)continue;if(window._rqCampManual===_td)return;
     window._rqCamp=v;try{localStorage.setItem('rqCamp',v);}catch(e){}
     document.querySelectorAll('#rq-camp-select').forEach(function(s){s.value=v;});try{rqCampPaint();}catch(_p){}try{if(_rqTab==='realloc')rqRaPv();}catch(_q){}return;}
 }catch(e){console.warn('rqAutoCamp',e);}}
 /* [v969] 캠프 선택: 드롭다운 대신 3캠프·6캠프·8캠프 버튼(누르면 선택 표시) */
-var _RQ_CAMPS=[['일산3캠프','3캠프'],['일산6캠프','6캠프'],['일산8캠프2wave','8캠프']];
+var _RQ_CAMPS=[];/*[co_f05]*/
+/* [co_f05] 업체별 요청 캠프 */
+function _rqCampOpts(){var cur=rqGetCamp();if(!_RQ_CAMPS.length)return '<option value="">캠프 없음 (⚙ 캠프 설정)</option>';return _RQ_CAMPS.map(function(c){return '<option value="'+c[0]+'"'+(cur===c[0]?' selected':'')+'>'+c[1]+'</option>';}).join('');}
+function _rqCampByDigit(d){d=String(d||'');for(var i=0;i<_RQ_CAMPS.length;i++){var m=String(_RQ_CAMPS[i][0]).match(/(\d+)\s*캠프/);if(m&&m[1]===d)return _RQ_CAMPS[i][0];}return '';}
+function _rqCampsApply(list){list=(list||[]).filter(function(c){return c&&c.v;});_RQ_CAMPS.length=0;_RC_CAMPS.length=0;list.forEach(function(c){_RQ_CAMPS.push([c.v,c.l||c.v]);_RC_CAMPS.push({v:c.v,l:c.l||c.v});if(!_CB_DEF[c.v])_CB_DEF[c.v]={url:'',mc:['본캠프']};});window._rqCampList=list;try{if(window.CUR_TAB==='rq'&&typeof go==='function')go('rq');}catch(e){}}
+async function _rqCampsLoad(){try{if(!window.sbClient)return;var r=await sbClient.from('app_settings').select('value').eq('key','rq_camps').maybeSingle();var v=r&&r.data&&r.data.value;_rqCampsApply(v?(typeof v==='string'?JSON.parse(v):v):[]);}catch(e){}}
+async function openRqCampCfg(){var cand={};var cur=(window._rqCampList||[]).map(function(c){return c.v;});cur.forEach(function(v){cand[v]='현재 사용';});
+ try{var r=await fetch(window.__QO.url+'/rest/v1/app_settings?select=value&key=eq.qo_co_rooms_'+window.TF_COMPANY,{headers:{apikey:window.__QO.key,Authorization:'Bearer '+window.__QO.key}});var j=await r.json();var v=j&&j[0]&&j[0].value;v=v?(typeof v==='string'?JSON.parse(v):v):null;(Array.isArray(v)?v:((v&&v.rooms)||[])).forEach(function(x){var nm=x.name||x.title;if(nm&&!cand[nm])cand[nm]='팀즈 채팅방';});}catch(e){}
+ try{var s=await sbClient.from('weekly_schedules').select('grp_leaders').limit(2000);((s&&s.data)||[]).forEach(function(x){var g=x.grp_leaders;try{g=typeof g==='string'?JSON.parse(g):g;}catch(e){g=[];}var c=(g||[])[0];if(c&&/캠프/.test(c)&&!cand[c])cand[c]='스케줄';});}catch(e){}
+ var keys=Object.keys(cand);var rows=keys.length?keys.map(function(k){return '<label style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:11px;margin-bottom:7px;cursor:pointer"><input type="checkbox" class="rqcc" value="'+k.replace(/"/g,'&quot;')+'"'+(cur.indexOf(k)>=0?' checked':'')+' style="width:18px;height:18px"><span style="font-weight:800;font-size:14px;flex:1">'+k+'</span><span style="font-size:11px;color:#64748b">'+cand[k]+'</span></label>';}).join(''):'<div style="color:#94a3b8;font-size:12.5px;padding:6px 0 10px">아직 감지된 캠프가 없어요. 팀즈가 연결되거나 스케줄을 올리면 여기 나타나요. 아래에서 직접 넣을 수도 있어요.</div>';
+ var old=document.getElementById('rqcc-pop');if(old)old.remove();var p=document.createElement('div');p.id='rqcc-pop';p.style.cssText='position:fixed;inset:0;z-index:12000;display:flex;flex-direction:column;justify-content:flex-end';
+ p.innerHTML='<div onclick="document.getElementById(\'rqcc-pop\').remove()" style="flex:1;background:rgba(0,0,0,.45)"></div><div style="background:#fff;border-radius:22px 22px 0 0;max-height:85vh;overflow:auto;padding:16px 16px 22px"><div style="width:40px;height:4px;background:#e0e0e0;border-radius:2px;margin:0 auto 12px"></div><div style="font-size:15px;font-weight:900;color:#3949ab;text-align:center">⚙ 각종요청 캠프 설정</div><div style="font-size:11.5px;color:#888;text-align:center;margin:4px 0 12px">요청을 받을 캠프를 고르세요 · 팀즈에서 감지된 방과 스케줄의 캠프가 자동으로 나와요</div>'+rows+'<div style="display:flex;gap:8px;margin:6px 0 12px"><input id="rqcc-new" placeholder="직접 넣기 (예: 고양1캠프)" style="flex:1;padding:10px;border:1.5px solid #cbd5e1;border-radius:10px"><button type="button" onclick="rqCampAddManual()" style="border:none;background:#e0e7ff;color:#3949ab;border-radius:10px;padding:0 14px;font-weight:900">추가</button></div><button type="button" onclick="rqCampCfgSave()" style="width:100%;border:none;background:#3949ab;color:#fff;border-radius:12px;padding:13px;font-weight:900;font-size:15px">저장</button></div>';document.body.appendChild(p);}
+function rqCampAddManual(){var i=document.getElementById('rqcc-new');var v=(i&&i.value||'').trim();if(!v)return;var l=window._rqCampList||[];if(!l.some(function(c){return c.v===v;}))l.push({v:v,l:v});window._rqCampList=l;openRqCampCfg();}
+async function rqCampCfgSave(){var list=[];document.querySelectorAll('.rqcc:checked').forEach(function(c){list.push({v:c.value,l:c.value.replace(/^일산/,'')});});try{var r=await sbClient.from('app_settings').upsert({key:'rq_camps',value:JSON.stringify(list)},{onConflict:'key'});if(r&&r.error)throw r.error;_rqCampsApply(list);var p=document.getElementById('rqcc-pop');if(p)p.remove();try{showToast('✅ 캠프 '+list.length+'개 저장',true);}catch(e){}}catch(e){alert('저장 실패: '+(e.message||e));}}
+(function(){var n=0;var iv=setInterval(function(){n++;if(window.sbClient||n>60){clearInterval(iv);_rqCampsLoad();}},500);})();
+window.openRqCampCfg=openRqCampCfg;window.rqCampAddManual=rqCampAddManual;window.rqCampCfgSave=rqCampCfgSave;
+
 try{if(!document.getElementById('rq-arm-css')){var _st=document.createElement('style');_st.id='rq-arm-css';_st.textContent='@keyframes rqArm{from{transform:scale(1)}to{transform:scale(1.07);box-shadow:0 0 0 3px rgba(245,158,11,.35)}}';(document.head||document.documentElement).appendChild(_st);}}catch(e){}
-function _rqCampSeg(sm){var cur=rqGetCamp();return '<div class="rq-cseg" style="display:flex;gap:4px;flex-shrink:0">'+_RQ_CAMPS.map(function(c){var on=(c[0]===cur);return '<button type="button" data-camp="'+c[0]+'" onclick="rqCampPick(\''+c[0]+'\')" style="padding:'+(sm?'5px 7px':'6px 10px')+';border-radius:8px;font-size:'+(sm?'11.5px':'12.5px')+';font-weight:800;cursor:pointer;white-space:nowrap;border:1.5px solid '+(on?'#3949ab':'#c5cae9')+';background:'+(on?'#3949ab':'#fff')+';color:'+(on?'#fff':'#3949ab')+'">'+(on?'✓ ':'')+c[1]+'</button>';}).join('')+'</div>';}
+function _rqCampSeg(sm){var cur=rqGetCamp();var _adm=!!(window.CU&&CU.role==='admin');if(!_RQ_CAMPS.length)return _adm?'<button type="button" onclick="openRqCampCfg()" style="padding:6px 10px;border-radius:8px;font-size:12.5px;font-weight:800;border:1.5px dashed #93c5fd;background:#fff;color:#1d4ed8">⚙ 캠프 설정</button>':'';return '<div class="rq-cseg" style="display:flex;gap:4px;flex-shrink:0">'+(_adm?'<button type="button" onclick="openRqCampCfg()" title="캠프 설정" style="padding:'+(sm?'5px 7px':'6px 9px')+';border-radius:8px;border:1.5px solid #c5cae9;background:#fff;color:#3949ab;font-weight:800">⚙</button>':'')+_RQ_CAMPS.map(function(c){var on=(c[0]===cur);return '<button type="button" data-camp="'+c[0]+'" onclick="rqCampPick(\''+c[0]+'\')" style="padding:'+(sm?'5px 7px':'6px 10px')+';border-radius:8px;font-size:'+(sm?'11.5px':'12.5px')+';font-weight:800;cursor:pointer;white-space:nowrap;border:1.5px solid '+(on?'#3949ab':'#c5cae9')+';background:'+(on?'#3949ab':'#fff')+';color:'+(on?'#fff':'#3949ab')+'">'+(on?'✓ ':'')+c[1]+'</button>';}).join('')+'</div>';}
 function rqCampPaint(){var cur=rqGetCamp();document.querySelectorAll('.rq-cseg button[data-camp]').forEach(function(b){var on=b.getAttribute('data-camp')===cur;var lb=(_RQ_CAMPS.filter(function(c){return c[0]===b.getAttribute('data-camp');})[0]||['',''])[1];var arm=(!on&&window._rqCampArm===b.getAttribute('data-camp'));b.textContent=arm?'한번 더':((on?'✓ ':'')+lb);b.style.borderColor=arm?'#f59e0b':(on?'#3949ab':'#c5cae9');b.style.background=arm?'#fef3c7':(on?'#3949ab':'#fff');b.style.color=arm?'#b45309':(on?'#fff':'#3949ab');b.style.animation=arm?'rqArm .5s ease-in-out infinite alternate':'';});}
 /* [v970] 잘못 눌림 방지: 다른 캠프는 3초 안에 두 번 눌러야 바뀜 */
 function rqCampPick(v){if(v===rqGetCamp()){window._rqCampArm=null;rqCampPaint();return;}
