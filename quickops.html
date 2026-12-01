@@ -395,10 +395,19 @@ var CO_ST={logging:['run','서버가 로그인 중…'],need_code:['warn','인�
 async function coLivePoll(cid,force){
  var el=document.getElementById('colive_'+cid);if(!el)return;
  var st=await coGet('qo_co_state_'+cid)||{},rm=await coGet('qo_co_rooms_'+cid),sel=await coGet('qo_co_roomsel_'+cid)||{rooms:[]};
+ var fd=(MODE!=='company'&&st.stage==='ok'&&(sel.rooms||[]).length)?await coGet('qo_co_feed_'+cid):null;
  var ae=document.activeElement;var busy=ae&&el.contains(ae)&&/^(INPUT|SELECT)$/.test(ae.tagName);
- if(!busy&&(force||!_coDirty[cid]))el.innerHTML=coLiveHtml(cid,st,rm,sel);
+ if(!busy&&(force||!_coDirty[cid]))el.innerHTML=coLiveHtml(cid,st,rm,sel)+(MODE!=='company'&&st.stage==='ok'&&(sel.rooms||[]).length?coFeedHtml(fd):'');
  clearTimeout(_coT[cid]);var fast=st.stage==='logging'||st.stage==='need_code';
  _coT[cid]=setTimeout(function(){coLivePoll(cid)},fast?3000:15000);
+}
+var CO_JC={'오배송':'#dc2626','미반납':'#d97706','오회수':'#7c3aed','수기회수':'#0891b2','기타':'#64748b','미스캔':'#2563eb','회수시도율':'#0d9488','물량':'#16a34a','공지':'#475569','사진':'#9333ea','일반':'#94a3b8'};
+function coFeedHtml(fd){
+ var it=(fd&&fd.items)||[];var h='<div style="margin-top:14px;border:1px solid #c7d2fe;background:#f8faff;border-radius:10px;padding:12px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><b>🧪 연습 모드 — 서버가 본 글과 판단</b><small class="muted">답글·따봉·기사 알림·앱 저장 없음'+(fd&&fd.at?' · 갱신 '+esc(fd.at):'')+'</small></div>';
+ if(!it.length)return h+'<div class="muted" style="margin-top:8px">아직 새 글이 없어요. 고른 방에 <b>지금부터</b> 올라오는 글을 보여줘요.</div></div>';
+ h+='<div class="muted" style="margin:4px 0 6px">오늘 '+(fd.n_today||0)+'건 · 최근 '+it.length+'건 (운영자만 보여요)</div><div style="max-height:340px;overflow:auto">';
+ it.slice(0,40).forEach(function(x){var c=CO_JC[x.judge]||'#94a3b8';h+='<div style="display:flex;gap:8px;padding:7px 2px;border-bottom:1px solid #eef2ff;align-items:flex-start"><small class="muted" style="width:76px;flex:none">'+esc(x.at||'')+'</small><div style="flex:1;min-width:0"><div style="font-size:12px;color:#64748b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+(x.camp?'<b>'+esc(x.camp)+'캠프</b> · ':'')+esc(x.room||'')+' · '+esc(x.who||'')+(x.lag!==''&&x.lag!=null?' · 감지 '+esc(String(x.lag))+'초':'')+'</div><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+(x.img?'🖼 ':'')+esc(x.txt||'(내용 없음)')+'</div></div><span style="flex:none;font-size:12px;font-weight:800;color:#fff;background:'+c+';border-radius:999px;padding:2px 9px">'+esc(x.judge||'')+'</span></div>';});
+ return h+'</div></div>';
 }
 function coLiveHtml(cid,st,rm,sel){
  var m=CO_ST[st.stage]||['unk','로그인 전'];var h='<div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div><b>서버 로그인</b> '+pill(m[0]==='run'?'warn':m[0],m[1])+(st.at?' <small class="muted">'+esc(st.at)+'</small>':'')+'</div>'+
