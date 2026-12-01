@@ -1963,7 +1963,7 @@ async function schedRefresh(){
       .select('*').eq('week_start',ws).order('id',{ascending:true});
     if(r.error)throw new Error('Supabase 오류: '+r.error.message);
     if(!r.data||r.data.length===0){
-      showToast('⚠ 해당 주차 데이터 없음 (ws='+ws+')',false);
+      if(ws)showToast('⚠ 해당 주차 데이터 없음 (ws='+ws+')',false);
       if(btn){btn.disabled=false;btn.textContent='🔄 새로고침';}
       return;
     }
