@@ -22,7 +22,7 @@ self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
       // [프리즈 방지] 현재 버전 캐시는 남기고(방금 담은 셸 보존) 옛 버전만 삭제.
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME && k.indexOf('sowon-') === 0 && k !== 'sowon-cfg').map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
