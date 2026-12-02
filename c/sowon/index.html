@@ -2123,6 +2123,11 @@ async function schedRefresh(){
     if(btn2){btn2.disabled=false;btn2.textContent='🔄 새로고침';}
   }
 }
+/* [s03] 그 날짜·라우트 줄이 없으면 같은 라우트 줄을 본떠 빈 줄을 만든다 (있으면 그대로) */
+async function _wsEnsureRow(ws,dt,rr){try{if(!sbClient||!ws||!dt||!rr)return false;
+  var q=await sbClient.from('weekly_schedules').select('id').eq('week_start',ws).eq('work_date',dt).eq('route_raw',rr).limit(1);if(q.error)return false;if(q.data&&q.data.length)return true;
+  var s=await sbClient.from('weekly_schedules').select('week_end,route,grp_leaders,is_backup').eq('week_start',ws).eq('route_raw',rr).limit(1);var b=s.data&&s.data[0];if(!b)return false;
+  var r=await sbClient.from('weekly_schedules').insert({week_start:ws,week_end:b.week_end,work_date:dt,route:b.route,route_raw:rr,driver_name:'',grp_leaders:b.grp_leaders,is_backup:!!b.is_backup,drv_suffix:''});return !r.error;}catch(e){return false;}}
 async function sbSaveSchedOvr(key,newDriver){
   if(!sbClient){showToast('⚠ 서버 연결 없음 — 업데이트 실패',false);return;}
   // key 형식: weekStart|||leaderKey|||routeRaw|||date
@@ -2130,9 +2135,11 @@ async function sbSaveSchedOvr(key,newDriver){
   if(parts.length<4)return;
   var ws=parts[0],rr=parts[2],dt=parts[3];
   try{
+    await _wsEnsureRow(ws,dt,rr);
     var res=await sbClient.from('weekly_schedules')
       .update({driver_name:newDriver,synced_at:new Date().toISOString()})
-      .eq('week_start',ws).eq('work_date',dt).eq('route_raw',rr);
+      .eq('week_start',ws).eq('work_date',dt).eq('route_raw',rr).select('id');
+    if(res&&!res.error&&res.data&&!res.data.length){showToast('❌ 저장할 칸을 찾지 못했어요 ('+rr+' '+dt+')',false);return;}
     if(res&&res.error){
       console.warn('sbSaveSchedOvr error',res.error);
       showToast('❌ 업데이트 실패: '+res.error.message,false);
@@ -9151,7 +9158,7 @@ async function _sxDoTableUp(file){
     for(var r=1;r<rows.length;r++){var row=rows[r];if(!row)continue;var route=String(row[2]==null?'':row[2]).trim();if(!route)continue;
       for(var k=0;k<dateCols.length;k++){var dc=dateCols[k];var drv=String(row[dc.c]==null?'':row[dc.c]).trim();if(!drv)continue;cell++;
         var _rtU=route;try{var _R2=_rrR0();if(_rrOldTbl&&_R2&&String(dc.date)>=String(_R2.from))_rtU=_rrMapLabel(route,_R2.map);}catch(_e){}
-        try{var res=await sbClient.from('weekly_schedules').update({driver_name:drv,synced_at:new Date().toISOString()}).eq('week_start',ws0).eq('work_date',dc.date).eq('route_raw',_rtU);if(res&&res.error)miss++;else upd++;}catch(e){miss++;}
+        try{await _wsEnsureRow(ws0,dc.date,_rtU);var res=await sbClient.from('weekly_schedules').update({driver_name:drv,synced_at:new Date().toISOString()}).eq('week_start',ws0).eq('work_date',dc.date).eq('route_raw',_rtU);if(res&&res.error)miss++;else upd++;}catch(e){miss++;}
         if(st)st.textContent='반영 중… ('+cell+')';}
     }
     alert('✅ 표 업로드 완료\n반영: '+upd+'셀'+(miss?(' / 실패 '+miss):'')+'\n\n※ 분할(share)은 그대로 유지됩니다.');
@@ -9639,7 +9646,11 @@ function pgFullSched(){
           isShare=Object.keys(_names).length>=2||_rotPartial(shareList);
         }
         if(!driver&&!shareList){
-          cells+='<td class="empty'+(tdCC?' '+tdCC:'')+'"'+rowspanAttr+'>-</td>';
+          /* [s03] 빈칸도 수정 모드에서 누르면 입력 */
+          if(EDIT_MODE&&rtObj._raw){var _sbpE=JSON.stringify(rtObj._subs.map(function(x){return {r:x,d:(rtObj._per[x]&&rtObj._per[x][dt])||'',t:''};})).replace(/"/g,'&quot;');
+            cells+='<td class="empty editable'+(tdCC?' '+tdCC:'')+'"'+rowspanAttr+' style="cursor:pointer" onclick="openSubCell(this)" data-wk="'+SCHED_WK+'" data-lk="'+escQ(lk)+'" data-route="'+escQ(rtObj._raw)+'" data-sub="'+escQ(route)+'" data-dt="'+dt+'" data-share="'+_sbpE+'" data-driver="" data-empty="1"><span style="color:#90a4ae;font-weight:800">＋</span></td>';}
+          else if(EDIT_MODE){cells+='<td class="empty editable'+(tdCC?' '+tdCC:'')+'"'+rowspanAttr+' style="cursor:pointer" onclick="openEditCell(this)" data-wk="'+SCHED_WK+'" data-lk="'+escQ(lk)+'" data-rt="'+route+'" data-dt="'+dt+'" data-driver="" data-empty="1"><span style="color:#90a4ae;font-weight:800">＋</span></td>';}
+          else cells+='<td class="empty'+(tdCC?' '+tdCC:'')+'"'+rowspanAttr+'>-</td>';
         } else if(isShare){
           // 분할 셀: 셀 안에 서브라우트별 한 줄씩 "104C : 이름 / 104D : 이름"
           var shareJson=JSON.stringify(shareList).replace(/"/g,'&quot;');
@@ -9731,7 +9742,7 @@ function openEditCell(td){
   var ovr=getSchedOvr();
   var ovrKey=wk+'|||'+lk+'|||'+rt+'|||'+dt;
   // Use data-driver (raw base name) so ★ prefix is never shown in edit field
-  var rawDriver=td.getAttribute('data-driver')||td.textContent.trim().replace('★','').replace(' ✏','').trim();
+  var rawDriver=td.getAttribute('data-empty')?'':(td.getAttribute('data-driver')||td.textContent.trim().replace('★','').replace(' ✏','').trim());
   var curDriver=ovr[ovrKey]||rawDriver;
   document.getElementById('ec-name').value=curDriver;
   var dl=document.getElementById('ec-driver-list');
@@ -10056,6 +10067,7 @@ async function sbSaveSplit(ws,rr,dt,share,mainDriver){
     var payload={synced_at:new Date().toISOString()};
     if(mainDriver)payload.driver_name=mainDriver;
     payload.share=share?JSON.stringify(share):null;
+    await _wsEnsureRow(ws,dt,rr);
     var res=await sbClient.from('weekly_schedules').update(payload).eq('week_start',ws).eq('work_date',dt).eq('route_raw',rr);
     if(res&&res.error){showToast('❌ 저장 실패: '+res.error.message,false);}
     else{showToast(share?'✅ 분할 배정 완료':'✅ 합치기 완료',true);}
@@ -24123,7 +24135,7 @@ window.mdConvertToNotice=mdConvertToNotice;
     opt=opt||{};var ch=plan.changes||[];if(!ch.length)return {n:0};
     var n=0,fail=0,weeks={},chDates={};
     for(var i=0;i<ch.length;i++){var c=ch[i];
-      try{var res=await sbClient.from('weekly_schedules').update({driver_name:c.main,share:c.share?JSON.stringify(c.share):null,synced_at:new Date().toISOString()}).eq('week_start',c.ws).eq('work_date',c.date).eq('route_raw',c.rr);
+      try{await _wsEnsureRow(c.ws,c.date,c.rr);var res=await sbClient.from('weekly_schedules').update({driver_name:c.main,share:c.share?JSON.stringify(c.share):null,synced_at:new Date().toISOString()}).eq('week_start',c.ws).eq('work_date',c.date).eq('route_raw',c.rr);
         if(res&&res.error){fail++;continue;}n++;}catch(e){fail++;continue;}
       try{await _pushSharedSchedChange(c.date,c.rr,c.oldSum,c.newSum+' (고정배정)');}catch(e){}
       chDates[c.date]=1;if(!_sxDateLocked(c.date))weeks[c.ws]=1;}
@@ -24786,7 +24798,7 @@ window.mdConvertToNotice=mdConvertToNotice;
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')setTimeout(function(){A.check();},5000);});
 })();
 </script>
-<script>/* [co_f20] 업체 메타어드민 반영 연결 */
+<script>/* [s03] 빈칸 수정 */</script><script>/* [co_f20] 업체 메타어드민 반영 연결 */
 (function(){
 var C=null,I=null;
 function pv(v){try{return typeof v==='string'?JSON.parse(v):v;}catch(e){return null;}}
@@ -24803,7 +24815,7 @@ window._sxDidMap=async function(){await ld();var m=await oD();var ids=(I&&I.ids)
 window._metaCreateJob=async function(){await ld();if(!window._tfMetaOn)throw new Error('이 업체 메타어드민 반영기가 아직 연결 전이에요 (퀵옵스에서 메타어드민 로그인 확인)');return oJ.apply(this,arguments);};
 })();
 </script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='fc9db33e9e';
+window.__TFB='96ae671fea';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
