@@ -105,7 +105,7 @@ td{padding:10px;border-bottom:1px solid var(--line2);vertical-align:middle}tr:la
 'use strict';
 var SB_URL='https://czpinyfirgvkhdfnvkls.supabase.co', SB_KEY='sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN';
 var sb=null, D=null, VIEW='dash', SELCO=null, LAST=0, TIMER=null, MODE=null, ME=null, SU={profiles:[],accounts:[]};
-var NAV=[['dash','📊','관제'],['co','🏢','업체 관리'],['apply','📝','가입 신청'],['feat','🧩','기능 설정'],['conn','🔐','로그인 계정'],['brand','🎨','로고·아이콘'],['plan','💳','요금제'],['setl','🧾','정산 연동'],['s3','🛰️','새 감지 전환'],['upd','🚀','업데이트 배포'],['acct','👤','계정 관리'],['log','📜','변경 기록'],['mpw','🔑','내 계정']];
+var NAV=[['dash','📊','관제'],['co','🏢','업체 관리'],['apply','📝','가입 신청'],['feat','🧩','기능 설정'],['share','🔗','업체별 공유'],['conn','🔐','로그인 계정'],['brand','🎨','로고·아이콘'],['plan','💳','요금제'],['setl','🧾','정산 연동'],['s3','🛰️','새 감지 전환'],['upd','🚀','업데이트 배포'],['acct','👤','계정 관리'],['log','📜','변경 기록'],['mpw','🔑','내 계정']];
 var GRP={nav:'앱 하단 탭',sub:'탭 안의 세부 기능',home:'홈 화면 기능',adm:'관리자 메뉴'};
 var PAY={m:'월 결제',y:'카드 연 구독',c:'현금 1년'};
 var CNAV=[['my','🏠','우리 업체'],['mconn','🔐','로그인 계정'],['mem','👥','직원·직급'],['mpw','🔑','내 계정'],['mlog','📜','변경 기록']];
@@ -242,7 +242,7 @@ function render(){
  renderNav();
  document.getElementById('crumb').textContent=(curNav().find(function(n){return n[0]===VIEW;})||[])[2]||'';
  var me=(D.audit||[])[0];document.getElementById('meAt').textContent='데이터 '+new Date(D.now).toLocaleString('ko-KR');
- var f=MODE==='company'?({my:vMy,mconn:vMconn,mem:vMem,mpw:vMpw,mlog:vMlog}[VIEW]||vMy):(MODE==='tf'?({dash:vDash,bill:vBill,mpw:vMpw}[VIEW]||vDash):{mpw:vMpw,acct:vAcct,dash:vDash,co:vCo,apply:vApply,feat:vFeat,conn:vConn,brand:vBrand,plan:vPlan,setl:vSetl,s3:vS3,upd:vUpd,log:vLog}[VIEW]||vDash);
+ var f=MODE==='company'?({my:vMy,mconn:vMconn,mem:vMem,mpw:vMpw,mlog:vMlog}[VIEW]||vMy):(MODE==='tf'?({dash:vDash,bill:vBill,mpw:vMpw}[VIEW]||vDash):{mpw:vMpw,acct:vAcct,dash:vDash,co:vCo,apply:vApply,feat:vFeat,share:vShare,conn:vConn,brand:vBrand,plan:vPlan,setl:vSetl,s3:vS3,upd:vUpd,log:vLog}[VIEW]||vDash);
  var y=document.querySelector('.main').scrollTop;
  document.getElementById('page').innerHTML=f();
  document.querySelector('.main').scrollTop=y;
@@ -365,7 +365,7 @@ function vFeat(){
    '<td>'+(fixed?'<span class="muted">변경 불가</span>':'<div class="seg">'+(f.is_opt?[['on','켜기'],['auto','끄기']].map(function(m){var cur=(mode==='on')?'on':'auto';return '<button class="'+(cur===m[0]?'on':'')+'" onclick="setFeat(\''+f.id+'\',\''+m[0]+'\')">'+m[1]+'</button>';}):['auto','on','off'].map(function(m){return '<button class="'+(mode===m?'on':'')+'" onclick="setFeat(\''+f.id+'\',\''+m+'\')">'+{auto:'요금제 따라',on:'켜기',off:'끄기'}[m]+'</button>';})).join('')+'</div>')+'</td>'+
    '<td>'+(eff[f.id]?pill('ok','켜짐'):(c.cfg&&c.cfg.live===false&&c.cfg.planned&&c.cfg.planned[f.id]?pill('acc','운영 시작 시 켜짐'):pill('unk','꺼짐')))+(parentOff?' <small class="muted">(상위 탭 꺼짐)</small>':'')+'</td><td class="muted">'+note+'</td></tr>';
  });
- return h+'</tbody></table></div></div>'+(c.is_owner?'':bpgCard(c)+rlvsCard(c));
+ return h+'</tbody></table></div></div>'+(c.is_owner?'':'<div class="help" style="margin-top:14px">🔗 백업공유 협력업체 연결과 놀이터 업체 대항전 참가는 왼쪽 <a href="#share"><b>업체별 공유</b></a> 메뉴로 옮겼어요.</div>');
 }
 async function setFeat(fid,mode){var c=co(SELCO);var f=(D.features||[]).find(function(x){return x.id===fid;});
  if(c.is_owner&&(mode==='off'||(mode==='auto'&&f.is_opt))&&!confirm('팀플렉스 기사 앱에서 "'+f.name+'" 기능이 10분 안에 사라져요. 끌까요?'))return;
@@ -374,7 +374,7 @@ async function setFeat(fid,mode){var c=co(SELCO);var f=(D.features||[]).find(fun
 /* ── [r20] 백업공유 협력업체 연결 (허브 app_settings 'bp_partner_groups') ── */
 var BP_HUB={url:'https://yfqjznfuvudliazfumvp.supabase.co',key:'sb_publishable_sbSUS59jAuWUMTQJ-S8blA_tWMi6B5u'},BPG=null;
 function _bpH(){return {apikey:BP_HUB.key,Authorization:'Bearer '+BP_HUB.key,'Content-Type':'application/json'};}
-async function bpgLoad(){try{var r=await fetch(BP_HUB.url+'/rest/v1/app_settings?select=value&key=eq.bp_partner_groups',{headers:_bpH(),cache:'no-store'});var j=await r.json();var v=j&&j[0]&&j[0].value;if(typeof v==='string'){try{v=JSON.parse(v)}catch(e){v=null}}BPG=(v&&v.groups)||[];}catch(e){BPG=[];}if(VIEW==='feat')render();}
+async function bpgLoad(){try{var r=await fetch(BP_HUB.url+'/rest/v1/app_settings?select=value&key=eq.bp_partner_groups',{headers:_bpH(),cache:'no-store'});var j=await r.json();var v=j&&j[0]&&j[0].value;if(typeof v==='string'){try{v=JSON.parse(v)}catch(e){v=null}}BPG=(v&&v.groups)||[];}catch(e){BPG=[];}if(VIEW==='feat'||VIEW==='share')render();}
 function bpgCard(c){
  var h='<div class="card" style="margin-top:14px"><h3>🤝 백업공유 협력업체<span class="r"><small class="muted">백업공유는 본서버 허브 하나를 같이 써요</small></span></h3>';
  if(BPG===null){setTimeout(bpgLoad,0);return h+'<p class="muted">불러오는 중…</p></div>';}
@@ -386,16 +386,45 @@ function bpgCard(c){
  h+='<div class="row" style="margin-top:10px;gap:8px"><button class="btn pri" onclick="bpgSave(\''+c.id+'\')">저장</button><small class="muted">지금: '+(mates.length?mates.map(function(id){var z=co(id);return esc(z?z.name:id);}).join(' · '):esc(c.name)+' 혼자')+'</small></div>';
  return h+'</div>';
 }
-async function bpgSave(cid){var sel=[].slice.call(document.querySelectorAll('.bpg_cb:checked')).map(function(e){return e.value;});
+async function bpgSave(cid,cls){var sel=[].slice.call(document.querySelectorAll('.'+(cls||'bpg_cb')+':checked')).map(function(e){return e.value;});
  var rest=[],merged=[cid].concat(sel);
  (BPG||[]).forEach(function(g){var m=(g.members||[]).filter(function(x){return x!==cid;});if(m.some(function(x){return sel.indexOf(x)>=0;}))merged=merged.concat(m);else if(m.length>1)rest.push({members:m});});
  merged=merged.filter(function(x,i){return merged.indexOf(x)===i;});if(merged.length>1)rest.push({members:merged});
  try{var r=await fetch(BP_HUB.url+'/rest/v1/app_settings?on_conflict=key',{method:'POST',headers:Object.assign(_bpH(),{Prefer:'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify({key:'bp_partner_groups',value:JSON.stringify({groups:rest,at:new Date().toISOString(),by:(ME&&ME.name)||''})})});if(!r.ok)throw new Error('HTTP '+r.status);
   BPG=rest;toast(sel.length?'협력업체 '+sel.length+'곳과 묶었어요':'혼자 쓰도록 저장했어요');render();}catch(e){toast('저장 실패: '+(e.message||e),true);}}
 
+/* ── [r15] 업체별 공유: 백업공유 협력업체 · 놀이터 대항전을 한 화면에서 ── */
+function vShare(){
+ var h='<h1>업체별 공유</h1><p class="subt">업체끼리 서로 연결할 것을 여기서 골라요. 고르지 않은 업체는 <b>자기 업체 것만</b> 봐요. 저장하면 업체 앱에 바로 적용돼요(앱을 다시 열면 반영).</p>';
+ if(BPG===null||RLVS===null){if(BPG===null)setTimeout(bpgLoad,0);if(RLVS===null)setTimeout(rlvsLoad,0);return h+'<div class="card"><p class="muted">불러오는 중…</p></div>';}
+ var cs=(D.companies||[]).filter(function(c){return c.status!=='applied';}),ext=cs.filter(function(c){return !c.is_owner;});
+ function nm(id){var z=co(id);return esc(z?z.name:id);}
+ /* 1) 백업공유 */
+ h+='<div class="card"><h3>🤝 백업공유 협력업체<span class="r"><small class="muted">묶인 업체끼리만 백업 요청·지원을 서로 봐요</small></span></h3>';
+ var grs=(BPG||[]).filter(function(g){return (g.members||[]).length>1;});
+ h+='<p class="muted" style="margin-top:-4px">지금 묶음: '+(grs.length?grs.map(function(g,i){return '<span class="pill acc" style="margin-right:6px">'+g.members.map(nm).join(' ↔ ')+'</span>';}).join(''):'없음 (모든 업체가 혼자 사용)')+'</p>';
+ h+='<div class="tw"><table><thead><tr><th>업체</th><th>같이 볼 업체 고르기</th><th>지금 상태</th><th></th></tr></thead><tbody>';
+ cs.forEach(function(c){
+  if(c.is_owner){h+='<tr><td><b>'+esc(c.name)+'</b> <span class="pill acc">본사</span></td><td colspan="3" class="muted">팀플렉스 앱에 업체 묶기 기능이 반영된 뒤에 열려요 (지금은 팀플렉스 승인 방식 그대로)</td></tr>';return;}
+  var g=(BPG||[]).find(function(x){return (x.members||[]).indexOf(c.id)>=0;});var mates=g?g.members.filter(function(x){return x!==c.id;}):[];
+  var others=ext.filter(function(x){return x.id!==c.id;});
+  h+='<tr><td><b>'+esc(c.name)+'</b></td><td>'+(others.length?others.map(function(x){return '<label style="display:inline-flex;align-items:center;gap:5px;margin-right:14px"><input type="checkbox" class="shr_'+c.id+'" value="'+esc(x.id)+'"'+(mates.indexOf(x.id)>=0?' checked':'')+'> '+esc(x.name)+'</label>';}).join(''):'<span class="muted">묶을 다른 업체가 아직 없어요</span>')+'</td>'+
+   '<td>'+(mates.length?pill('ok',mates.map(nm).join(' · ')+' 와 공유'):pill('unk','혼자 사용'))+'</td><td>'+(others.length?'<button class="btn sm pri" onclick="bpgSave(\''+c.id+'\',\'shr_'+c.id+'\')">저장</button>':'')+'</td></tr>';});
+ h+='</tbody></table></div><p class="muted" style="margin-top:8px;font-size:12px">A와 B를 묶고 B와 C를 묶으면 A·B·C가 한 묶음이 돼요. 체크를 모두 풀고 저장하면 그 업체만 묶음에서 빠져요.</p></div>';
+ /* 2) 놀이터 대항전 */
+ var n=RLVS.filter(function(id){return ext.some(function(c){return c.id===id;});}).length;
+ h+='<div class="card" style="margin-top:14px"><h3>⚔️ 놀이터 업체 대항전<span class="r">'+(n>=2?pill('ok','열림 · 참가 '+n+'곳'):pill('unk','닫힘 · 참가 '+n+'곳 (2곳부터 열림)'))+'</span></h3>';
+ h+='<p class="muted" style="margin-top:-4px">참가한 업체끼리 이달 게임별 최고점을 비교해요. 참가 업체가 2곳 이상이면 그 업체 앱 놀이터에 <b>⚔️ 업체 대항전</b> 판이 생겨요. 언제든 열고 닫을 수 있어요.</p>';
+ h+='<div class="tw"><table><thead><tr><th>업체</th><th>대항전</th><th></th></tr></thead><tbody>';
+ cs.forEach(function(c){
+  if(c.is_owner){h+='<tr><td><b>'+esc(c.name)+'</b> <span class="pill acc">본사</span></td><td colspan="2" class="muted">팀플렉스 앱 반영 후에 열려요</td></tr>';return;}
+  var on=RLVS.indexOf(c.id)>=0;h+='<tr><td><b>'+esc(c.name)+'</b></td><td>'+(on?pill('ok','참가 중'):pill('unk','미참가'))+'</td><td><button class="btn sm '+(on?'':'pri')+'" onclick="rlvsSet(\''+c.id+'\','+(!on)+')">'+(on?'빼기':'참가시키기')+'</button></td></tr>';});
+ return h+'</tbody></table></div></div>';
+}
+
 /* ── [r21] 놀이터 업체 대항전 참가 (허브 app_settings 'rl_vs_cfg') ── */
 var RLVS=null;
-async function rlvsLoad(){try{var r=await fetch(BP_HUB.url+'/rest/v1/app_settings?select=value&key=eq.rl_vs_cfg',{headers:_bpH(),cache:'no-store'});var j=await r.json();var v=j&&j[0]&&j[0].value;if(typeof v==='string'){try{v=JSON.parse(v)}catch(e){v=null}}RLVS=(v&&v.members)||[];}catch(e){RLVS=[];}if(VIEW==='feat')render();}
+async function rlvsLoad(){try{var r=await fetch(BP_HUB.url+'/rest/v1/app_settings?select=value&key=eq.rl_vs_cfg',{headers:_bpH(),cache:'no-store'});var j=await r.json();var v=j&&j[0]&&j[0].value;if(typeof v==='string'){try{v=JSON.parse(v)}catch(e){v=null}}RLVS=(v&&v.members)||[];}catch(e){RLVS=[];}if(VIEW==='feat'||VIEW==='share')render();}
 function rlvsCard(c){var h='<div class="card" style="margin-top:14px"><h3>⚔️ 놀이터 업체 대항전</h3>';if(RLVS===null){setTimeout(rlvsLoad,0);return h+'<p class="muted">불러오는 중…</p></div>';}
  var on=RLVS.indexOf(c.id)>=0;var names=RLVS.map(function(id){var z=co(id);return esc(z?z.name:id);});
  h+='<p class="muted" style="margin-top:-4px;line-height:1.6">참가한 업체끼리 이달 게임별 최고점을 비교해요. 업체 앱 놀이터에 <b>⚔️ 업체 대항전</b> 판이 생겨요 (참가 업체가 2곳 이상일 때). 기사 이름은 가운데 글자를 가려서 보여줘요.</p>';
