@@ -2304,32 +2304,55 @@ function coSchedTemplate(){hcLoadXLSX(function(ok){if(!ok){alert('엑셀 모듈 
 /* 지금 보는 주 스케줄을 같은 양식(구분선 포함)으로 내려받기 */
 function coSchedDownload(){if(!(CU&&CU.role==='admin'))return;hcLoadXLSX(async function(ok){if(!ok){alert('엑셀 모듈 로드 실패');return;}
  try{var ws=window.SCHED_WK||((typeof getWeekKeys==='function'&&getWeekKeys().slice(-1)[0])||'');if(!ws){coSchedTemplate();return;}
- var q=await sbClient.from('weekly_schedules').select('id,work_date,route,route_raw,driver_name,grp_leaders').eq('week_start',ws).order('id',{ascending:true});var data=(q&&q.data)||[];if(!data.length){coSchedTemplate();return;}
+ var q=await sbClient.from('weekly_schedules').select('id,work_date,route,route_raw,driver_name,grp_leaders,share').eq('week_start',ws).order('id',{ascending:true});var data=(q&&q.data)||[];if(!data.length){coSchedTemplate();return;}
  var s=new Date(ws+'T12:00:00'),ds=[],dk=[];for(var i=0;i<7;i++){var d=new Date(s);d.setDate(s.getDate()+i);ds.push(d);dk.push(_coDs(d));}
- var G={},order=[];data.forEach(function(r){var gl=r.grp_leaders;if(typeof gl==='string'){try{gl=JSON.parse(gl);}catch(e){gl=[];}}gl=gl||[];var k=gl.join('|');if(!G[k]){G[k]={gl:gl,rt:{},ro:[]};order.push(k);}var rr=r.route_raw||r.route;if(!G[k].rt[rr]){G[k].rt[rr]={};G[k].ro.push(rr);}G[k].rt[rr][r.work_date]=r.driver_name;});
+ var G={},order=[];data.forEach(function(r){var gl=r.grp_leaders;if(typeof gl==='string'){try{gl=JSON.parse(gl);}catch(e){gl=[];}}gl=gl||[];var k=gl.join('|');if(!G[k]){G[k]={gl:gl,rt:{},ro:[]};order.push(k);}var rr=r.route_raw||r.route;if(!G[k].rt[rr]){G[k].rt[rr]={};G[k].ro.push(rr);}
+  var sh=r.share;if(typeof sh==='string'){try{sh=JSON.parse(sh);}catch(e){sh=null;}}var v=r.driver_name;if(Array.isArray(sh)&&sh.length>1)v=sh.map(function(x){return (x.rot||'')+':'+(x.driver||'');}).join(' / ');G[k].rt[rr][r.work_date]=v;});
+ /* 같은 번호 한 글자 라우트(801C·801D)는 화면처럼 한 줄(801CD)로: 같은 기사면 이름만, 다르면 '801C:김민형 / 801D:이민진' */
+ order.forEach(function(k){var g=G[k],fam={};g.ro.forEach(function(rr){var m=String(rr).match(/^(\d{3,4})([A-Z])$/);if(m)(fam[m[1]]=fam[m[1]]||[]).push(rr);});
+  Object.keys(fam).forEach(function(num){var rs=fam[num].sort();if(rs.length<2)return;var nm=num+rs.map(function(x){return x.slice(-1);}).join('');if(g.rt[nm])return;var row={};
+   dk.forEach(function(d){var vs=rs.map(function(x){return g.rt[x][d]||'';});var f=vs.filter(Boolean);if(!f.length)return;row[d]=(vs.every(function(x){return x===vs[0];})&&!/회전/.test(vs[0]))?vs[0]:rs.map(function(x,i){return vs[i]?x+':'+vs[i]:'';}).filter(Boolean).join(' / ');});
+   var pos=g.ro.indexOf(rs[0]);g.ro=g.ro.filter(function(x){return rs.indexOf(x)<0;});g.ro.splice(pos<0?g.ro.length:pos,0,nm);g.rt[nm]=row;});});
  var aoa=[['캠프','라우트','팀장·조장'].concat(ds)],mr=[];order.forEach(function(k){var g=G[k],camp=g.gl.filter(function(x){return /캠프$/.test(x);}).join(' '),nm=g.gl.filter(function(x){return !/캠프$/.test(x);}).join(',');mr.push(aoa.length);aoa.push([g.gl.join(' ')]);
   g.ro.forEach(function(rr){aoa.push([camp,rr,nm].concat(dk.map(function(x){return g.rt[rr][x]||'';})));});});
  var sh=XLSX.utils.aoa_to_sheet(aoa,{cellDates:true});for(var c=3;c<10;c++){var ad=XLSX.utils.encode_cell({r:0,c:c});if(sh[ad])sh[ad].z='m/d(aaa)';}_coXlsMerge(sh,mr,10);
  sh['!cols']=[{wch:12},{wch:10},{wch:14}].concat(ds.map(function(){return {wch:11};}));var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,sh,'스케줄');XLSX.writeFile(wb,(window.TF_COMPANY||'')+'_스케줄_'+ws+'.xlsx');
  }catch(e){alert('내려받기 오류: '+((e&&e.message)||e));}});}
+/* 라우트 글자 고치기: 한글 자판으로 친 영문(ㅇ→D, ㅊ→C …)·공백·기호 정리 */
+var _CO_JAMO={'ㅁ':'A','ㅠ':'B','ㅊ':'C','ㅇ':'D','ㄷ':'E','ㄹ':'F','ㅎ':'G','ㅗ':'H','ㅑ':'I','ㅓ':'J','ㅏ':'K','ㅣ':'L','ㅡ':'M','ㅜ':'N','ㅐ':'O','ㅔ':'P','ㅂ':'Q','ㄱ':'R','ㄴ':'S','ㅅ':'T','ㅕ':'U','ㅍ':'V','ㅈ':'W','ㅌ':'X','ㅛ':'Y','ㅋ':'Z'};
+function _coRtFix(r){return String(r||'').replace(/[ㄱ-ㅣ]/g,function(c){return _CO_JAMO[c]||'';}).toUpperCase().replace(/[^0-9A-Z]/g,'');}
+/* 칸 글자 풀기: '801C:김민형 / 801D:이민진' = 라우트 나눔 · '1회전:최진수 / 2회전:장균상' = 회전 나눔 · 그 외 = 기사 이름 */
+function _coCellParse(v,rt){var s=String(v==null?'':v).trim();if(!s)return [];
+ var sp=[],m,re=/(\d{3,4}[A-Za-zㄱ-ㅣ]{1,3})\s*[:：]\s*([가-힣A-Za-z][가-힣A-Za-z0-9]*)/g;while((m=re.exec(s)))sp.push({route:_coRtFix(m[1]),name:m[2]});
+ if(sp.length)return sp.map(function(x){return {route:x.route,name:x.name,share:null};});
+ var rot=[],re2=/([12])\s*회전\s*[:：]?\s*([가-힣A-Za-z][가-힣A-Za-z0-9]*)/g;while((m=re2.exec(s)))rot.push({rot:m[1]+'회전',name:m[2]});
+ if(rot.length>=2)return [{route:rt,name:rot[0].name,share:JSON.stringify(rot.map(function(x){return {driver:x.name,rot:x.rot,routes:[rt]};}))}];
+ if(rot.length===1)return [{route:rt,name:rot[0].name,share:null}];
+ if(/회전/.test(s))return [];
+ return [{route:rt,name:s.split(/\s+/)[0],share:null}];}
 /* 올리기: 구분선(맨 앞 칸만 있는 줄) = 그룹 이름. 캠프명만 / 팀장·조장만 / 둘 다 → 그대로 그룹 머리글
    구분선이 없으면 예전처럼 캠프 + 팀장·조장 칸으로 묶음. 올린 주의 스케줄은 파일 내용으로 바뀜(파일에 없는 칸은 지움) */
 function coSchedUpload(f){if(!f)return;if(!(CU&&CU.role==='admin'))return;var st=document.getElementById('co-sched-st')||document.getElementById('sx-status');if(st)st.textContent='엑셀 읽는 중…';hcLoadXLSX(async function(ok){if(!ok){alert('엑셀 모듈 로드 실패');return;}
  try{var wb=XLSX.read(new Uint8Array(await f.arrayBuffer()),{type:'array',cellDates:true});var rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:null});
  var hdr=rows[0]||[];var dc=[];for(var c=3;c<hdr.length;c++){var d=_sxCellDate(hdr[c]);if(d)dc.push({c:c,d:d});}
  if(!dc.length){alert('날짜 칸(4번째 열부터)을 찾지 못했어요. 내려받은 양식을 그대로 써 주세요.');if(st)st.textContent='';return;}
- var items=[],cur=null,hasDiv=false,nDiv=0;for(var r=1;r<rows.length;r++){var row=rows[r]||[];var camp=String(row[0]==null?'':row[0]).trim(),rt=String(row[1]==null?'':row[1]).trim(),ld=String(row[2]==null?'':row[2]).trim();
+ var items=[],cur=null,hasDiv=false,nDiv=0,fixed={};for(var r=1;r<rows.length;r++){var row=rows[r]||[];var camp=String(row[0]==null?'':row[0]).trim(),rt0=String(row[1]==null?'':row[1]).trim(),rt=_coRtFix(rt0),ld=String(row[2]==null?'':row[2]).trim();
   if(/^예\)/.test(camp))continue;
   if(!rt){var rest=row.slice(1).some(function(v){return v!=null&&String(v).trim()!=='';});if(camp&&!rest){cur=_coDivParse(camp);hasDiv=true;nDiv++;}continue;}
+  if(rt0&&rt!==rt0&&!/^예\)/.test(camp))fixed[rt0]=rt;
   items.push({camp:camp,rt:rt,ld:ld,row:row,gl:cur?cur.slice():null});}
  if(!hasDiv)items.sort(function(a,b){return a.camp.localeCompare(b.camp,'ko',{numeric:true})||a.rt.localeCompare(b.rt,'ko',{numeric:true});});
  var out=[],keys={},dup={};items.forEach(function(it){var gl=it.gl;if(!gl){var lds=it.ld?it.ld.split(/[·\/,]/).map(function(x){return x.trim();}).filter(Boolean):[];gl=(it.camp?[it.camp]:[]).concat(lds);}if(!gl.length)gl=['캠프'];
-  dc.forEach(function(x){var nm=String(it.row[x.c]==null?'':it.row[x.c]).trim();if(!nm||nm==='기사이름')return;var s=_coSun(new Date(x.d+'T12:00:00'));var e=new Date(s);e.setDate(s.getDate()+6);
-  var o={week_start:_coDs(s),week_end:_coDs(e),work_date:x.d,route:it.rt,route_raw:it.rt,driver_name:nm,grp_leaders:JSON.stringify(gl),is_backup:false,drv_suffix:'',synced_at:new Date().toISOString()};var k=o.week_start+'|'+o.work_date+'|'+o.route+'|'+o.driver_name;if(keys[k]){if(out[keys[k]-1].grp_leaders!==o.grp_leaders)dup[o.route]=1;out[keys[k]-1]=o;}else{out.push(o);keys[k]=out.length;}});});
+  dc.forEach(function(x){var cv=String(it.row[x.c]==null?'':it.row[x.c]).trim();if(!cv||cv==='기사이름')return;var s=_coSun(new Date(x.d+'T12:00:00'));var e=new Date(s);e.setDate(s.getDate()+6);
+  var _ps=_coCellParse(cv,it.rt);var _fm=String(it.rt).match(/^(\d{3,4})([A-Z]{2,})$/);
+  if(_fm&&it._split===undefined)it._split=dc.some(function(y){return _coCellParse(it.row[y.c],it.rt).some(function(z){return z.route!==it.rt;});});
+  if(_fm&&it._split)_ps=[].concat.apply([],_ps.map(function(z){return (z.route===it.rt&&!z.share)?_fm[2].split('').map(function(L){return {route:_fm[1]+L,name:z.name,share:null};}):[z];}));   /* 나눔 있는 줄은 801C·801D 따로 저장(화면과 같게) */
+  _ps.forEach(function(pc){if(!pc.name||!pc.route)return;
+  var o={week_start:_coDs(s),week_end:_coDs(e),work_date:x.d,route:pc.route,route_raw:pc.route,driver_name:pc.name,grp_leaders:JSON.stringify(gl),is_backup:false,drv_suffix:'',share:pc.share,synced_at:new Date().toISOString()};var k=o.week_start+'|'+o.work_date+'|'+o.route+'|'+o.driver_name;if(keys[k]){if(out[keys[k]-1].grp_leaders!==o.grp_leaders)dup[o.route]=1;out[keys[k]-1]=o;}else{out.push(o);keys[k]=out.length;}});});});
  if(!out.length){alert('넣을 기사 배정이 없어요.');if(st)st.textContent='';return;}
  var wks={};out.forEach(function(o){wks[o.week_start]=1;});wks=Object.keys(wks);
  var dupL=Object.keys(dup);if(dupL.length&&!confirm('⚠ 같은 라우트가 여러 구분선에 들어 있어요: '+dupL.join(', ')+'\n한 라우트·날짜·기사는 한 칸뿐이라 맨 아래 구분선 것만 남아요.\n그래도 올릴까요?'))return;
- if(!confirm((hasDiv?'구분선 '+nDiv+'개 · ':'')+items.length+'줄 · '+out.length+'칸\n'+wks.join(', ')+' 주 스케줄을 이 파일 내용으로 바꿀까요?\n(파일에 없는 칸은 지워져요)'))return;
+ var fxl=Object.keys(fixed);if(!confirm((fxl.length?'✏️ 라우트 글자 고침: '+fxl.map(function(k){return k+'→'+fixed[k];}).join(', ')+'\n':'')+(hasDiv?'구분선 '+nDiv+'개 · ':'')+items.length+'줄 · '+out.length+'칸\n'+wks.join(', ')+' 주 스케줄을 이 파일 내용으로 바꿀까요?\n(파일에 없는 칸은 지워져요)'))return;
  var ex=await sbClient.from('weekly_schedules').select('id,week_start,work_date,route,driver_name').in('week_start',wks);if(ex&&ex.error)throw ex.error;
  var del=((ex&&ex.data)||[]).filter(function(x){return !keys[x.week_start+'|'+x.work_date+'|'+x.route+'|'+x.driver_name];}).map(function(x){return x.id;});
  for(var i=0;i<out.length;i+=500){var res=await sbClient.from('weekly_schedules').upsert(out.slice(i,i+500),{onConflict:'week_start,work_date,route,driver_name'});if(res&&res.error)throw res.error;if(st)st.textContent='넣는 중… '+Math.min(out.length,i+500)+'/'+out.length;}
