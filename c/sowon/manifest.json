@@ -17,14 +17,20 @@
       "purpose": "any"
     },
     {
+      "src": "/c/sowon/icons/tf-180.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
       "src": "/c/sowon/icons/tf-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "maskable"
     },
     {
-      "src": "/c/sowon/icons/tf-180.png",
-      "sizes": "180x180",
+      "src": "/c/sowon/icons/qo-512.png",
+      "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     }
