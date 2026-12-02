@@ -4604,7 +4604,7 @@ function openCfgSubMenu(){
     '</div>';
   document.body.appendChild(sheet);
 }
-function _isRep(){try{return !!(_driverExt&&CU&&_driverExt[CU.name]&&_driverExt[CU.name].drole==='대표');}catch(_){return false;}}
+function _isRep(){try{if(!CU)return false;if(_driverExt&&_driverExt[CU.name]&&_driverExt[CU.name].drole)return _driverExt[CU.name].drole==='대표';return (typeof _coRank==='function')&&_coRank(CU.name)==='대표';}catch(_){return false;}}
 function canContractView(){return !!(CU&&(CU.id===ROOT_ADMIN.id||CU.name===ROOT_ADMIN.id||_isRep()));}
 var _cpCfg=null,_cpPrices={},_cpFrom=null,_cpTo=null,_cpInc={b:true,r:true,m:true},_cpMask=true;
 function _cpH(s){try{return btoa(unescape(encodeURIComponent('tfx|'+String(s))));}catch(e){return String(s);}}
