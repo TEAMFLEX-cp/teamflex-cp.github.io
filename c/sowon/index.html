@@ -2244,26 +2244,48 @@ function _coSchedEmpty(isAdm){var h='<div style="margin:24px 16px;padding:28px 2
  +'<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button onclick="coSchedTemplate()" style="border:none;background:#1d4ed8;color:#fff;border-radius:12px;padding:12px 18px;font-weight:900;font-size:14px">📥 양식 내려받기</button>'
  +'<button onclick="document.getElementById(\'co-sched-file\').click()" style="border:none;background:#15803d;color:#fff;border-radius:12px;padding:12px 18px;font-weight:900;font-size:14px">📤 스케줄 올리기</button></div>'
  +'<input type="file" id="co-sched-file" accept=".xlsx,.xls" style="display:none" onchange="coSchedUpload(this.files[0]);this.value=\'\'"><div id="co-sched-st" style="margin-top:12px;font-size:12.5px;color:#475569"></div></div>';}
+function _coDivParse(v){var tk=String(v||'').split(/[\s,·\/]+/).map(function(x){return x.trim();}).filter(Boolean);return tk.filter(function(x){return /캠프$/.test(x);}).concat(tk.filter(function(x){return !/캠프$/.test(x);}));}
+function _coXlsMerge(sh,rs,nc){sh['!merges']=(sh['!merges']||[]).concat(rs.map(function(r){return {s:{r:r,c:0},e:{r:r,c:nc-1}};}));}
 function coSchedTemplate(){hcLoadXLSX(function(ok){if(!ok){alert('엑셀 모듈 로드 실패');return;}var s=_coSun(new Date());var ds=[];for(var i=0;i<7;i++){var d=new Date(s);d.setDate(s.getDate()+i);ds.push(d);}
- var hdr=['캠프','라우트','팀장·조장'].concat(ds.map(function(d){return d;}));var ex=['예) 1캠프','101A','홍길동'].concat(ds.map(function(){return '기사이름';}));
- var sh=XLSX.utils.aoa_to_sheet([hdr,ex],{cellDates:true});for(var c=3;c<hdr.length;c++){var ad=XLSX.utils.encode_cell({r:0,c:c});if(sh[ad])sh[ad].z='m/d(aaa)';}
- sh['!cols']=[{wch:10},{wch:10},{wch:14}].concat(ds.map(function(){return {wch:11};}));var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,sh,'스케줄');
+ var hdr=['캠프','라우트','팀장·조장'].concat(ds);var dv=['예) 1캠프 홍길동   ← 구분선: 맨 앞 칸에만 쓰기 (캠프명 / 팀장·조장 / 둘 다 가능)'];var ex=['예) 1캠프','101A','홍길동'].concat(ds.map(function(){return '기사이름';}));
+ var sh=XLSX.utils.aoa_to_sheet([hdr,dv,ex],{cellDates:true});for(var c=3;c<hdr.length;c++){var ad=XLSX.utils.encode_cell({r:0,c:c});if(sh[ad])sh[ad].z='m/d(aaa)';}_coXlsMerge(sh,[1],hdr.length);
+ sh['!cols']=[{wch:12},{wch:10},{wch:14}].concat(ds.map(function(){return {wch:11};}));var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,sh,'스케줄');
  XLSX.writeFile(wb,(window.TF_COMPANY||'')+'_스케줄_양식_'+_coDs(s)+'.xlsx');});}
-function coSchedUpload(f){if(!f)return;if(!(CU&&CU.role==='admin'))return;var st=document.getElementById('co-sched-st');if(st)st.textContent='엑셀 읽는 중…';hcLoadXLSX(async function(ok){if(!ok){alert('엑셀 모듈 로드 실패');return;}
+/* 지금 보는 주 스케줄을 같은 양식(구분선 포함)으로 내려받기 */
+function coSchedDownload(){if(!(CU&&CU.role==='admin'))return;hcLoadXLSX(async function(ok){if(!ok){alert('엑셀 모듈 로드 실패');return;}
+ try{var ws=window.SCHED_WK||((typeof getWeekKeys==='function'&&getWeekKeys().slice(-1)[0])||'');if(!ws){coSchedTemplate();return;}
+ var q=await sbClient.from('weekly_schedules').select('id,work_date,route,route_raw,driver_name,grp_leaders').eq('week_start',ws).order('id',{ascending:true});var data=(q&&q.data)||[];if(!data.length){coSchedTemplate();return;}
+ var s=new Date(ws+'T12:00:00'),ds=[],dk=[];for(var i=0;i<7;i++){var d=new Date(s);d.setDate(s.getDate()+i);ds.push(d);dk.push(_coDs(d));}
+ var G={},order=[];data.forEach(function(r){var gl=r.grp_leaders;if(typeof gl==='string'){try{gl=JSON.parse(gl);}catch(e){gl=[];}}gl=gl||[];var k=gl.join('|');if(!G[k]){G[k]={gl:gl,rt:{},ro:[]};order.push(k);}var rr=r.route_raw||r.route;if(!G[k].rt[rr]){G[k].rt[rr]={};G[k].ro.push(rr);}G[k].rt[rr][r.work_date]=r.driver_name;});
+ var aoa=[['캠프','라우트','팀장·조장'].concat(ds)],mr=[];order.forEach(function(k){var g=G[k],camp=g.gl.filter(function(x){return /캠프$/.test(x);}).join(' '),nm=g.gl.filter(function(x){return !/캠프$/.test(x);}).join(',');mr.push(aoa.length);aoa.push([g.gl.join(' ')]);
+  g.ro.forEach(function(rr){aoa.push([camp,rr,nm].concat(dk.map(function(x){return g.rt[rr][x]||'';})));});});
+ var sh=XLSX.utils.aoa_to_sheet(aoa,{cellDates:true});for(var c=3;c<10;c++){var ad=XLSX.utils.encode_cell({r:0,c:c});if(sh[ad])sh[ad].z='m/d(aaa)';}_coXlsMerge(sh,mr,10);
+ sh['!cols']=[{wch:12},{wch:10},{wch:14}].concat(ds.map(function(){return {wch:11};}));var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,sh,'스케줄');XLSX.writeFile(wb,(window.TF_COMPANY||'')+'_스케줄_'+ws+'.xlsx');
+ }catch(e){alert('내려받기 오류: '+((e&&e.message)||e));}});}
+/* 올리기: 구분선(맨 앞 칸만 있는 줄) = 그룹 이름. 캠프명만 / 팀장·조장만 / 둘 다 → 그대로 그룹 머리글
+   구분선이 없으면 예전처럼 캠프 + 팀장·조장 칸으로 묶음. 올린 주의 스케줄은 파일 내용으로 바뀜(파일에 없는 칸은 지움) */
+function coSchedUpload(f){if(!f)return;if(!(CU&&CU.role==='admin'))return;var st=document.getElementById('co-sched-st')||document.getElementById('sx-status');if(st)st.textContent='엑셀 읽는 중…';hcLoadXLSX(async function(ok){if(!ok){alert('엑셀 모듈 로드 실패');return;}
  try{var wb=XLSX.read(new Uint8Array(await f.arrayBuffer()),{type:'array',cellDates:true});var rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:null});
  var hdr=rows[0]||[];var dc=[];for(var c=3;c<hdr.length;c++){var d=_sxCellDate(hdr[c]);if(d)dc.push({c:c,d:d});}
  if(!dc.length){alert('날짜 칸(4번째 열부터)을 찾지 못했어요. 내려받은 양식을 그대로 써 주세요.');if(st)st.textContent='';return;}
- var items=[];for(var r=1;r<rows.length;r++){var row=rows[r]||[];var camp=String(row[0]==null?'':row[0]).trim(),rt=String(row[1]==null?'':row[1]).trim(),ld=String(row[2]==null?'':row[2]).trim();if(!rt||/^예\)/.test(camp))continue;items.push({camp:camp,rt:rt,ld:ld,row:row});}
- items.sort(function(a,b){return a.camp.localeCompare(b.camp,'ko',{numeric:true})||a.rt.localeCompare(b.rt,'ko',{numeric:true});});
- var out=[];items.forEach(function(it){var lds=it.ld?it.ld.split(/[·\/,]/).map(function(x){return x.trim();}).filter(Boolean):[];var gl=(it.camp?[it.camp]:[]).concat(lds);if(!gl.length)gl=['캠프'];
+ var items=[],cur=null,hasDiv=false,nDiv=0;for(var r=1;r<rows.length;r++){var row=rows[r]||[];var camp=String(row[0]==null?'':row[0]).trim(),rt=String(row[1]==null?'':row[1]).trim(),ld=String(row[2]==null?'':row[2]).trim();
+  if(/^예\)/.test(camp))continue;
+  if(!rt){var rest=row.slice(1).some(function(v){return v!=null&&String(v).trim()!=='';});if(camp&&!rest){cur=_coDivParse(camp);hasDiv=true;nDiv++;}continue;}
+  items.push({camp:camp,rt:rt,ld:ld,row:row,gl:cur?cur.slice():null});}
+ if(!hasDiv)items.sort(function(a,b){return a.camp.localeCompare(b.camp,'ko',{numeric:true})||a.rt.localeCompare(b.rt,'ko',{numeric:true});});
+ var out=[],keys={};items.forEach(function(it){var gl=it.gl;if(!gl){var lds=it.ld?it.ld.split(/[·\/,]/).map(function(x){return x.trim();}).filter(Boolean):[];gl=(it.camp?[it.camp]:[]).concat(lds);}if(!gl.length)gl=['캠프'];
   dc.forEach(function(x){var nm=String(it.row[x.c]==null?'':it.row[x.c]).trim();if(!nm||nm==='기사이름')return;var s=_coSun(new Date(x.d+'T12:00:00'));var e=new Date(s);e.setDate(s.getDate()+6);
-  out.push({week_start:_coDs(s),week_end:_coDs(e),work_date:x.d,route:it.rt,route_raw:it.rt,driver_name:nm,grp_leaders:JSON.stringify(gl),is_backup:false,drv_suffix:'',synced_at:new Date().toISOString()});});});
+  var o={week_start:_coDs(s),week_end:_coDs(e),work_date:x.d,route:it.rt,route_raw:it.rt,driver_name:nm,grp_leaders:JSON.stringify(gl),is_backup:false,drv_suffix:'',synced_at:new Date().toISOString()};var k=o.week_start+'|'+o.work_date+'|'+o.route+'|'+o.driver_name;if(keys[k])out[keys[k]-1]=o;else{out.push(o);keys[k]=out.length;}});});
  if(!out.length){alert('넣을 기사 배정이 없어요.');if(st)st.textContent='';return;}
- if(!confirm(items.length+'개 라우트 · '+out.length+'칸을 스케줄로 넣을까요?'))return;
+ var wks={};out.forEach(function(o){wks[o.week_start]=1;});wks=Object.keys(wks);
+ if(!confirm((hasDiv?'구분선 '+nDiv+'개 · ':'')+items.length+'줄 · '+out.length+'칸\n'+wks.join(', ')+' 주 스케줄을 이 파일 내용으로 바꿀까요?\n(파일에 없는 칸은 지워져요)'))return;
+ var ex=await sbClient.from('weekly_schedules').select('id,week_start,work_date,route,driver_name').in('week_start',wks);if(ex&&ex.error)throw ex.error;
+ var del=((ex&&ex.data)||[]).filter(function(x){return !keys[x.week_start+'|'+x.work_date+'|'+x.route+'|'+x.driver_name];}).map(function(x){return x.id;});
  for(var i=0;i<out.length;i+=500){var res=await sbClient.from('weekly_schedules').upsert(out.slice(i,i+500),{onConflict:'week_start,work_date,route,driver_name'});if(res&&res.error)throw res.error;if(st)st.textContent='넣는 중… '+Math.min(out.length,i+500)+'/'+out.length;}
- if(st)st.textContent='✅ '+out.length+'칸 넣었어요 — 새로고침합니다';setTimeout(function(){location.reload();},900);
+ for(var j=0;j<del.length;j+=200){var dr=await sbClient.from('weekly_schedules').delete().in('id',del.slice(j,j+200));if(dr&&dr.error)throw dr.error;}
+ if(st)st.textContent='✅ '+out.length+'칸 넣음'+(del.length?' · '+del.length+'칸 지움':'')+' — 새로고침합니다';setTimeout(function(){location.reload();},900);
  }catch(e){alert('스케줄 올리기 오류: '+((e&&e.message)||e));if(st)st.textContent='';}});}
-window.coSchedTemplate=coSchedTemplate;window.coSchedUpload=coSchedUpload;
+window.coSchedTemplate=coSchedTemplate;window.coSchedUpload=coSchedUpload;window.coSchedDownload=coSchedDownload;
 
 
 // ── SERVICE WORKER & WEB PUSH ─────────────────────────────────────────
@@ -7799,7 +7821,7 @@ async function loadWeather(){
 }
 
 // ── showDailyGreeting ─────────────────────────────────────────────────
-function showDailyGreeting(){
+function showDailyGreeting(){if((window.TF_COMPANY||'teamflex')!=='teamflex')return;/*[co_f11]*/
   var today=todStr();var lastShown=sessionStorage.getItem('_greetShown');
   if(lastShown===today)return;
   sessionStorage.setItem('_greetShown',today);
@@ -8986,7 +9008,7 @@ async function _sxDoList(){
   }catch(e){if(st)st.textContent='';alert('리스트 생성 오류: '+((e&&e.message)||e));}
 }
 /* ── 스케줄 표 다운로드/업로드 (캠프·라우트·날짜 그리드, 왕복 호환) ── */
-function schedDownloadTable(){if(!(CU&&CU.role==='admin'))return;var st=document.getElementById('sx-status');if(st)st.textContent='엑셀 준비 중…';hcLoadXLSX(function(ok){if(!ok){if(st)st.textContent='엑셀 모듈 로드 실패';return;}_sxDoTableDown();});}
+function schedDownloadTable(){if(!(CU&&CU.role==='admin'))return;if((window.TF_COMPANY||'teamflex')!=='teamflex')return coSchedDownload();var st=document.getElementById('sx-status');if(st)st.textContent='엑셀 준비 중…';hcLoadXLSX(function(ok){if(!ok){if(st)st.textContent='엑셀 모듈 로드 실패';return;}_sxDoTableDown();});}
 async function _sxDoTableDown(){
   var st=document.getElementById('sx-status');
   try{
@@ -9010,7 +9032,7 @@ async function _sxDoTableDown(){
   }catch(e){if(st)st.textContent='';alert('표 다운로드 오류: '+((e&&e.message)||e));}
 }
 function _sxCellDate(v){if(v instanceof Date&&!isNaN(v.getTime()))return v.getFullYear()+'-'+('0'+(v.getMonth()+1)).slice(-2)+'-'+('0'+v.getDate()).slice(-2);var s=String(v||'');var m=s.match(/(\d{4})-(\d{2})-(\d{2})/);if(m)return m[1]+'-'+m[2]+'-'+m[3];return '';}
-function schedUploadTable(file){if(!file)return;if(!(CU&&CU.role==='admin'))return;var st=document.getElementById('sx-status');if(st)st.textContent='엑셀 준비 중…';hcLoadXLSX(function(ok){if(!ok){if(st)st.textContent='엑셀 모듈 로드 실패';return;}_sxDoTableUp(file);});}
+function schedUploadTable(file){if(!file)return;if((window.TF_COMPANY||'teamflex')!=='teamflex')return coSchedUpload(file);if(!(CU&&CU.role==='admin'))return;var st=document.getElementById('sx-status');if(st)st.textContent='엑셀 준비 중…';hcLoadXLSX(function(ok){if(!ok){if(st)st.textContent='엑셀 모듈 로드 실패';return;}_sxDoTableUp(file);});}
 async function _sxDoTableUp(file){
   var st=document.getElementById('sx-status');
   try{
