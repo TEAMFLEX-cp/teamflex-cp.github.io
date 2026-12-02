@@ -22,10 +22,10 @@ window.__CO_DB=cfg;})();</script><style>.cobrand{display:flex;flex-direction:col
 <link rel="apple-touch-icon" href="/c/sowon/icons/tf-180.png">
 <link rel="apple-touch-icon" sizes="152x152" href="/c/sowon/icons/tf-192.png">
 <link rel="icon" type="image/png" sizes="32x32" href="/c/sowon/icons/tf-fav-32.png">
-<script>/* [co_f03] 관리자 메뉴: 퀵옵스 기능 설정대로 숨기기 */(function(){var M=[['정산','a_setl'],['라우트 수량 데이터','a_route'],['기사 정보 통합관리','a_drv'],['계약서 관리','a_ct'],['근골격계 건강체크','a_hc'],['접속 팝업 · 보안 현황','a_popup'],['구독 관리','a_push'],['보안 · 마스터키','a_sec'],['서버 감시','a_srv'],['시스템 설정','__never']];
+<script>/* [co_f03] 관리자 메뉴: 퀵옵스 기능 설정대로 숨기기 */(function(){var M=[['정산','a_setl'],['라우트 수량 데이터','a_route'],['기사 정보 통합관리','a_drv'],['계약서 관리','a_ct'],['근골격계 건강체크','a_hc'],['접속 팝업 · 보안 현황','a_popup'],['구독 관리','a_push'],['보안 · 마스터키','a_sec'],['서버 감시','a_srv']];
 function off(f){if(f==='__never')return true;try{return typeof qoOn==='function'&&!qoOn(f);}catch(e){return false;}}
 function sweep(){try{document.querySelectorAll('button, div[onclick]').forEach(function(b){var d=b.querySelector('div>div');var tx=d?d.textContent.trim():'';if(!tx)return;for(var i=0;i<M.length;i++){if(tx===M[i][0]){b.style.display=off(M[i][1])?'none':'';break;}}});}catch(e){}}
-var mo=new MutationObserver(function(){clearTimeout(window.__coSw);window.__coSw=setTimeout(sweep,30);});document.addEventListener('DOMContentLoaded',function(){mo.observe(document.body,{childList:true,subtree:true});sweep();setTimeout(function(){var g=window.go;if(typeof g==='function'&&!g.__co){var w=function(tab){if(tab==='cfg'&&(window.TF_COMPANY||'teamflex')!=='teamflex'){try{showToast('업체 시스템 설정은 준비 중이에요',false);}catch(e){}return;}return g.apply(this,arguments);};w.__co=1;window.go=w;}},1500);});})();
+var mo=new MutationObserver(function(){clearTimeout(window.__coSw);window.__coSw=setTimeout(sweep,30);});document.addEventListener('DOMContentLoaded',function(){mo.observe(document.body,{childList:true,subtree:true});sweep();setTimeout(function(){var g=window.go;if(typeof g==='function'&&!g.__co){var w=function(tab){return g.apply(this,arguments);};w.__co=1;window.go=w;}},1500);});})();
 /* [co_f03] 인입 채팅방: 팀즈에서 감지된 방 고르기 */
 window._coRoomsLoad=async function(){var el=document.getElementById('md-chat-list');if(!el)return;var box=document.getElementById('co-rooms');if(!box){box=document.createElement('div');box.id='co-rooms';box.style.cssText='margin:6px 0 12px;padding:10px 12px;border:1.5px dashed #93c5fd;border-radius:12px;background:#f8fbff';el.parentNode.insertBefore(box,el);}
  box.innerHTML='<div style="font-size:12.5px;font-weight:800;color:#1e3a8a;margin-bottom:6px">📡 팀즈에서 감지된 채팅방</div><div style="font-size:12px;color:#64748b">불러오는 중…</div>';
@@ -4533,7 +4533,7 @@ function openBackupShare(){
   var old=document.getElementById('bpshare-ov');if(old)old.remove();
   var nm=encodeURIComponent((CU&&CU.name)||'');
   var role=(CU&&CU.role)||'driver';
-  var url='backup_share.html?name='+nm+'&comp=teamflex&cn='+encodeURIComponent('팀플렉스')+'&role='+encodeURIComponent(role)+'&v='+Date.now();
+  var url='/c/'+window.TF_COMPANY+'/backup_share.html?name='+nm+'&comp='+encodeURIComponent(window.TF_COMPANY)+'&cn='+encodeURIComponent(document.title.split('|')[0].replace(/기사 앱/,'').trim())+'&role='+encodeURIComponent(role)+'&v='+Date.now();
   var tgl=isAdm?('<button id="bp-toggle" onclick="bpToggleActive()" style="'+_bpTStyle(on)+'">'+_bpTLabel(on)+'</button>'):'';
   var ov=document.createElement('div');ov.id='bpshare-ov';
   ov.style.cssText='position:fixed;inset:0;z-index:11000;background:#0e2238;display:flex;flex-direction:column';
@@ -12589,31 +12589,7 @@ function pgSettings(){
   return '<div class="stit">&#x2699; 시스템 설정</div>'+
     // ── Supabase 진단 (테스트 전용 — 삭제됨) ──
 
-    // ── 관리자 계정 ──
-    '<div class="card"><div class="ctit">&#x1F510; 관리자 계정</div>'+
-    '<div style="background:#f0f4ff;border-radius:10px;padding:14px;margin-bottom:14px">'+
-    '<div style="font-size:12px;color:#666;margin-bottom:6px">현재 사용 중인 관리자 계정</div>'+
-    '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">'+
-    '<span style="font-size:12px;color:#888;width:40px">아이디</span>'+
-    '<span id="show-admin-id" style="flex:1;font-size:15px;font-weight:700;color:#1a237e;background:#fff;padding:6px 10px;border-radius:6px;border:1px solid #c5cae9">'+curAdminId+'</span>'+
-    '</div>'+
-    '<div style="display:flex;align-items:center;gap:8px">'+
-    '<span style="font-size:12px;color:#888;width:40px">비번</span>'+
-    '<span id="show-admin-pw" style="flex:1;font-size:15px;font-weight:700;color:#1a237e;background:#fff;padding:6px 10px;border-radius:6px;border:1px solid #c5cae9;letter-spacing:2px">'+
-    (curAdminPw?curAdminPw.replace(/./g,'●'):'(초기 비번 미설정)')+
-    '</span>'+
-    '<button onclick="toggleAdminPwView()" style="padding:6px 10px;background:#e3f2fd;border:1px solid #90caf9;border-radius:6px;font-size:12px;cursor:pointer">👁 보기</button>'+
-    '</div></div>'+
-    '<div class="cfg-label" style="margin-bottom:6px">아이디 변경</div>'+
-    '<div class="fg" style="margin-bottom:8px"><input type="text" id="cfg-aid" placeholder="새 아이디 입력" value="'+curAdminId+'" style="width:100%;padding:10px;border:1.5px solid #e0e0e0;border-radius:8px;font-size:14px;outline:none"></div>'+
-    '<div class="cfg-label" style="margin-bottom:6px">새 비밀번호</div>'+
-    '<div class="fg" style="margin-bottom:8px"><input type="password" id="cfg-apw1" placeholder="새 비밀번호 (4자리 이상)" style="width:100%;padding:10px;border:1.5px solid #e0e0e0;border-radius:8px;font-size:14px;outline:none"></div>'+
-    '<div class="fg" style="margin-bottom:8px"><input type="password" id="cfg-apw2" placeholder="비밀번호 확인" style="width:100%;padding:10px;border:1.5px solid #e0e0e0;border-radius:8px;font-size:14px;outline:none"></div>'+
-    '<div class="errmsg" id="cfg-err" style="margin-bottom:8px"></div>'+
-    '<div style="display:flex;gap:8px">'+
-    '<button class="btn-ok" onclick="saveAdminCreds()" style="flex:2">💾 저장</button>'+
-    '<button onclick="resetAdminCreds()" style="flex:1;padding:10px;background:#fff3e0;color:#e65100;border:1.5px solid #ffb74d;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer">🔄 초기화</button>'+
-    '</div></div>'+
+    /*[co_f07] 관리자 계정 카드 제거*/
     // ── 연락처 잠금 ──
     '<div class="card"><div class="ctit">&#x1F512; 연락처 관리 잠금</div>'+
     '<div style="font-size:12px;color:#666;margin-bottom:10px">연락처 탭 접근 시 비밀번호를 요구합니다. 비워두면 잠금 없이 접근합니다.</div>'+
@@ -12624,23 +12600,10 @@ function pgSettings(){
     '</div></div>'+
     // ── 스케줄 수정 권한: 스케줄 탭 ⚙️수정권한 팝업으로 이동(중복 카드 제거) ──
     // ── 공지 작성 권한 ──
-    '<div class="card"><div class="ctit">🔁 라우트·캠프 개편 관리</div><div style="font-size:12px;color:#666;margin-bottom:10px">10/14 라우트 번호·캠프 변경 개편표 보기, 캠프별 메타 캠프명·웨이브·회전 설정</div><button class="btn-ok" onclick="rrOpenAdmin()" style="width:100%">🔁 개편·캠프 관리 열기</button></div>'+
     '<div class="card"><div class="ctit">&#x1F4E2; 공지 작성 권한</div>'+
     '<div class="cfg-row"><div class="cfg-label">공지 작성 가능한 역할 (다중 선택)</div>'+
     '<div class="perm-checks">'+annChecks+'</div></div></div>'+
     // ── Teams 오배송 연동 (PA URL 미사용 — 삭제됨) ──
-    // ── 각종요청 캠프별 Teams 웹훅 설정 ──
-    '<div class="card"><div class="ctit">&#x1F4AC; 각종요청 Teams 웹훅 (캠프별)</div>'+
-    '<div style="background:#f8f9ff;border-radius:10px;padding:12px 14px;font-size:12px;color:#555;margin-bottom:10px">캠프별 Teams 채팅방 웹훅 URL을 설정합니다.<br>기사가 요청 전송 시 선택한 캠프의 채팅방으로 자동 라우팅됩니다.</div>'+
-    '<div class="cfg-row"><div class="cfg-label">&#x1F3E2; 일산3캠프 웹훅 URL</div>'+
-    '<input id="cfg-rq-url-3camp" type="text" placeholder="https://..." style="width:100%;padding:8px 10px;border:1.5px solid #c5cae9;border-radius:8px;font-size:12px;margin-top:4px" onfocus="mdLoadRqUrls()">'+
-    '</div>'+
-    '<div class="cfg-row" style="margin-top:8px"><div class="cfg-label">&#x1F3E2; 일산8캠프2wave 웹훅 URL</div>'+
-    '<input id="cfg-rq-url-8camp" type="text" placeholder="https://..." style="width:100%;padding:8px 10px;border:1.5px solid #c5cae9;border-radius:8px;font-size:12px;margin-top:4px" onfocus="mdLoadRqUrls()">'+
-    '</div>'+
-    '<div id="cfg-rq-err" style="font-size:11px;color:#c62828;margin-top:6px"></div>'+
-    '<button onclick="mdSaveRqUrls()" style="margin-top:10px;width:100%;padding:9px;background:#3949ab;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer">&#x1F4BE; 저장</button>'+
-    '</div>'+
     // ── 공지 알림 설정 ──
     '<div class="card"><div class="ctit">&#x1F514; 공지 알림 설정</div>'+
     '<div style="background:#f8f9ff;border-radius:10px;padding:12px 14px">'+
