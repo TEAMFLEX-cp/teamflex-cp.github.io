@@ -105,7 +105,7 @@ td{padding:10px;border-bottom:1px solid var(--line2);vertical-align:middle}tr:la
 'use strict';
 var SB_URL='https://czpinyfirgvkhdfnvkls.supabase.co', SB_KEY='sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN';
 var sb=null, D=null, VIEW='dash', SELCO=null, LAST=0, TIMER=null, MODE=null, ME=null, SU={profiles:[],accounts:[]};
-var NAV=[['dash','📊','관제'],['co','🏢','업체 관리'],['apply','📝','가입 신청'],['feat','🧩','기능 설정'],['conn','🔐','로그인 계정'],['brand','🎨','로고·아이콘'],['plan','💳','요금제'],['setl','🧾','정산 연동'],['s3','🛰️','새 감지 전환'],['acct','👤','계정 관리'],['log','📜','변경 기록'],['mpw','🔑','내 계정']];
+var NAV=[['dash','📊','관제'],['co','🏢','업체 관리'],['apply','📝','가입 신청'],['feat','🧩','기능 설정'],['conn','🔐','로그인 계정'],['brand','🎨','로고·아이콘'],['plan','💳','요금제'],['setl','🧾','정산 연동'],['s3','🛰️','새 감지 전환'],['upd','🚀','업데이트 배포'],['acct','👤','계정 관리'],['log','📜','변경 기록'],['mpw','🔑','내 계정']];
 var GRP={nav:'앱 하단 탭',sub:'탭 안의 세부 기능',home:'홈 화면 기능',adm:'관리자 메뉴'};
 var PAY={m:'월 결제',y:'카드 연 구독',c:'현금 1년'};
 var CNAV=[['my','🏠','우리 업체'],['mconn','🔐','로그인 계정'],['mem','👥','직원·직급'],['mpw','🔑','내 계정'],['mlog','📜','변경 기록']];
@@ -242,7 +242,7 @@ function render(){
  renderNav();
  document.getElementById('crumb').textContent=(curNav().find(function(n){return n[0]===VIEW;})||[])[2]||'';
  var me=(D.audit||[])[0];document.getElementById('meAt').textContent='데이터 '+new Date(D.now).toLocaleString('ko-KR');
- var f=MODE==='company'?({my:vMy,mconn:vMconn,mem:vMem,mpw:vMpw,mlog:vMlog}[VIEW]||vMy):(MODE==='tf'?({dash:vDash,bill:vBill,mpw:vMpw}[VIEW]||vDash):{mpw:vMpw,acct:vAcct,dash:vDash,co:vCo,apply:vApply,feat:vFeat,conn:vConn,brand:vBrand,plan:vPlan,setl:vSetl,s3:vS3,log:vLog}[VIEW]||vDash);
+ var f=MODE==='company'?({my:vMy,mconn:vMconn,mem:vMem,mpw:vMpw,mlog:vMlog}[VIEW]||vMy):(MODE==='tf'?({dash:vDash,bill:vBill,mpw:vMpw}[VIEW]||vDash):{mpw:vMpw,acct:vAcct,dash:vDash,co:vCo,apply:vApply,feat:vFeat,conn:vConn,brand:vBrand,plan:vPlan,setl:vSetl,s3:vS3,upd:vUpd,log:vLog}[VIEW]||vDash);
  var y=document.querySelector('.main').scrollTop;
  document.getElementById('page').innerHTML=f();
  document.querySelector('.main').scrollTop=y;
@@ -415,6 +415,27 @@ function tfMgrCard(){var list=(SU.accounts||[]).filter(function(a){var c=co(a.co
 async function tfMgrSave(){var p={id:'',login_id:val('tm_id').toLowerCase(),name:val('tm_name'),title:'팀플렉스 관리자',phone:'',role:'manager',status:'active',password:document.getElementById('tm_pw').value};
  if(!/^[a-z0-9][a-z0-9_.-]{3,29}$/.test(p.login_id))return toast('아이디는 영문 소문자·숫자 4~30자예요',true);if(!p.name)return toast('이름을 넣어주세요',true);if(p.password.length<8)return toast('비밀번호는 8자 이상이에요',true);
  try{await rpc('qo_my_member_save',{p:p});document.getElementById('tm_pw').value='';TFM=null;toast('팀플렉스 관리자 계정을 만들었어요');await load(true);}catch(e){toast('실패: '+e.message,true);}}
+
+/* ── [r23] 업데이트 배포: 팀플 앱(원본) 버전 ↔ 업체 앱 버전 비교 + 배포 요청 기록 ── */
+var UPD=null;
+async function updLoad(){var o={tf:null,cos:{},req:null,log:[]};
+ try{var t=await (await fetch('/index.html?x='+Date.now(),{cache:'no-store'})).text();var m=t.match(/TF_APPV='([^']+)'/);o.tf=m?m[1]:null;}catch(e){}
+ await Promise.all((D.companies||[]).filter(function(c){return !c.is_owner&&c.status!=='applied';}).map(async function(c){try{var t=await (await fetch('/c/'+c.id+'/index.html?x='+Date.now(),{cache:'no-store'})).text();var m=t.match(/TF_CO_BUILD='([^']+)'/);o.cos[c.id]=m?m[1].split('/'):null;}catch(e){o.cos[c.id]=null;}}));
+ try{o.req=await coGet('qo_deploy_req');}catch(e){}try{o.log=(await coGet('qo_deploy_log'))||[];}catch(e){}
+ UPD=o;if(VIEW==='upd')render();}
+function vUpd(){var h='<h1>업데이트 배포</h1><p class="subt">팀플 앱에서 먼저 시험하고 확인이 끝나면, 여기서 <b>모든 업체 앱에 같은 업데이트</b>를 배포해요. 업체마다 로고·이름·창고·설정은 그대로 두고 기능만 바뀌어요.</p>';
+ if(!UPD){setTimeout(updLoad,0);return h+'<div class="card"><p class="muted">버전 확인 중…</p></div>';}
+ h+='<div class="card" style="margin-bottom:14px"><h3>지금 버전<span class="r"><button class="btn sm" onclick="UPD=null;render()">다시 확인</button></span></h3>'+row('<b>팀플 앱 (원본)</b>','<span class="mono">'+esc(UPD.tf||'—')+'</span>');
+ var behind=0;(D.companies||[]).filter(function(c){return !c.is_owner&&c.status!=='applied';}).forEach(function(c){var b=UPD.cos[c.id];var same=b&&b[1]===UPD.tf;if(b&&!same)behind++;h+=row(esc(c.name)+' <small class="muted">/c/'+esc(c.id)+'/</small>',b?('<span class="mono">'+esc(b[1])+'</span> '+(same?pill('ok','최신'):pill('warn','업데이트 필요'))):pill('unk','앱 없음'));});
+ h+='</div>';
+ var rq=UPD.req;h+='<div class="card" style="margin-bottom:14px"><h3>🚀 배포</h3>'+(rq&&rq.status==='requested'?'<div class="help warn">배포 요청 대기 중 · '+esc(rq.at||'')+' · '+esc(rq.from||'')+' → '+esc(rq.to||'')+'</div>':'')+
+  '<p class="muted" style="line-height:1.6">누르면 <b>배포 요청</b>이 기록돼요. 지금 단계에서는 요청을 받은 뒤 업체 앱을 만들어 올려요. (깃허브 열쇠를 정식으로 만들면 이 버튼만 눌러도 자동으로 올라가게 바뀌어요)</p>'+
+  '<button class="btn pri" '+(behind?'':'disabled')+' onclick="updReq()">'+(behind?'업데이트 배포 ('+behind+'곳)':'모두 최신이에요')+'</button></div>';
+ h+='<div class="card"><h3>배포 기록</h3>'+((UPD.log||[]).length?(UPD.log||[]).slice().reverse().slice(0,30).map(function(x){return row(esc(x.at||''),esc((x.by||'')+' · '+(x.from||'')+' → '+(x.to||'')+' · '+(x.note||'')));}).join(''):'<p class="muted">아직 없어요.</p>')+'</div>';
+ return h;}
+async function updReq(){if(!UPD||!UPD.tf)return;if(!confirm('팀플 앱 '+UPD.tf+' 버전을 모든 업체 앱에 배포할까요?\n(팀플 앱에서 시험·확인이 끝난 버전이어야 해요)'))return;
+ var cs=Object.keys(UPD.cos).filter(function(k){return UPD.cos[k]&&UPD.cos[k][1]!==UPD.tf;});var at=new Date().toLocaleString('ko-KR');var from=cs.map(function(k){return k+':'+UPD.cos[k][1];}).join(', ');
+ try{await coPut('qo_deploy_req',{status:'requested',at:at,by:(ME&&ME.name)||'',to:UPD.tf,from:from,companies:cs});var lg=(UPD.log||[]).concat([{at:at,by:(ME&&ME.name)||'',from:from,to:UPD.tf,note:'배포 요청'}]).slice(-100);await coPut('qo_deploy_log',lg);toast('배포 요청을 기록했어요');UPD=null;render();}catch(e){toast('실패: '+(e.message||e),true);}}
 
 /* ── 4. 로그인 계정 (위탁 보관) ── */
 var KINDS=[['teams','Microsoft Teams','캠프 채팅방 감지 · 인입·각종요청·2회전 수량','회사 계정 (예: name@회사.onmicrosoft.com)'],['meta','쿠팡 메타어드민','신선·팀 수량 감지','메타어드민 로그인 아이디']];
