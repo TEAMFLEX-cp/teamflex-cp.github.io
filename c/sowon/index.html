@@ -869,7 +869,7 @@ setTimeout(hide,3500);})();</script>
 </div>
 <div id="install-screen" style="display:none;position:fixed;inset:0;z-index:99999;background:linear-gradient(160deg,#0d1b6b,#1565c0);color:#fff;flex-direction:column;align-items:center;justify-content:center;padding:32px;text-align:center">
   <div style="background:white;border-radius:24px;padding:10px;width:100px;height:100px;margin-bottom:24px;box-shadow:0 8px 30px rgba(0,0,0,.3)">
-    <img src="/icons/tf-192.png" style="width:80px;height:80px;border-radius:16px">
+    <img src="/c/sowon/icons/tf-192.png" style="width:80px;height:80px;border-radius:16px">
   </div>
   <div style="font-size:28px;font-weight:900;margin-bottom:4px">소원물류</div>
   <div style="font-size:11px;opacity:.5;margin-bottom:4px">v2026-04-26-B</div>
@@ -1530,7 +1530,7 @@ var _featureControls=null; // 기능별 활성화/알림 제어 설정
   var isStandalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone;
   if(isInApp&&!isStandalone){
     // 카톡 등에서 열렸으면 install 페이지로
-    location.replace('/install.html');
+    location.replace('/c/sowon/install.html');
   }
 })();
 
@@ -4120,7 +4120,7 @@ function sendNotif(title,body){
   if(cfg.notifSound===false)return;
   if(isQuietHour())return;
   if('Notification' in window && Notification.permission==='granted'){
-    new Notification(title,{body:body,tag:'tf-'+Date.now(),icon:'/icons/tf-192.png',
+    new Notification(title,{body:body,tag:'tf-'+Date.now(),icon:'/c/sowon/icons/tf-192.png',
       vibrate:[200,100,200],silent:true});
   }
 }
@@ -6157,7 +6157,7 @@ function showManualInstallGuide(){
     '</div>'+
     '<div style="background:#fff8e1;border-radius:12px;padding:12px;margin-bottom:16px;font-size:13px;color:#795548">'+
     '💡 크롬 브라우저가 아니면 크롬으로 열어주세요<br>'+
-    '삼성 인터넷 → 주소창에 <b>teamflex-cp.github.io</b> 입력 후 크롬으로 열기'+
+    '삼성 인터넷 → 주소창에 <b>teamflex-cp.github.io/c/sowon/</b> 입력 후 크롬으로 열기'+
     '</div>'+
     '<button onclick="document.getElementById(\'manual-install-guide\').style.display=\'none\'" '+
     'style="width:100%;padding:14px;background:#F0A500;color:#1a1a1a;border:none;border-radius:12px;font-size:16px;font-weight:800;cursor:pointer">확인</button>'+
