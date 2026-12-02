@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ko"><head><script>/* [co-shim] 업체 앱 사본 (sowon) — 원본 v1003 / 47e6b09f */(function(){var CO='sowon',P='co.'+CO+':';window.TF_COMPANY=CO;window.__QO={url:'https://czpinyfirgvkhdfnvkls.supabase.co',key:'sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN'};window.TF_CO_BUILD='sowon/v1003/47e6b09f';
+<!DOCTYPE html><html lang="ko"><head><script>/* [co-shim] 업체 앱 사본 (sowon) — 원본 v1003 / 8ecfff06 */(function(){var CO='sowon',P='co.'+CO+':';window.TF_COMPANY=CO;window.__QO={url:'https://czpinyfirgvkhdfnvkls.supabase.co',key:'sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN'};window.TF_CO_BUILD='sowon/v1003/8ecfff06';
 try{var raw=window.localStorage;var keys=function(){var a=[];for(var i=0;i<raw.length;i++){var k=raw.key(i);if(k&&k.indexOf(P)===0)a.push(k);}return a;};
 var W={getItem:function(k){return raw.getItem(P+k);},setItem:function(k,v){return raw.setItem(P+k,String(v));},removeItem:function(k){return raw.removeItem(P+k);},clear:function(){keys().forEach(function(k){raw.removeItem(k);});},key:function(n){var a=keys();return n<a.length?a[n].slice(P.length):null;}};
 Object.defineProperty(W,'length',{get:function(){return keys().length;}});Object.defineProperty(window,'localStorage',{configurable:true,get:function(){return W;}});window.__CO_LS_OK=(window.localStorage===W);}catch(e){window.__CO_LS_OK=false;}
@@ -24785,7 +24785,7 @@ window.mdConvertToNotice=mdConvertToNotice;
 })();
 </script>
 <script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='13919d79a9';
+window.__TFB='a8ba3fa7a6';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
@@ -24830,8 +24830,9 @@ function qdraw(){var h='<div style="font-size:16px;font-weight:900;color:#004d40
 window.qdrawX=qdraw;
 window.tfQrSet=function(i,k,v){if(_QR.items[i])_QR.items[i][k]=v;};
 window.tfQrDel=function(i){_QR.items.splice(i,1);qdraw();};
-window.tfQrAdd=function(){var n=_QR.items.length%2===0;_QR.items.push({camp:'',rot:n?'1회전':'2회전',time:n?'09:00':'12:00',text:(n?'1회전':'2회전')+' 수량 공유 부탁드립니다.',on:false});qdraw();};
-window.tfQrSave=async function(){var bad=_QR.items.filter(function(x){return !/^\d{2}:\d{2}$/.test(x.time||'')||!String(x.text||'').trim();});if(bad.length){alert('시간과 요청 글을 모두 넣어 주세요.');return;}
+function firstCamp(){try{var c=(window._RQ_CAMPS||[])[0];return Array.isArray(c)?c[0]:(c&&(c.v||c))||'';}catch(e){return '';}}
+window.tfQrAdd=function(){var n=_QR.items.length%2===0;_QR.items.push({camp:firstCamp(),rot:n?'1회전':'2회전',time:n?'09:00':'12:00',text:(n?'1회전':'2회전')+' 수량 공유 부탁드립니다.',on:false});qdraw();};
+window.tfQrSave=async function(){_QR.items.forEach(function(x){if(!x.camp)x.camp=firstCamp();});var bad=_QR.items.filter(function(x){return !/^\d{2}:\d{2}$/.test(x.time||'')||!String(x.text||'').trim();});if(bad.length){alert('시간과 요청 글을 모두 넣어 주세요.');return;}
  try{var r=await putJ('teams_qty_req',{items:_QR.items,at:new Date().toISOString(),by:(CU&&CU.name)||''});if(r&&r.error)throw r.error;document.getElementById('tf-qr').remove();try{showToast('✅ 수량 요청 글 저장',true);}catch(e){}}catch(e){alert('저장 오류: '+((e&&e.message)||e));}};
 /* 5) 새 버전 자동 적용 */
 var _upd=null,_busy=0;
