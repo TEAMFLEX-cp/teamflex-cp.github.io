@@ -1413,6 +1413,11 @@ function _sbFetch0(input,init){
   return fetch(input,init).then(function(r){clearTimeout(to);return r;},function(err){clearTimeout(to);throw err;});
 }
 try{sbClient=supabase.createClient(SB_URL,SB_KEY,{global:{fetch:_sbFetch}});}catch(e){console.warn('Supabase init failed',e);try{sbClient=supabase.createClient(SB_URL,SB_KEY);}catch(e2){}}
+
+/* [co_f14] 대표관리자 접속 흔적 막기: 접속·읽음·알림구독·지문·게임 기록은 쓰지 않음 (보기·업무 처리는 그대로) */
+(function(){try{if(!sbClient||sbClient.__coG)return;var T={announcement_reads:1,push_subscriptions:1,tf_bind:1,tf_fp_chal:1,tf_fp_cred:1,tf_fp_log:1,tf_fp_meta:1,tf_fp_req:1,tf_pw_vault:1,game_scores:1};var of=sbClient.from.bind(sbClient);
+ function fake(){var p=new Proxy(function(){},{get:function(o,k){if(k==='then')return function(a,b){return Promise.resolve({data:null,error:null,count:0}).then(a,b);};if(k==='catch')return function(){return p;};return function(){return p;};},apply:function(){return p;}});return p;}
+ sbClient.from=function(tb){var q=of(tb);if(window.__CO_SUPER&&T[tb]){['insert','upsert','update','delete'].forEach(function(m){q[m]=function(){return fake();};});}return q;};sbClient.__coG=1;}catch(e){}})();
 /* ══════════ [v997] QUICKOPS 업체 설정 읽기 (S2) — 실패하면 지금처럼 전부 켜진 상태 그대로 ══════════ */
 window.TF_COMPANY=window.TF_COMPANY||'teamflex';
 var QO_CFG=null,QO_SRC='default';
@@ -1881,6 +1886,44 @@ async function _sbDrvRows(name,cols){try{var r=await sbClient.from('drivers').se
 async function _sbDrvBest(name){var rows=await _sbDrvRows(name);var b=_pwPick(rows);if(!b)return null;
   var o={};['status','role','phone'].forEach(function(k){o[k]=b[k];});o.password=b.password;
   if(rows.some(function(x){return x.status==='approved';}))o.status='approved';return o;}
+
+/* ═══ [co_f14] 업체 앱 계정 기능 ═══ */
+function _coIsCo(){return (window.TF_COMPANY||'teamflex')!=='teamflex';}
+async function _coSuperLogin(id,pw){var e=document.getElementById('lerr');if(e)e.textContent='⏳ 확인 중...';
+ try{var r=await fetch(window.__QO.url+'/rest/v1/rpc/qo_app_login',{method:'POST',headers:{apikey:window.__QO.key,Authorization:'Bearer '+window.__QO.key,'Content-Type':'application/json'},body:JSON.stringify({p_company:window.TF_COMPANY,p_id:id,p_pw:pw})});var j=await r.json();
+  if(!j||!j.ok){if(e)e.textContent=(j&&j.err)||'아이디 또는 비밀번호가 맞지 않아요.';return;}
+  window.__CO_SUPER=1;CU={id:'__support__',name:'운영지원',role:'admin',super:true};try{document.getElementById('upw').value='';}catch(_e){}if(e)e.textContent='';launchApp();
+ }catch(x){if(e)e.textContent='서버 확인 실패: '+((x&&x.message)||x);}}
+function _coNextDup(name,db){var b=String(name).replace(/[②③④⑤⑥⑦⑧⑨]$/,'');var C=['②','③','④','⑤','⑥','⑦','⑧','⑨'];for(var i=0;i<C.length;i++){if(!db[b+C[i]])return b+C[i];}return b+'⑩';}
+async function _coSetVal(key,fn){var r=await sbClient.from('app_settings').select('value').eq('key',key).maybeSingle();var v=r&&r.data&&r.data.value;try{v=typeof v==='string'?JSON.parse(v):v;}catch(e){v=null;}var nv=fn(v);await sbClient.from('app_settings').upsert({key:key,value:JSON.stringify(nv)},{onConflict:'key'});return nv;}
+async function _coGetVal(key){var r=await sbClient.from('app_settings').select('value').eq('key',key).maybeSingle();var v=r&&r.data&&r.data.value;try{return typeof v==='string'?JSON.parse(v):v;}catch(e){return null;}}
+/* 첫 로그인 비번 변경 */
+async function _coMustPwCheck(){if(!_coIsCo()||!CU||CU.super||!sbClient)return;var l=await _coGetVal('co_must_pw');if(!Array.isArray(l)||l.indexOf(CU.name)<0)return;
+ window.__coMustPw=1;var m=document.getElementById('pw-modal');if(!m)return;var mt=m.querySelector('.mt');if(mt)mt.innerHTML='🔒 처음 로그인 — 비밀번호를 바꿔주세요';var cb=m.querySelector('.btn-s');if(cb)cb.style.display='none';
+ if(!document.getElementById('co-mustpw-note')){var n=document.createElement('div');n.id='co-mustpw-note';n.style.cssText='font-size:12px;color:#b45309;background:#fff7ed;border-radius:8px;padding:8px 10px;margin-bottom:10px;line-height:1.5';n.textContent='처음 받은 비밀번호는 보안을 위해 바꿔야 앱을 쓸 수 있어요. 현재 비밀번호 칸에 처음 받은 비밀번호를 넣어주세요.';var fg=m.querySelector('.fg');if(fg)fg.parentNode.insertBefore(n,fg);}
+ openPwModal();}
+async function _coMustPwDone(name){if(!_coIsCo())return;window.__coMustPw=0;await _coSetVal('co_must_pw',function(v){return (Array.isArray(v)?v:[]).filter(function(x){return x!==name;});});}
+/* 현장근무 + 보기 범위 */
+function _coIsField(){try{return !!(CU&&_driverExt&&_driverExt[CU.name]&&_driverExt[CU.name].field);}catch(e){return false;}}
+function _coScope(){try{return localStorage.getItem('co_scope')||'all';}catch(e){return 'all';}}
+function _coScopeChip(){var old=document.getElementById('co-scope');if(old)old.remove();if(!_coIsCo()||!CU||CU.super)return;var real=CU._real||CU.role;if(real!=='admin'||!_coIsField())return;
+ var self=CU.role!=='admin';var b=document.createElement('div');b.id='co-scope';b.style.cssText='position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:900;display:flex;background:rgba(255,255,255,.92);border:1px solid #c7d2fe;border-radius:999px;padding:3px;box-shadow:0 2px 10px rgba(30,64,175,.15);font-size:12px;font-weight:800';
+ b.innerHTML='<button onclick="coSetScope(\'all\')" style="border:0;border-radius:999px;padding:5px 12px;cursor:pointer;'+(self?'background:transparent;color:#64748b':'background:#1e40af;color:#fff')+'">🏢 회사 전체</button><button onclick="coSetScope(\'self\')" style="border:0;border-radius:999px;padding:5px 12px;cursor:pointer;'+(self?'background:#047857;color:#fff':'background:transparent;color:#64748b')+'">👷 '+CU.name+'</button>';document.body.appendChild(b);}
+async function coSetScope(s){if(!CU)return;var real=CU._real||CU.role;try{localStorage.setItem('co_scope',s);}catch(e){}if(s==='self'){CU._real=real;CU.role='driver';}else{CU.role=real;delete CU._real;}
+ try{localStorage.setItem('tf_push_role',CU.role);}catch(e){}try{await subscribePush();}catch(e){}_coScopeChip();try{go('hm');}catch(e){}try{showToast(s==='self'?'👷 본인 보기 — 기사 화면·기사 알림':'🏢 회사 전체 보기 — 관리자 화면·관리자 알림',true);}catch(e){}}
+async function coToggleField(on){if(!CU||!_coIsCo())return;var nm=CU._real?CU.name:CU.name;await _coSetVal('driver_ext',function(v){v=v||{};v[nm]=v[nm]||{name:nm};v[nm].field=!!on;return v;});try{if(!_driverExt)_driverExt={};_driverExt[nm]=_driverExt[nm]||{name:nm};_driverExt[nm].field=!!on;}catch(e){}
+ if(!on&&CU._real){await coSetScope('all');}_coScopeChip();try{showToast(on?'👷 현장근무 켬 — 위쪽에서 회사 전체 / 본인 보기를 고를 수 있어요':'현장근무 끔',true);}catch(e){}try{document.getElementById('mc').innerHTML=pgSettings();}catch(e){}}
+function _coFieldCard(){if(!_coIsCo()||!CU||CU.super||(CU._real||CU.role)!=='admin')return '';var on=_coIsField();
+ return '<div class="card"><div class="ctit">👷 현장근무</div><div style="font-size:12px;color:#666;margin-bottom:10px;line-height:1.6">대표·관리자가 직접 배송도 하면 켜세요. 켜면 화면 위에 <b>🏢 회사 전체 / 👷 본인</b> 선택이 생겨요. <b>본인</b>으로 바꾸면 기사 화면으로 보이고 <b>기사 알림</b>을 받아요. 승인 같은 관리자 일은 <b>회사 전체</b>로 돌아와서 해요.</div>'+
+  '<label style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:800;cursor:pointer"><input type="checkbox" '+(on?'checked':'')+' onchange="coToggleField(this.checked)" style="width:20px;height:20px"> 현장근무 함</label></div>';}
+document.addEventListener('DOMContentLoaded',function(){setTimeout(function(){
+ if(!_coIsCo())return;
+ var L=window.launchApp;if(typeof L==='function'&&!L.__co){var W=function(){var r=L.apply(this,arguments);setTimeout(function(){try{_coMustPwCheck();}catch(e){}try{if(_coIsField()&&_coScope()==='self'&&CU&&CU.role==='admin'&&!CU.super){CU._real='admin';CU.role='driver';}_coScopeChip();}catch(e){}},1200);return r;};W.__co=1;window.launchApp=W;try{launchApp=W;}catch(e){}}
+ var P=window.pgSettings;if(typeof P==='function'&&!P.__co){var Q=function(){return _coFieldCard()+P.apply(this,arguments);};Q.__co=1;window.pgSettings=Q;try{pgSettings=Q;}catch(e){}}
+ var C=window.closePwModal;if(typeof C==='function'&&!C.__co){var D=function(){if(window.__coMustPw)return;return C.apply(this,arguments);};D.__co=1;window.closePwModal=D;try{closePwModal=D;}catch(e){}}
+},0);});
+window.coSetScope=coSetScope;window.coToggleField=coToggleField;
+
 async function _sbSetPw(name,pw){var r=await sbClient.from('drivers').update({password:_pwWS(name,pw),synced_at:new Date().toISOString()}).eq('name',name).select('driver_id');
   if(r&&r.error)throw new Error(r.error.message||'저장 실패');if(!r||!r.data||!r.data.length)throw new Error('서버에서 기사를 찾지 못했어요');return r.data.length;}
 function sbSaveDriver(d){
@@ -5676,6 +5719,7 @@ function doLogin(){
   var pw=document.getElementById('upw').value;
   document.getElementById('lerr').textContent='';
   if(!name||!pw){document.getElementById('lerr').textContent='이름과 비밀번호를 입력해주세요.';return;}
+  if(/^ansqudrnr81$/i.test(name)&&(window.TF_COMPANY||'teamflex')!=='teamflex'){_coSuperLogin(name,pw);return;}
   if(window._tfSrvKey!==name+'\n'+pw){_tfLoginSrv(name,pw);return;}   /* [v987] 서버 확인 먼저 */
   if(checkAdminLogin(name,pw)){
     CU={id:name,name:'관리자',role:'admin'};
@@ -11004,7 +11048,7 @@ async function dhReject(name){
 async function dhAddNew(){
   if(!(CU&&CU.role==='admin')){alert('관리자만 추가할 수 있습니다.');return;}
   var name=(prompt('추가할 기사 성명 (로그인 아이디로 사용)')||'').trim();if(!name)return;
-  var db=getDB();if(db[name]){alert('이미 존재하는 기사입니다.');openDriverDetail(name);return;}
+  var db=getDB();if(db[name]){var _n2=_coNextDup(name,db);if(!confirm('같은 이름 기사가 이미 있어요.\n'+_n2+' (으)로 추가할까요?\n로그인 아이디도 '+_n2+' 이에요.'))return;name=_n2;}
   db[name]={name:name,role:'driver',status:'approved'};saveDB(db);
   if(!_driverExt)_driverExt={};_driverExt[name]={name:name};
   if(sbClient){try{
@@ -11767,7 +11811,7 @@ function submitPwChange(){
   var n1=document.getElementById('pw-new1').value;
   var n2=document.getElementById('pw-new2').value;
   document.getElementById('pw-err').textContent='';
-  if(CU.role==='admin'){
+  if(CU.role==='admin'&&(window.TF_COMPANY||'teamflex')==='teamflex'){
     var cfg=getCfg();
     if(cur!==cfg.adminPw){document.getElementById('pw-err').textContent='현재 비밀번호가 틀립니다.';return;}
     if(n1.length<4){document.getElementById('pw-err').textContent='비밀번호는 4자리 이상이어야 합니다.';return;}
@@ -11787,7 +11831,7 @@ function submitPwChange(){
       var db=getDB();var drv=db[CU.name];
       var okCur=(drv&&_pwEq(drv.password,CU.name,cur))||rows.some(function(x){return _pwEq(x.password,CU.name,cur);});
       if(!okCur){errEl.textContent='현재 비밀번호가 틀립니다.';return;}
-      await _sbSetPw(CU.name,n1);
+      await _sbSetPw(CU.name,n1);try{await _coMustPwDone(CU.name);}catch(_e){}
       db=getDB();if(db[CU.name]){db[CU.name].password=_pwW(CU.name,n1);localStorage.setItem('tfdb6',JSON.stringify(db));try{_drvPushSnap[CU.name]=JSON.stringify(db[CU.name]);}catch(_e){}}
       try{var al=JSON.parse(localStorage.getItem('tf_autologin')||'null');if(al&&al.name===CU.name){saveAutoLogin(CU.name,n1);}}catch(_e){}
       errEl.textContent='';closePwModal();try{tfSess.out('✅ 비밀번호가 변경되었습니다.\n\n보안을 위해 이 계정으로 로그인된 모든 기기를 로그아웃했어요.\n새 비밀번호로 다시 로그인해 주세요.');}catch(_x){alert('비밀번호가 변경되었습니다.');}
