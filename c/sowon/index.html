@@ -24365,6 +24365,7 @@ window.mdConvertToNotice=mdConvertToNotice;
     if(window.tfFp&&tfFp.isFp&&tfFp.isFp(n))return false;
     var rr=await Promise.all([_sbDrvRows(n,'password').catch(function(){return [];}),fpMirror(n)]);
     var rows=rr[0]||[];if(rr[1])return false;
+    if(_coIsCo2()&&rows.length&&rows.every(function(x){return !x||x.password==null;})){var _lp=(getDB()[n]||{}).password||'';return _lp==='1234';}
     var pw=(rows[0]&&rows[0].password)||((getDB()[n]||{}).password)||'';
     if(!rows.length&&!pw)return false;
     return rows.length?rows.every(function(x){return !x.password||x.password==='1234';}):(pw==='1234');
