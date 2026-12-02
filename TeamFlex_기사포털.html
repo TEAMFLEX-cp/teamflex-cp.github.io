@@ -1339,6 +1339,34 @@ function _dxGate(input,init,base){
   }catch(e){}
   return null;
 }
+/* [s05] 개인정보 칸(주민·계좌·은행·주소·면허·자격) 암호 풀기 — 창고에는 암호로 저장, 본인·관리자 화면과 엑셀에는 원래 값 */
+var _dxGate0=_dxGate;
+function _dxWalk(o,f){if(typeof o==='string')return f(o);if(Array.isArray(o))return o.map(function(x){return _dxWalk(x,f);});if(o&&typeof o==='object'){var r={};Object.keys(o).forEach(function(k){r[k]=_dxWalk(o[k],f);});return r;}return o;}
+_dxGate=function(input,init,base){
+  var g=null;try{g=_dxGate0(input,init,base);}catch(e){g=null;}
+  try{
+    var url=String((input&&input.url)||input||'');var method=String((init&&init.method)||(input&&input.method)||'GET').toUpperCase();
+    if(method!=='GET'||url.indexOf('/rest/v1/app_settings')<0||(url.indexOf('driver_ext')<0&&url.indexOf('drvext_')<0))return g;
+    return Promise.resolve(g||base(input,init)).then(function(r){
+      if(!r||!r.ok)return r;
+      return r.clone().text().then(function(t){
+        if(t.indexOf('enc:v1:')<0)return r;
+        var toks={};(t.match(/enc:v1:[A-Za-z0-9+\/=]+/g)||[]).forEach(function(x){toks[x]=1;});
+        var hh=new Headers();try{new Headers((init&&init.headers)||(input&&input.headers)||{}).forEach(function(v,k){if(/^(apikey|authorization)$/i.test(k))hh.set(k,v);});}catch(e){}
+        hh.set('Content-Type','application/json');
+        var ru=url.split('/rest/v1/')[0]+'/rest/v1/rpc/tf_dec_many';
+        return base(ru,{method:'POST',headers:hh,body:JSON.stringify({vals:Object.keys(toks)})}).then(function(x){return x.ok?x.json():{};}).then(function(m){
+          m=m||{};var j=JSON.parse(t);
+          var fix=function(s){return Object.prototype.hasOwnProperty.call(m,s)?m[s]:s;};
+          var row=function(w){if(!w||typeof w!=='object')return w;var v=w.value,isS=(typeof v==='string');try{if(isS)v=JSON.parse(v);}catch(e){return w;}v=_dxWalk(v,fix);var z=Object.assign({},w);z.value=isS?JSON.stringify(v):v;return z;};
+          var out=Array.isArray(j)?j.map(row):row(j);
+          var h2=new Headers();try{r.headers.forEach(function(v,k){if(!/content-(length|encoding)/i.test(k))h2.set(k,v);});}catch(e){}if(!h2.get('content-type'))h2.set('content-type','application/json');
+          return new Response(JSON.stringify(out),{status:r.status,statusText:r.statusText,headers:h2});
+        }).catch(function(){return r;});
+      }).catch(function(){return r;});
+    });
+  }catch(e){return g;}
+};
 /* [v989] 비밀번호 암호값은 서버에서 '본인·관리자'만 받을 수 있음 → 기사표를 읽을 때 password 칸은 빼고 받고,
    허락된 것만 tf_drv_pw 로 따로 받아 원래 모양 그대로 합쳐줌 (앱의 다른 코드는 바뀐 걸 모름) */
 var _TF_DRV_COLS='driver_id,name,rank,phone,kakao_id,login_id,status,role,synced_at,notif_ok,home_ok,birth_date,car_type,fuel_type';
@@ -24538,7 +24566,7 @@ window.mdConvertToNotice=mdConvertToNotice;
 })();
 </script>
 <script>/* [s03] 빈칸 수정 */</script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='2c56c27cbe';
+window.__TFB='6c135c974e';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
