@@ -23871,7 +23871,7 @@ window.mdConvertToNotice=mdConvertToNotice;
     if(nn(hit)===nn(me())){er.textContent='본인에게는 넘길 수 없어요.';return;}
     if(DRAFT.dt<minDate()){er.textContent=md(minDate())+' 이후 날짜만 요청할 수 있어요.';return;}
     bt.disabled=true;bt.textContent='보내는 중…';
-    try{var o={id:rid(),at:new Date().toISOString(),wk:DRAFT.wk,lk:DRAFT.lk,date:DRAFT.dt,routeRaw:DRAFT.rr,leaders:DRAFT.leaders,from:me(),to:base(hit),units:u,label:unitsLabel(u),memo:memo,status:'wait_accept',deadline:deadlineOf(DRAFT.dt),mode:CFG.mode,seen:{}};
+    try{var o={id:rid(),at:new Date().toISOString(),wk:DRAFT.wk,lk:DRAFT.lk,date:DRAFT.dt,routeRaw:DRAFT.rr,leaders:(window._coApprovers?await window._coApprovers(DRAFT.leaders):DRAFT.leaders),from:me(),to:base(hit),units:u,label:unitsLabel(u),memo:memo,status:'wait_accept',deadline:deadlineOf(DRAFT.dt),mode:CFG.mode,seen:{}};
       hist(o,'request');await put(o);
       push(o.to,'🤝 근무 요청이 왔어요',o.from+'님이 '+md(o.date)+' '+o.label+' 근무를 부탁했어요. 앱에서 수락/거절해 주세요.');
       SR.close();DRAFT=null;
@@ -24812,11 +24812,24 @@ window._rrMetaUnset=function(r,d){if(pc(r))return false;return oU.apply(this,arg
 window._rrMetaCamp=function(r,d){var p=pc(r);if(p)return p.camp;return oC.apply(this,arguments);};
 window._rrMetaWave=function(r,n,d){var p=pc(r);if(p&&!n)return p.wave||'WAVE2';return oW.apply(this,arguments);};
 window._rrMetaRot=function(r,n,d){var p=pc(r);if(p&&!n)return p.rot||'1회전,2회전';return oR.apply(this,arguments);};
+/* 분할 칸의 라우트가 '802CD'처럼 묶음으로 저장돼 있어도 쿠팡 양식(숫자3+영문1)으로 풀어서 내보냄 */var oRt=_rrMetaRt;window._rrMetaRt=function(x,d){var r=oRt.apply(this,arguments);var m=String(r||'').match(/^(\d{3})([A-Z]{2,})$/);return m?m[2].split('').map(function(c){return m[1]+c;}).join(','):r;};
 window._sxDidMap=async function(){await ld();var m=await oD();var ids=(I&&I.ids)||{};Object.keys(ids).forEach(function(n){m[n]=ids[n];});return m;};
 window._metaCreateJob=async function(){await ld();if(!window._tfMetaOn)throw new Error('이 업체 메타어드민 반영기가 아직 연결 전이에요 (퀵옵스에서 메타어드민 로그인 확인)');return oJ.apply(this,arguments);};
 })();
+</script><script>/* [co_f21] 알림 금지시간 큐 · 스케줄 요청 승인자 */
+(function(){
+function wrap(){var o=window.sendPushToAll;if(typeof o!=='function'||o.__co)return;
+ var w=function(title,body,ann_id,targetName){try{if(typeof isQuietHour==='function'&&isQuietHour()&&window.sbClient){
+   var cat=/근무 요청|스케줄/.test(title||'')?'스케줄':(/공지/.test(title||'')||ann_id?'공지':(/정산/.test(title||'')?'정산':'알림'));
+   sbClient.from('night_queue').insert({recipient_name:targetName||null,recipient_role:targetName?null:'__all',category:cat,title:String(title||''),body:String(body||'').slice(0,300),data:{}}).then(function(){}).catch(function(){});
+   return Promise.resolve({queued:true});}}catch(e){}
+  return o.apply(this,arguments);};
+ w.__co=1;window.sendPushToAll=w;}
+document.addEventListener('DOMContentLoaded',wrap);setTimeout(wrap,1500);
+window._coApprovers=async function(fallback){try{var r=await sbClient.from('drivers').select('name,role,status').in('role',['leader','admin']);var s={};(r.data||[]).forEach(function(d){if(d.name&&d.status!=='rejected')s[d.name]=1;});var a=Object.keys(s);return a.length?a:(fallback||[]);}catch(e){return fallback||[];}};
+})();
 </script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='b8ab5f599c';
+window.__TFB='424b3a1be4';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
