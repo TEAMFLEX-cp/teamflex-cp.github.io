@@ -20769,7 +20769,7 @@ async function loadFreshStatus(){
       r2Banner='<div style="margin:0 0 12px 0;padding:10px 14px;background:#f9fbe7;border-radius:12px;border:1px solid #dce775;font-size:12px;color:#827717">&#x1F33F; 오늘('+today+') 2회전 예상 데이터 없음.</div>';
     }
     // 2회전 예상 공유는 16:00 이후 자동 숨김
-    if(new Date(Date.now()+9*3600000).getUTCHours()>=16) r2Banner='';
+    if((window.TF_COMPANY||'teamflex')==='teamflex'&&new Date(Date.now()+9*3600000).getUTCHours()>=16) r2Banner='';
     if(isAdmin||CU.role==='leader') r2Banner='<button onclick="openR2Manual()" style="width:100%;padding:10px;background:#fff;color:#1b5e20;border:1.5px dashed #66bb6a;border-radius:12px;font-size:12.5px;font-weight:800;cursor:pointer;margin-bottom:10px">➕ 2회전 예상 수량 수동 추가 (누락분)</button>'+r2Banner;   // [v876]
 
     // ── 신선 배송 현황 (app_settings.fresh_snapshot) ────────────────
