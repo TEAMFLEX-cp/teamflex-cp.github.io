@@ -22664,11 +22664,11 @@ function hcExportAll(){try{if(typeof XLSX==='undefined'){showToast('엑셀 모�
       var box=hero.querySelector(':scope > div:last-child > div');var tr=[];
       if(box){var sp=box.querySelectorAll('span');for(var i=0;i<sp.length;i++){var t=txt(sp[i]);if(t&&/^[0-9A-Za-z\/,\-() ]+$/.test(t))tr.push(t);}}
       var off=!tr.length;
-      card.innerHTML='<div class="u3date"><span class="lv"></span>'+kDate()+'<span>날씨 누르면 내일 날씨</span></div><div class="u3hrow">'+ico(off?'party_popper':'tftruck')+'<div class="u3hl"><div class="k">오늘 내 라우트</div>'+
+      card.innerHTML='<div class="u3date"><span class="lv"></span>'+kDate()+'<span>날씨 누르면 내일 날씨</span></div><div class="u3hrow">'+ico(off?'party_popper':'delivery_truck')+'<div class="u3hl"><div class="k">오늘 내 라우트</div>'+
         '<div class="rt">'+(off?'<i>오늘은 휴무 🎊</i>':tr.map(function(r){return '<b>'+esc(r)+'</b>';}).join(''))+'</div></div></div>';
       hero.style.display='none';
     }else if(window.CU&&CU.role==='admin'){
-      card.innerHTML='<div class="u3date"><span class="lv"></span>'+kDate()+'<span>날씨 누르면 내일 날씨</span></div><div class="u3hrow">'+ico('tftruck')+'<div class="u3hl"><div class="k">대표님</div><div class="u3hi">오늘 현황</div></div></div><div class="u3stats"></div>';
+      card.innerHTML='<div class="u3date"><span class="lv"></span>'+kDate()+'<span>날씨 누르면 내일 날씨</span></div><div class="u3hrow">'+ico('delivery_truck')+'<div class="u3hl"><div class="k">대표님</div><div class="u3hi">오늘 현황</div></div></div><div class="u3stats"></div>';
       var row=null;["go('aa')","go('ph')","go('as')"].forEach(function(s){var e=mc.querySelector('div[onclick="'+s+'"]');if(e&&!row)row=e.parentNode;});
       if(row){var ST={"go('aa')":'check_mark_button',"go('ph')":'busts_in_silhouette',"go('as')":'spiral_calendar'};
         Array.prototype.slice.call(row.children).forEach(function(e){var k=ST[e.getAttribute('onclick')];if(!k)return;var f=e.firstElementChild;
