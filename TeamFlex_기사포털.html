@@ -15301,7 +15301,7 @@ var em=['✨','⭐','🌟','✨','⭐'];for(var j=0;j<5;j++){var ex=(j*23+9)%90,
 
 
 /* [s04] 업체 대항전 (퀵옵스 '업체별 공유'에서 참가시킨 업체끼리, 2곳 이상일 때만 보임) */
-function _coMe(){return _coMe()||'teamflex';}
+function _coMe(){return window.TF_COMPANY||'teamflex';}
 function _coMyName(){if(_coMe()==='teamflex')return '팀플렉스';try{return document.title.split('|')[0].replace(/기사 앱|기사 포털/,'').trim()||_coMe();}catch(e){return _coMe();}}
 var _CO_HUB={url:'https://yfqjznfuvudliazfumvp.supabase.co',key:'sb_publishable_sbSUS59jAuWUMTQJ-S8blA_tWMi6B5u'},_coVs=null;
 function _coHubH(){return {apikey:_CO_HUB.key,Authorization:'Bearer '+_CO_HUB.key,'Content-Type':'application/json'};}
@@ -24538,7 +24538,7 @@ window.mdConvertToNotice=mdConvertToNotice;
 })();
 </script>
 <script>/* [s03] 빈칸 수정 */</script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='019734e42e';
+window.__TFB='2c56c27cbe';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
