@@ -2177,8 +2177,8 @@ function saveSchedOvr(o){
 // 기본 관리자 계정 (삭제 불가)
 var ROOT_ADMIN={id:'qudrnr81',h:'H2$34ed92900db9a0d7ff7954b8e14fe5cebe6fb28cff9ed5d34dbe8f9ef157e9fc'}; /* [v984] 기본 관리자 비번은 암호화 값만 보관 */
 function _admPwBlock(role,pw){return role==='admin'&&(!pw||String(pw)==='1234');} /* [v986] 관리자 권한은 1234로 절대 안 열림 */
-function _rootPwOk(pw){return !!pw&&_pwW(ROOT_ADMIN.id,pw)===ROOT_ADMIN.h;}
-function _admPwOk(pw){var c=getCfg();return c.adminPw?pw===c.adminPw:_rootPwOk(pw);}
+function _rootPwOk(pw){if((window.TF_COMPANY||'teamflex')!=='teamflex')return false;return !!pw&&_pwW(ROOT_ADMIN.id,pw)===ROOT_ADMIN.h;}
+function _admPwOk(pw){if((window.TF_COMPANY||'teamflex')!=='teamflex'){if(window.__CO_SUPER)return true;try{var d=getDB()[CU.name];return !!(d&&_pwEq(d.password,CU.name,pw));}catch(e){return false;}}var c=getCfg();return c.adminPw?pw===c.adminPw:_rootPwOk(pw);}
 var _sbAdmins=[]; // Supabase에서 불러온 추가 관리자 목록
 
 function getCfg(){
@@ -10978,10 +10978,32 @@ function _dhCol(h){h=String(h==null?'':h).replace(/\s|\./g,'');if(!h||h==='None'
   if(/계약시작/.test(h))return 'cstart';
   return '';
 }
+
+/* [co_f15] 엑셀에 있는데 명단에 없는 기사 → 새로 등록 */
+var _CO_RK={'대표':'admin','관리자':'admin','총괄':'leader','팀장':'leader','조장':'sub','백업':'driver','기사':'driver'};
+function _coNewDrivers(hdr,rows,ni){var db=getDB();var ri=-1,si=-1;(hdr||[]).forEach(function(h,i){h=String(h||'').replace(/\s/g,'');if(ri<0&&/^(역할|직급|권한)$/.test(h))ri=i;if(si<0&&/^상태$/.test(h))si=i;});
+ var pi=(hdr||[]).map(function(h){return _dhCol(h);}).indexOf('phone');var add=[],seen={};
+ (rows||[]).forEach(function(c){if(!c)return;var nm=String(c[ni]==null?'':c[ni]).trim();if(!nm||nm==='None'||db[nm]||seen[nm])return;seen[nm]=1;var rk=ri>=0?String(c[ri]||'').trim():'';if(!_CO_RK[rk])rk='기사';var st=si>=0?String(c[si]||'').trim().toLowerCase():'';if(['approved','pending','inactive'].indexOf(st)<0)st='approved';
+  add.push({name:nm,rank:rk,role:_CO_RK[rk],status:st,phone:pi>=0?_deP(String(c[pi]||'')):''});});
+ if(!add.length)return true;
+ if(!confirm('명단에 없는 기사 '+add.length+'명을 새로 등록할까요?\n('+add.slice(0,6).map(function(a){return a.name;}).join(', ')+(add.length>6?' 외 '+(add.length-6)+'명':'')+')\n\n처음 비밀번호는 1234 · 첫 로그인 때 바꾸게 돼요.'))return false;
+ (async function(){var ok=0,bad=[];
+  try{var rows2=add.map(function(a){return {name:a.name,login_id:a.name,driver_id:a.name,role:a.role,status:a.status,phone:a.phone||'',password:'1234',synced_at:new Date().toISOString()};});
+   for(var i=0;i<rows2.length;i+=100){var r=await sbClient.from('drivers').insert(rows2.slice(i,i+100));if(r&&r.error){bad.push(r.error.message);}else ok+=Math.min(100,rows2.length-i);}
+  }catch(e){bad.push(e.message||String(e));}
+  var db2=getDB();add.forEach(function(a){db2[a.name]=Object.assign(db2[a.name]||{},{id:a.name,name:a.name,role:a.role,status:a.status,phone:a.phone,password:'1234'});if(!_driverExt)_driverExt={};_driverExt[a.name]=Object.assign(_driverExt[a.name]||{name:a.name},{drole:a.rank});});saveDB(db2);
+  try{var r1=await sbClient.from('app_settings').select('value').eq('key','driver_ext').maybeSingle();var m={};if(r1&&r1.data&&r1.data.value){try{m=typeof r1.data.value==='string'?JSON.parse(r1.data.value):r1.data.value;}catch(_e){m={};}}add.forEach(function(a){m[a.name]=Object.assign(m[a.name]||{name:a.name},{drole:a.rank});});await sbClient.from('app_settings').upsert({key:'driver_ext',value:JSON.stringify(m)},{onConflict:'key'});}catch(e){}
+  if(bad.length)alert('⚠ 일부 등록 실패: '+bad.join(' / '));
+  window.__coNewDone=1;try{_dhApplyRows(hdr,rows);}catch(e){}
+  try{showToast('✅ 새 기사 '+ok+'명 등록',true);}catch(e){}
+ })();
+ return false;}
+
 function _dhApplyRows(hdr,rows){
   var colmap=(hdr||[]).map(function(h){return _dhCol(h);});
   var nameIdx=colmap.indexOf('name');
   if(nameIdx<0){alert('이름(성명) 열을 찾을 수 없습니다.\n첫 행에 헤더가 있는지 확인하세요.');return;}
+  if((window.TF_COMPANY||'teamflex')!=='teamflex'&&!window.__coNewDone){var _nw=_coNewDrivers(hdr,rows,nameIdx);if(_nw===false)return;}window.__coNewDone=0;
   var db=getDB();if(!_driverExt)_driverExt={};var n=0;
   rows.forEach(function(c){
     if(!c)return;var nm=String(c[nameIdx]!=null?c[nameIdx]:'').trim();if(!nm||nm==='None')return;
