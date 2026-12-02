@@ -24300,6 +24300,7 @@ window.mdConvertToNotice=mdConvertToNotice;
     if(skip()||!sb())return;
     try{var s=JSON.parse(lsG('tf_autologin')||'null');if(!s||s.fp||!s.pw||s.name!==CU.name)return;
       var rows=await _sbDrvRows(CU.name,'password');if(!rows||!rows.length)return;
+      if(_coIsCo2()&&rows.every(function(x){return !x||x.password==null;}))return;
       if(!rows.some(function(x){return x&&_pwEq(x.password,s.name,s.pw);}))SS.out('🔒 비밀번호가 바뀌어서 로그아웃됐어요.\n새 비밀번호로 다시 로그인해 주세요.');
     }catch(e){}
   };
