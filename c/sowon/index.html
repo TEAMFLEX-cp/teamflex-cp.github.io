@@ -10531,6 +10531,7 @@ function _coPick(used){var cand=_CO_PAL.filter(function(c){return used.indexOf(c
 function _coColorOf(n){if(_CO_RC===null){_coDrLoad();return null;}if(_CO_RC[n])return _CO_RC[n];var used=Object.keys(_CO_RC).map(function(k){return _CO_RC[k];});var c=_coPick(used);_CO_RC[n]=c;_CO_RCdirty=1;
  if(CU&&CU.role==='admin'&&!window.__CO_SUPER_RO){clearTimeout(_CO_RCt);_CO_RCt=setTimeout(function(){if(!_CO_RCdirty)return;_CO_RCdirty=0;try{sbClient.from('app_settings').upsert({key:'co_rank_colors',value:JSON.stringify(_CO_RC)},{onConflict:'key'}).then(function(){},function(){});}catch(e){}},800);}
  return c;}
+(function(){if((window.TF_COMPANY||'teamflex')==='teamflex')return;var k=0,iv=setInterval(function(){k++;if(window.sbClient){clearInterval(iv);try{_coDrLoad();}catch(e){}}else if(k>60)clearInterval(iv);},500);})();   /* 직급 미리 불러오기 (대표 인식·뱃지) */
 function _coRankDisp(n,ddisp,gc,spanVal){if(!_coIsCo())return ddisp;var r=_coRank(n);if(_CO_RANKS.indexOf(r)<0)return ddisp;var col=_coColorOf(n);if(!col)return ddisp;
  var bd=_CO_BADGE[r];var x=ddisp+(r==='팀장'?_ldBadge(1):(bd?'<span class="ldb"><span class="ldg '+bd[0]+'">'+bd[1]+'</span></span>':''));
  return '<span class="ldin" style="'+_ldBoxStyle({bg:col})+((spanVal>1)?';min-height:calc(var(--ldrow,44px)*'+spanVal+' - 6px)':'')+'">'+x+'</span>';}
