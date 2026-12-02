@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ko"><head><script>/* [co-shim] 업체 앱 사본 (sowon) — 원본 v1003 / 73fff50f */(function(){var CO='sowon',P='co.'+CO+':';window.TF_COMPANY=CO;window.__QO={url:'https://czpinyfirgvkhdfnvkls.supabase.co',key:'sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN'};window.TF_CO_BUILD='sowon/v1003/73fff50f';
+<!DOCTYPE html><html lang="ko"><head><script>/* [co-shim] 업체 앱 사본 (sowon) — 원본 v1003 / 9c5c1113 */(function(){var CO='sowon',P='co.'+CO+':';window.TF_COMPANY=CO;window.__QO={url:'https://czpinyfirgvkhdfnvkls.supabase.co',key:'sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN'};window.TF_CO_BUILD='sowon/v1003/9c5c1113';
 try{var raw=window.localStorage;var keys=function(){var a=[];for(var i=0;i<raw.length;i++){var k=raw.key(i);if(k&&k.indexOf(P)===0)a.push(k);}return a;};
 var W={getItem:function(k){return raw.getItem(P+k);},setItem:function(k,v){return raw.setItem(P+k,String(v));},removeItem:function(k){return raw.removeItem(P+k);},clear:function(){keys().forEach(function(k){raw.removeItem(k);});},key:function(n){var a=keys();return n<a.length?a[n].slice(P.length):null;}};
 Object.defineProperty(W,'length',{get:function(){return keys().length;}});Object.defineProperty(window,'localStorage',{configurable:true,get:function(){return W;}});window.__CO_LS_OK=(window.localStorage===W);}catch(e){window.__CO_LS_OK=false;}
@@ -15545,13 +15545,15 @@ function ghStars(n){var s='';for(var i=0;i<n;i++){var x=(i*41+7)%97,y=(i*29+5)%8
 var em=['✨','⭐','🌟','✨','⭐'];for(var j=0;j<5;j++){var ex=(j*23+9)%90,ey=(j*37+8)%80;s+='<span class="ghem" style="left:'+ex+'%;top:'+ey+'%;font-size:'+(13+(j%3)*4)+'px;animation-delay:'+(j*0.4)+'s">'+em[j]+'</span>';}return s;}
 
 
-/* [co_f13] 업체 대항전 */
+/* [s04] 업체 대항전 (퀵옵스 '업체별 공유'에서 참가시킨 업체끼리, 2곳 이상일 때만 보임) */
+function _coMe(){return _coMe()||'teamflex';}
+function _coMyName(){if(_coMe()==='teamflex')return '팀플렉스';try{return document.title.split('|')[0].replace(/기사 앱|기사 포털/,'').trim()||_coMe();}catch(e){return _coMe();}}
 var _CO_HUB={url:'https://yfqjznfuvudliazfumvp.supabase.co',key:'sb_publishable_sbSUS59jAuWUMTQJ-S8blA_tWMi6B5u'},_coVs=null;
 function _coHubH(){return {apikey:_CO_HUB.key,Authorization:'Bearer '+_CO_HUB.key,'Content-Type':'application/json'};}
 async function _coHubGet(k){var r=await fetch(_CO_HUB.url+'/rest/v1/app_settings?select=key,value&key=eq.'+encodeURIComponent(k),{headers:_coHubH(),cache:'no-store'});var j=await r.json();var v=j&&j[0]&&j[0].value;if(typeof v==='string'){try{v=JSON.parse(v);}catch(e){}}return v||null;}
 async function _coVsCfg(){if(_coVs&&Date.now()-_coVs.at<60000)return _coVs.v;var v=null;try{v=await _coHubGet('rl_vs_cfg');}catch(e){}_coVs={at:Date.now(),v:v||{members:[]}};return _coVs.v;}
-function _coVsOn(c){return !!(c&&(c.members||[]).indexOf(window.TF_COMPANY)>=0&&(c.members||[]).length>=2);}
-async function _coVsPost(game,score){try{if((window.TF_COMPANY||'teamflex')==='teamflex')return;var c=await _coVsCfg();if(!_coVsOn(c))return;var k='rl_vs_'+ghYM()+'_'+window.TF_COMPANY;var v=(await _coHubGet(k))||{};var o=v[game];if(o&&o.s>=score)return;v[game]={s:score,n:ghName(),at:new Date().toISOString()};v.__name='소원물류';
+function _coVsOn(c){return !!(c&&(c.members||[]).indexOf(_coMe())>=0&&(c.members||[]).length>=2);}
+async function _coVsPost(game,score){try{var c=await _coVsCfg();if(!_coVsOn(c))return;var k='rl_vs_'+ghYM()+'_'+_coMe();var v=(await _coHubGet(k))||{};var o=v[game];if(o&&o.s>=score)return;v[game]={s:score,n:ghName(),at:new Date().toISOString()};v.__name=_coMyName();
  await fetch(_CO_HUB.url+'/rest/v1/app_settings?on_conflict=key',{method:'POST',headers:Object.assign(_coHubH(),{Prefer:'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify({key:k,value:JSON.stringify(v)})});}catch(e){}}
 function _coMask(n){n=String(n||'');return n.length<=1?n:n.charAt(0)+'*'+(n.length>2?n.slice(2):'');}
 async function _coVsRender(){var el=document.getElementById('co-vs-box');if(!el)return;try{var c=await _coVsCfg();if(!_coVsOn(c)){el.innerHTML='';return;}
@@ -15560,7 +15562,7 @@ async function _coVsRender(){var el=document.getElementById('co-vs-box');if(!el)
  var h='<div style="position:relative;margin:12px 0;background:linear-gradient(135deg,#0f172a,#1e3a8a);border:2px solid #60a5fa;border-radius:14px;padding:13px 13px 10px;color:#fff"><div style="font-size:13.5px;font-weight:900;color:#bfdbfe;text-align:center;margin-bottom:8px">⚔️ 업체 대항전 · '+ym.replace('-','년 ')+'월</div>';
  var gl=Object.keys(games);if(!gl.length)h+='<div style="text-align:center;font-size:12px;color:#cbd5e1;padding:6px 0">아직 기록이 없어요 · 우리 업체 대표로 도전!</div>';
  gl.forEach(function(g){var gi=ghGameInfo(g);var rows=c.members.map(function(m){var o=boards[m][g];return o?{m:m,nm:boards[m].__name||m,s:o.s,p:o.n}:null;}).filter(Boolean).sort(function(a,b){return b.s-a.s;});
-  h+='<div style="background:rgba(255,255,255,.07);border-radius:10px;padding:8px 10px;margin-bottom:6px"><div style="font-size:12px;font-weight:800;color:#93c5fd;margin-bottom:4px">'+gi.ic+' '+gi.t+'</div>'+rows.map(function(r,i){var me=r.m===window.TF_COMPANY;return '<div style="display:flex;align-items:center;gap:8px;font-size:12.5px;padding:2px 0;'+(me?'color:#fde68a;font-weight:900':'')+'"><span style="width:22px">'+(['🥇','🥈','🥉'][i]||(i+1)+'.')+'</span><span style="flex:1">'+r.nm+(me?' (우리)':'')+' <small style="opacity:.7">'+_coMask(r.p)+'</small></span><b>'+Number(r.s).toLocaleString()+'</b></div>';}).join('')+'</div>';});
+  h+='<div style="background:rgba(255,255,255,.07);border-radius:10px;padding:8px 10px;margin-bottom:6px"><div style="font-size:12px;font-weight:800;color:#93c5fd;margin-bottom:4px">'+gi.ic+' '+gi.t+'</div>'+rows.map(function(r,i){var me=r.m===_coMe();return '<div style="display:flex;align-items:center;gap:8px;font-size:12.5px;padding:2px 0;'+(me?'color:#fde68a;font-weight:900':'')+'"><span style="width:22px">'+(['🥇','🥈','🥉'][i]||(i+1)+'.')+'</span><span style="flex:1">'+r.nm+(me?' (우리)':'')+' <small style="opacity:.7">'+_coMask(r.p)+'</small></span><b>'+Number(r.s).toLocaleString()+'</b></div>';}).join('')+'</div>';});
  el.innerHTML=h+'</div>';}catch(e){el.innerHTML='';}}
 window._coVsRender=_coVsRender;
 /* ── 점수 저장/조회 ── */
@@ -24829,7 +24831,7 @@ document.addEventListener('DOMContentLoaded',wrap);setTimeout(wrap,1500);
 window._coApprovers=async function(fallback){try{var r=await sbClient.from('drivers').select('name,role,status').in('role',['leader','admin']);var s={};(r.data||[]).forEach(function(d){if(d.name&&d.status!=='rejected')s[d.name]=1;});var a=Object.keys(s);return a.length?a:(fallback||[]);}catch(e){return fallback||[];}};
 })();
 </script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='424b3a1be4';
+window.__TFB='61e494439b';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}

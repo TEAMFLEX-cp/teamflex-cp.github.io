@@ -1,5 +1,5 @@
 // TeamFlex Service Worker v347 — v346 원복(잘못된 consignment 필드로 PDD미스 판정 오류 → 복구)
-const CACHE_NAME = 'sowon-v1003-a8f724';
+const CACHE_NAME = 'sowon-v1003-194c8f';
 let SB_URL = '';
 let SB_KEY = '';
 async function _coCfg(){if(SB_URL)return;try{const c=await caches.open('sowon-cfg');let r=await c.match('/__co_cfg');let j=r?await r.json():null;if(!j||!j.url){const x=await fetch('https://czpinyfirgvkhdfnvkls.supabase.co/rest/v1/rpc/qo_company_db',{method:'POST',headers:{apikey:'sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN',Authorization:'Bearer sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN','Content-Type':'application/json'},body:JSON.stringify({p_company:'sowon'})});j=await x.json();if(j&&j.url)await c.put('/__co_cfg',new Response(JSON.stringify(j)));}if(j&&j.url&&j.company==='sowon'&&j.url.indexOf('czpinyfirgvkhdfnvkls')<0){SB_URL=j.url;SB_KEY=j.key;}}catch(e){}}
