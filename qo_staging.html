@@ -24502,7 +24502,7 @@ window.mdConvertToNotice=mdConvertToNotice;
 })();
 </script>
 <script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='523cf0782b';
+window.__TFB='9264b79ab7';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
@@ -24522,7 +24522,12 @@ window.tfSchedCopyNext=async function(){if(!(CU&&CU.role==='admin'))return;var s
  if(nEx){for(var j=0;j<ex.data.length;j+=200){var dr=await sb().from('weekly_schedules').delete().in('id',ex.data.slice(j,j+200).map(function(x){return x.id;}));if(dr.error)throw dr.error;}}
  for(var i=0;i<out.length;i+=500){var res=await sb().from('weekly_schedules').insert(out.slice(i,i+500));if(res.error)throw res.error;}
  try{var M=await getJ('sched_groups_meta');if(M&&M[src]&&!M[dst]){M[dst]=JSON.parse(JSON.stringify(M[src]));await putJ('sched_groups_meta',M);}}catch(_me){}
- if(st)st.textContent='✅ 다음 주 '+out.length+'칸 복사 — 새로고침합니다';try{showToast('✅ 다음 주 스케줄 복사 '+out.length+'칸',true);}catch(e){}setTimeout(function(){location.reload();},900);
+ if(st)st.textContent='✅ 다음 주 '+out.length+'칸 복사';try{showToast('✅ 다음 주 스케줄 복사 '+out.length+'칸',true);}catch(e){}
+ /* 앱을 다시 켜지 않고 다음 주 화면으로 바로 이동 */
+ window.SCHED_WK=dst;try{await schedRefresh();}catch(_re){}rer();
+ /* 메타어드민(쿠팡)에도 반영 — 서버 반영기가 있는 앱만 (팀플). 주차별 반영 = 다음 주 전체 교체 */
+ if(window._tfMetaOn!==false&&(window.TF_COMPANY||'teamflex')==='teamflex'&&typeof metaUpload==='function'){setTimeout(function(){try{metaUpload('week');}catch(e){}},600);}
+ else{try{showToast('ℹ 메타어드민 반영은 이 업체 반영기 연결 후 가능해요',false);}catch(e){}}
  }catch(e){if(st)st.textContent='';alert('복사 오류: '+((e&&e.message)||e));}};
 window.coSchedCopyNext=window.tfSchedCopyNext;
 /* 공통 팝업 */
