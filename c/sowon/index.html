@@ -2751,12 +2751,17 @@ function _coStampClean(im){
  var c=document.createElement('canvas');c.width=W;c.height=H;var x=c.getContext('2d');x.drawImage(im,0,0,W,H);var g=x.getImageData(0,0,W,H),a=g.data;
  var br=0,bg=0,bb=0,n=0;function add(p){br+=a[p];bg+=a[p+1];bb+=a[p+2];n++;}
  for(var i=0;i<W;i+=3){add((i)*4);add(((H-1)*W+i)*4);}for(var j=0;j<H;j+=3){add((j*W)*4);add((j*W+W-1)*4);}br/=n;bg/=n;bb/=n;
- var sr=0,sg=0,sb=0,sn=0,keep=new Float32Array(W*H),minx=W,miny=H,maxx=-1,maxy=-1;
- for(var y=0;y<H;y++)for(var xx=0;xx<W;xx++){var p=(y*W+xx)*4,r=a[p],gg=a[p+1],b=a[p+2];
-  var red=r-Math.max(gg,b),dist=Math.sqrt((r-br)*(r-br)+(gg-bg)*(gg-bg)+(b-bb)*(b-bb)),dark=255-(r+gg+b)/3;
-  var k=Math.max(Math.min(1,Math.max(0,(red-25)/55)),Math.min(1,Math.max(0,(dist-70)/60))*(red>10||dark>110?1:0));
-  if(a[p+3]<20)k=0;keep[y*W+xx]=k;if(k>0.35){if(xx<minx)minx=xx;if(xx>maxx)maxx=xx;if(y<miny)miny=y;if(y>maxy)maxy=y;if(k>0.8){sr+=r;sg+=gg;sb+=b;sn++;}}}
- if(maxx<0)throw new Error('도장을 찾지 못했어요');
+ var keep=new Float32Array(W*H),rc=0,dc=0;
+ for(var y=0;y<H;y++)for(var xx=0;xx<W;xx++){var p=(y*W+xx)*4,r=a[p],gg=a[p+1],b=a[p+2];var red=r-Math.max(gg,b)-(br-Math.max(bg,bb));keep[y*W+xx]=a[p+3]<20?0:Math.min(1,Math.max(0,(red-22)/50));if(keep[y*W+xx]>0.5)rc++;}
+ if(rc<W*H*0.002){/* 빨간 도장이 아니면(검정 등) 진한 부분 기준 */for(var y2=0;y2<H;y2++)for(var x2=0;x2<W;x2++){var p3=(y2*W+x2)*4,lum=(a[p3]+a[p3+1]+a[p3+2])/3,blum=(br+bg+bb)/3;keep[y2*W+x2]=Math.min(1,Math.max(0,(blum-lum-50)/60));}}
+ /* 가장 큰 도장 덩어리만: 1/8 격자로 묶어서 이어진 덩어리 중 가장 큰 것 */
+ var S=8,gw=Math.ceil(W/S),gh=Math.ceil(H/S),cnt=new Float32Array(gw*gh);for(var y3=0;y3<H;y3++)for(var x3=0;x3<W;x3++){if(keep[y3*W+x3]>0.5)cnt[((y3/S)|0)*gw+((x3/S)|0)]++;}
+ var on=new Uint8Array(gw*gh);for(var i3=0;i3<gw*gh;i3++)on[i3]=cnt[i3]>0?1:0;
+ var lab=new Int32Array(gw*gh),best=0,bestN=0,L=0;
+ for(var i4=0;i4<gw*gh;i4++){if(!on[i4]||lab[i4])continue;L++;var st=[i4],tot=0;lab[i4]=L;while(st.length){var u=st.pop();tot+=cnt[u];var ux=u%gw,uy=(u/gw)|0;for(var dy=-2;dy<=2;dy++)for(var dx=-2;dx<=2;dx++){var vx=ux+dx,vy=uy+dy;if(vx<0||vy<0||vx>=gw||vy>=gh)continue;var v=vy*gw+vx;if(on[v]&&!lab[v]){lab[v]=L;st.push(v);}}}if(tot>bestN){bestN=tot;best=L;}}
+ if(!best)throw new Error('도장을 찾지 못했어요');
+ var minx=W,miny=H,maxx=-1,maxy=-1,sr=0,sg=0,sb=0,sn=0;
+ for(var y5=0;y5<H;y5++)for(var x5=0;x5<W;x5++){var q5=y5*W+x5;if(lab[((y5/S)|0)*gw+((x5/S)|0)]!==best){keep[q5]=0;continue;}if(keep[q5]>0.35){if(x5<minx)minx=x5;if(x5>maxx)maxx=x5;if(y5<miny)miny=y5;if(y5>maxy)maxy=y5;}if(keep[q5]>0.8){var p5=q5*4;sr+=a[p5];sg+=a[p5+1];sb+=a[p5+2];sn++;}}
  var cr=sn?Math.round(sr/sn):200,cg=sn?Math.round(sg/sn):20,cb=sn?Math.round(sb/sn):30;if(cr-Math.max(cg,cb)>30){cr=Math.min(235,Math.max(cr,190));cg=Math.min(cg,45);cb=Math.min(cb,55);}
  for(var q=0;q<W*H;q++){var p2=q*4,k2=keep[q];a[p2]=cr;a[p2+1]=cg;a[p2+2]=cb;a[p2+3]=Math.round(255*(k2<0.15?0:Math.min(1,k2*1.15)));}
  x.putImageData(g,0,0);
