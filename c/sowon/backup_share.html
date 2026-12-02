@@ -392,12 +392,20 @@ function settleHtml(){var D=bpSettleData(settleScope);var adm=ROLE==='admin';
   return h;
 }
 var BP_ALLV={mine:true,sup:true};
+/* [월별] 정산월(전달 26일~이달 25일) 고르기 — 내 등록·내 지원·전체정산이 같은 달을 봄 */
+function bpYMNavHtml(){var curYM=bpSetYM(TODAY),_sy=settleScope==='all'?curYM:settleScope,B='border:1.5px solid #d5e2f0;background:#fff;border-radius:10px;padding:7px 12px;font-weight:900;cursor:pointer';
+  return '<div style="display:flex;align-items:center;gap:6px;margin:4px 0 8px"><button onclick="settleScope=bpYMadd(\''+_sy+'\',-1);render()" style="'+B+'">◀</button>'
+    +'<div style="flex:1;text-align:center;background:'+(settleScope==='all'?'#fff':'#1565c0')+';color:'+(settleScope==='all'?'#33475b':'#fff')+';border-radius:12px;padding:8px 6px;font-weight:900;font-size:14px;cursor:pointer" onclick="settleScope=\''+_sy+'\';render()">'+bpYMlabel(_sy)+(_sy===curYM?' <span style="font-size:10.5px;opacity:.85">· 이번 정산월</span>':'')+'</div>'
+    +'<button onclick="settleScope=bpYMadd(\''+_sy+'\',1);render()" style="'+B+'">▶</button>'
+    +'<span class="fchip '+(settleScope==='all'?'on':'')+'" style="margin:0" onclick="settleScope=\'all\';render()">전체</span></div>';}
 function listHtml(which){var allv=ROLE==='admin'&&BP_ALLV[which];var arr=allv?reqs.filter(function(r){return r.status!=='rejected'&&(which==='mine'||(r.supporters&&r.supporters.length));}):(which==='mine'?reqs.filter(function(r){return meReq(r)&&r.status!=='rejected';}):reqs.filter(function(r){return iAmSup(r)&&!meReq(r)&&r.status!=='rejected';}));
+  /* [월별] 고른 정산월 것만. 이번 정산월을 볼 때는 다른 달의 '진행중' 건도 같이 보여 놓치지 않게 */
+  var _sc=settleScope,_cur=bpSetYM(TODAY);if(_sc!=='all')arr=arr.filter(function(r){return bpSetYM(r.date)===_sc||(_sc===_cur&&r.status!=='done');});
   var f=filt[which];var flt=arr.filter(function(r){return f==='all'?true:(f==='ing'?r.status!=='done':r.status==='done');}).sort(sortByDate);
   var doneArr=arr.filter(function(r){return r.status==='done';}),ingArr=arr.filter(function(r){return r.status!=='done';});
   var total=doneArr.reduce(function(a,r){return a+reqTotal(r);},0);
   var grad=which==='sup'?'linear-gradient(135deg,#12a374,#0b6b4a)':'linear-gradient(135deg,#e53935,#b71c1c)';
-  var h='<div class="card" style="background:'+grad+';color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.2)"><div style="font-size:12px;opacity:.92;font-weight:800">'+(allv?'👑 전체 기사 · ':'')+'정산 기준 총 '+(which==='sup'?'수익 💰':'지출 💸')+'</div><div style="font-size:26px;font-weight:900;margin-top:2px">'+money(total)+'</div><div style="font-size:11px;opacity:.9;margin-top:2px">완료·확정 '+doneArr.length+'건'+(ingArr.length?' · 진행중 '+ingArr.length+'건':'')+'</div></div>';
+  var h=bpYMNavHtml()+'<div class="card" style="background:'+grad+';color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.2)"><div style="font-size:12px;opacity:.92;font-weight:800">'+(allv?'👑 전체 기사 · ':'')+(_sc==='all'?'전체 기간 · ':(+_sc.slice(5,7))+'월 · ')+'정산 기준 총 '+(which==='sup'?'수익 💰':'지출 💸')+'</div><div style="font-size:26px;font-weight:900;margin-top:2px">'+money(total)+'</div><div style="font-size:11px;opacity:.9;margin-top:2px">완료·확정 '+doneArr.length+'건'+(ingArr.length?' · 진행중 '+ingArr.length+'건':'')+'</div></div>';
   if(which==='sup')h+='<div style="margin-bottom:11px"><button class="btn b2" onclick="startSupReg()">＋ 요청 없이 지원 등록 (역지원 → 확정 요청)</button>'+(ROLE==='admin'?'<button class="btn" style="margin-top:8px;background:linear-gradient(135deg,#5e35b1,#3949ab);color:#fff;font-weight:900" onclick="startSupReg(\'adm\')">👑 관리자 직접 등록 (요청·확정 없이 바로 반영)</button>':'')+'</div>';
   h+='<div class="note">'+(which==='mine'?'내가 <b>백업을 요청</b>한 건 + 나에게 온 <b>확정 요청</b> + <b>관리자가 등록한 지원받은 건</b>.':'내가 <b>지원·협상·협업제안</b> 받은 건. 개인협업은 완료건이 합산 반영돼요.')+'</div>';
   h+='<div style="background:#fff3e0;border:1.5px solid #ffb74d;border-radius:10px;padding:10px 12px;margin:8px 0 6px;color:#e65100;font-weight:800;font-size:12px;line-height:1.6">⚠️ 주 6일 이상 근무는 지원이 불가합니다.<br>주 7일 근무는 신청하시면 안 됩니다.</div>';
