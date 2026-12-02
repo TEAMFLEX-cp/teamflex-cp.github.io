@@ -89,6 +89,8 @@ function _sgMeta(wk){try{return (_SGM&&wk&&_SGM[wk])||null;}catch(e){return null
 function _sgHexRGB(h){h=String(h||'').replace('#','');if(h.length===3)h=h.replace(/./g,'$&$&');var r=parseInt(h.substr(0,2),16),g=parseInt(h.substr(2,2),16),b=parseInt(h.substr(4,2),16);return isNaN(r+g+b)?null:[r,g,b];}
 function _sgShade(h,p){var c=_sgHexRGB(h);if(!c)return h;var f=function(v){return Math.max(0,Math.min(255,Math.round(v*(1-p))));};return 'rgb('+f(c[0])+','+f(c[1])+','+f(c[2])+')';}
 function _sgLum(h){var c=_sgHexRGB(h);return c?(c[0]*.299+c[1]*.587+c[2]*.114):128;}
+var _CO_GPAL=[['#1e40af','#3b82f6','#dbeafe','#1e3a8a'],['#047857','#10b981','#d1fae5','#065f46'],['#b45309','#f59e0b','#fef3c7','#92400e'],['#7c3aed','#a78bfa','#ede9fe','#5b21b6'],['#be123c','#fb7185','#ffe4e6','#9f1239'],['#0e7490','#22d3ee','#cffafe','#155e75'],['#4d7c0f','#84cc16','#ecfccb','#3f6212'],['#c2410c','#fb923c','#ffedd5','#9a3412'],['#4338ca','#818cf8','#e0e7ff','#3730a3'],['#a21caf','#e879f9','#fae8ff','#86198f'],['#0f766e','#2dd4bf','#ccfbf1','#115e59'],['#475569','#94a3b8','#f1f5f9','#334155']],_coGcMap={},_coGcN=0;
+function _coGrpColor(lk){if((window.TF_COMPANY||'teamflex')==='teamflex')return null;if(!_coGcMap[lk]){var p=_CO_GPAL[_coGcN++%_CO_GPAL.length];_coGcMap[lk]={bg:p[0],tx:'#fff',mid:p[1],lt:p[2],mtx:p[3]};}return _coGcMap[lk];}
 function _gcmByLead(lk){try{var f=String(lk||'').split('|')[0];if(!f||typeof GCM!=='object')return null;for(var k in GCM){if(k.split('|')[0]===f)return GCM[k];}}catch(e){}return null;}
 function _sgGC(wk,lk){try{var m=_sgMeta(wk);var g=m&&m.groups&&m.groups[lk];if(!g||!g.color)return null;var c=g.color;var bg=_sgLum(c)>200?_sgShade(c,.28):c;var dark=_sgLum(c)>200?(_sgLum(c)*.72>150):(_sgLum(c)>150);return {bg:bg,tx:dark?'#1a1a1a':'#fff',mid:c,lt:c,mtx:dark?'#1a1a1a':'#fff'};}catch(e){return null;}}
 function _sgLeadObj(wk,n){try{var m=_sgMeta(wk);var L=m&&m.leaders&&m.leaders[n];if(!L||!L.color)return null;return {bg:L.color};}catch(e){return null;}}
@@ -2273,11 +2275,12 @@ function coSchedUpload(f){if(!f)return;if(!(CU&&CU.role==='admin'))return;var st
   if(!rt){var rest=row.slice(1).some(function(v){return v!=null&&String(v).trim()!=='';});if(camp&&!rest){cur=_coDivParse(camp);hasDiv=true;nDiv++;}continue;}
   items.push({camp:camp,rt:rt,ld:ld,row:row,gl:cur?cur.slice():null});}
  if(!hasDiv)items.sort(function(a,b){return a.camp.localeCompare(b.camp,'ko',{numeric:true})||a.rt.localeCompare(b.rt,'ko',{numeric:true});});
- var out=[],keys={};items.forEach(function(it){var gl=it.gl;if(!gl){var lds=it.ld?it.ld.split(/[·\/,]/).map(function(x){return x.trim();}).filter(Boolean):[];gl=(it.camp?[it.camp]:[]).concat(lds);}if(!gl.length)gl=['캠프'];
+ var out=[],keys={},dup={};items.forEach(function(it){var gl=it.gl;if(!gl){var lds=it.ld?it.ld.split(/[·\/,]/).map(function(x){return x.trim();}).filter(Boolean):[];gl=(it.camp?[it.camp]:[]).concat(lds);}if(!gl.length)gl=['캠프'];
   dc.forEach(function(x){var nm=String(it.row[x.c]==null?'':it.row[x.c]).trim();if(!nm||nm==='기사이름')return;var s=_coSun(new Date(x.d+'T12:00:00'));var e=new Date(s);e.setDate(s.getDate()+6);
-  var o={week_start:_coDs(s),week_end:_coDs(e),work_date:x.d,route:it.rt,route_raw:it.rt,driver_name:nm,grp_leaders:JSON.stringify(gl),is_backup:false,drv_suffix:'',synced_at:new Date().toISOString()};var k=o.week_start+'|'+o.work_date+'|'+o.route+'|'+o.driver_name;if(keys[k])out[keys[k]-1]=o;else{out.push(o);keys[k]=out.length;}});});
+  var o={week_start:_coDs(s),week_end:_coDs(e),work_date:x.d,route:it.rt,route_raw:it.rt,driver_name:nm,grp_leaders:JSON.stringify(gl),is_backup:false,drv_suffix:'',synced_at:new Date().toISOString()};var k=o.week_start+'|'+o.work_date+'|'+o.route+'|'+o.driver_name;if(keys[k]){if(out[keys[k]-1].grp_leaders!==o.grp_leaders)dup[o.route]=1;out[keys[k]-1]=o;}else{out.push(o);keys[k]=out.length;}});});
  if(!out.length){alert('넣을 기사 배정이 없어요.');if(st)st.textContent='';return;}
  var wks={};out.forEach(function(o){wks[o.week_start]=1;});wks=Object.keys(wks);
+ var dupL=Object.keys(dup);if(dupL.length&&!confirm('⚠ 같은 라우트가 여러 구분선에 들어 있어요: '+dupL.join(', ')+'\n한 라우트·날짜·기사는 한 칸뿐이라 맨 아래 구분선 것만 남아요.\n그래도 올릴까요?'))return;
  if(!confirm((hasDiv?'구분선 '+nDiv+'개 · ':'')+items.length+'줄 · '+out.length+'칸\n'+wks.join(', ')+' 주 스케줄을 이 파일 내용으로 바꿀까요?\n(파일에 없는 칸은 지워져요)'))return;
  var ex=await sbClient.from('weekly_schedules').select('id,week_start,work_date,route,driver_name').in('week_start',wks);if(ex&&ex.error)throw ex.error;
  var del=((ex&&ex.data)||[]).filter(function(x){return !keys[x.week_start+'|'+x.work_date+'|'+x.route+'|'+x.driver_name];}).map(function(x){return x.id;});
@@ -9445,7 +9448,7 @@ function pgFullSched(){
     var g=_sgGl[gi];try{if(!EDIT_MODE&&!window._sreqMode&&typeof _rrMergeGroup==='function')g=_rrMergeGroup(g,wk);}catch(_rrme){}try{if(!window._sreqMode)g=_subSplitGroup(g,wk);}catch(_ssge){}try{var _sgH=_sgSecHead(SCHED_WK,g.l.join('|'),_sgPrev);_sgPrev=_sgH.sec;h+=_sgH.h;}catch(_sge){}var lk=g.l.join('|');
     var _lrL=g.l;try{if(typeof _lrGroupLeaders==='function')_lrL=_lrGroupLeaders(g,SCHED_WK,_lrAd)||g.l;}catch(_lre){_lrL=g.l;}
     var ldisplay=_lrL.map(function(n){return (n.indexOf('팀장')>=0?n.replace(/\s*팀장\s*$/,'')+_ldBadge(1,1):(n.indexOf('조장')>=0?n.replace(/\s*조장\s*$/,'')+_ldBadge(0,1):n));}).join(' / ');
-    var gc=GCM[lk]||_gcmByLead(lk)||_sgGC(SCHED_WK,lk)||{bg:'#607d8b',tx:'#fff',mid:'#90a4ae',lt:'#eceff1',mtx:'#37474f'};
+    var gc=GCM[lk]||_gcmByLead(lk)||_sgGC(SCHED_WK,lk)||_coGrpColor(lk)||{bg:'#607d8b',tx:'#fff',mid:'#90a4ae',lt:'#eceff1',mtx:'#37474f'};
     var ghStyle='background:linear-gradient(135deg,'+gc.bg+','+gc.mid+');color:'+gc.tx+';border-left:4px solid rgba(255,255,255,.3)';
     // Route column uses group accent color
     var rtdStyle='color:#1a1a1a;border-right:3px solid '+gc.bg;
