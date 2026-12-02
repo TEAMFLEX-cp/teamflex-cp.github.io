@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ko"><head><script>/* [co-shim] 업체 앱 사본 (sowon) — 원본 v1003 / 1918b6bb */(function(){var CO='sowon',P='co.'+CO+':';window.TF_COMPANY=CO;window.__QO={url:'https://czpinyfirgvkhdfnvkls.supabase.co',key:'sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN'};window.TF_CO_BUILD='sowon/v1003/1918b6bb';
+<!DOCTYPE html><html lang="ko"><head><script>/* [co-shim] 업체 앱 사본 (sowon) — 원본 v1003 / 73fff50f */(function(){var CO='sowon',P='co.'+CO+':';window.TF_COMPANY=CO;window.__QO={url:'https://czpinyfirgvkhdfnvkls.supabase.co',key:'sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN'};window.TF_CO_BUILD='sowon/v1003/73fff50f';
 try{var raw=window.localStorage;var keys=function(){var a=[];for(var i=0;i<raw.length;i++){var k=raw.key(i);if(k&&k.indexOf(P)===0)a.push(k);}return a;};
 var W={getItem:function(k){return raw.getItem(P+k);},setItem:function(k,v){return raw.setItem(P+k,String(v));},removeItem:function(k){return raw.removeItem(P+k);},clear:function(){keys().forEach(function(k){raw.removeItem(k);});},key:function(n){var a=keys();return n<a.length?a[n].slice(P.length):null;}};
 Object.defineProperty(W,'length',{get:function(){return keys().length;}});Object.defineProperty(window,'localStorage',{configurable:true,get:function(){return W;}});window.__CO_LS_OK=(window.localStorage===W);}catch(e){window.__CO_LS_OK=false;}
@@ -22,7 +22,8 @@ window.__CO_DB=cfg;})();</script><style>.cobrand{display:flex;flex-direction:col
 <link rel="apple-touch-icon" href="/c/sowon/icons/tf-180.png">
 <link rel="apple-touch-icon" sizes="152x152" href="/c/sowon/icons/tf-192.png">
 <link rel="icon" type="image/png" sizes="32x32" href="/c/sowon/icons/tf-fav-32.png">
-<script>/* [co_f03] 관리자 메뉴: 퀵옵스 기능 설정대로 숨기기 */(function(){var M=[['정산','a_setl'],['라우트 수량 데이터','a_route'],['기사 정보 통합관리','a_drv'],['계약서 관리','a_ct'],['근골격계 건강체크','a_hc'],['접속 팝업 · 보안 현황','a_popup'],['구독 관리','a_push'],['보안 · 마스터키','a_sec'],['서버 감시','a_srv']];
+<script>/* [co_f03] 관리자 메뉴: 퀵옵스 기능 설정대로 숨기기 */(function(){var M=[['정산','a_setl'],['본사 계약용','a_price'],['라우트 수량 데이터','a_route'],['기사 정보 통합관리','a_drv'],['계약서 관리','a_ct'],['근골격계 건강체크','a_hc'],['접속 팝업 · 보안 현황','a_popup'],['구독 관리','a_push'],['보안 · 마스터키','a_sec'],['서버 감시','a_srv']];
+/* 본사 계약용(단가 협상)은 퀵옵스에서 켜줘야만 열림 — 버튼이 보여도 막음 */document.addEventListener('DOMContentLoaded',function(){var o=window.openContractPricing;if(typeof o==='function'&&!o.__co){var w=function(){try{if(typeof qoOn==='function'&&!qoOn('a_price')){if(typeof showToast==='function')showToast('이 기능은 사용 설정이 꺼져 있어요',false);return;}}catch(e){}return o.apply(this,arguments);};w.__co=1;window.openContractPricing=w;}});
 function off(f){if(f==='__never')return true;try{return typeof qoOn==='function'&&!qoOn(f);}catch(e){return false;}}
 function sweep(){try{document.querySelectorAll('button, div[onclick]').forEach(function(b){var d=b.querySelector('div>div');var tx=d?d.textContent.trim():'';if(!tx)return;for(var i=0;i<M.length;i++){if(tx===M[i][0]){b.style.display=off(M[i][1])?'none':'';break;}}});}catch(e){}}
 var mo=new MutationObserver(function(){clearTimeout(window.__coSw);window.__coSw=setTimeout(sweep,30);});document.addEventListener('DOMContentLoaded',function(){mo.observe(document.body,{childList:true,subtree:true});sweep();setTimeout(function(){var g=window.go;if(typeof g==='function'&&!g.__co){var w=function(tab){return g.apply(this,arguments);};w.__co=1;window.go=w;}},1500);});})();
@@ -24815,7 +24816,7 @@ window._sxDidMap=async function(){await ld();var m=await oD();var ids=(I&&I.ids)
 window._metaCreateJob=async function(){await ld();if(!window._tfMetaOn)throw new Error('이 업체 메타어드민 반영기가 아직 연결 전이에요 (퀵옵스에서 메타어드민 로그인 확인)');return oJ.apply(this,arguments);};
 })();
 </script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='96ae671fea';
+window.__TFB='b8ab5f599c';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
