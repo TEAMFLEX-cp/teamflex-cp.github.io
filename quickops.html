@@ -438,7 +438,7 @@ async function updReq(){if(!UPD||!UPD.tf)return;if(!confirm('팀플 앱 '+UPD.tf
  try{await coPut('qo_deploy_req',{status:'requested',at:at,by:(ME&&ME.name)||'',to:UPD.tf,from:from,companies:cs});var lg=(UPD.log||[]).concat([{at:at,by:(ME&&ME.name)||'',from:from,to:UPD.tf,note:'배포 요청'}]).slice(-100);await coPut('qo_deploy_log',lg);toast('배포 요청을 기록했어요');UPD=null;render();}catch(e){toast('실패: '+(e.message||e),true);}}
 
 /* [r24] 팀즈 방 이름에서 캠프 찾기: [일산4주간] 소원물류 → 일산4주간, [일산8캠프] 2W → 일산8캠프 */
-function coCampOf(t){var m=String(t||'').match(/\[\s*([가-힣]{1,6}\s*\d{1,2}\s*(?:캠프|주간|야간)[^\]]{0,6})\s*\]/);if(m)return m[1].replace(/\s+/g,'').replace(/[^가-힣0-9]+$/,'');var m2=String(t||'').match(/([가-힣]{1,6}\d{1,2}(?:캠프|주간|야간))/);return m2?m2[1]:'';}
+function coCampOf(t){var m=String(t||'').match(/\[\s*([가-힣]{1,6})\s*(\d{1,2})\s*(캠프|주간|야간)?[^\]]{0,10}\]/);if(m)return m[1]+m[2]+'캠프'+(m[3]==='야간'?' 야간':'');var m2=String(t||'').match(/([가-힣]{1,6})(\d{1,2})(캠프|주간|야간)/);return m2?m2[1]+m2[2]+'캠프'+(m2[3]==='야간'?' 야간':''):'';}
 function coCampList(rooms,sel){var s={};(rooms||[]).forEach(function(r){var c=coCampOf(r.title);if(c)s[c]=1;});((sel&&sel.rooms)||[]).forEach(function(r){if(r.camp&&r.camp!=='__none')s[r.camp]=1;});return Object.keys(s).sort(function(a,b){return a.localeCompare(b,'ko',{numeric:true});});}
 
 /* ── 4. 로그인 계정 (위탁 보관) ── */
