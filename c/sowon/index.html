@@ -24786,8 +24786,24 @@ window.mdConvertToNotice=mdConvertToNotice;
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')setTimeout(function(){A.check();},5000);});
 })();
 </script>
-<script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='174a7f0cef';
+<script>/* [co_f20] 업체 메타어드민 반영 연결 */
+(function(){
+var C=null,I=null;
+function pv(v){try{return typeof v==='string'?JSON.parse(v):v;}catch(e){return null;}}
+async function ld(){if(!window.sbClient)return;try{var r=await sbClient.from('app_settings').select('key,value').in('key',['meta_cfg','meta_ids']);(r.data||[]).forEach(function(x){if(x.key==='meta_cfg')C=pv(x.value);else I=pv(x.value);});
+ if(C&&C.bizno&&typeof _SX_CFG!=='undefined')_SX_CFG.bizno=C.bizno;window._tfMetaOn=!!(C&&C.on&&C.bizno);window._coMeta=C;}catch(e){}}
+window._tfMetaOn=false;(function w(){if(window.sbClient){ld();}else setTimeout(w,800);})();
+function pc(r){var m=String(r||'').match(/\d{3}/);return (m&&C&&C.camps)?C.camps[m[0]]:null;}
+var oU=_rrMetaUnset,oC=_rrMetaCamp,oW=_rrMetaWave,oR=_rrMetaRot,oD=_sxDidMap,oJ=_metaCreateJob;
+window._rrMetaUnset=function(r,d){if(pc(r))return false;return oU.apply(this,arguments);};
+window._rrMetaCamp=function(r,d){var p=pc(r);if(p)return p.camp;return oC.apply(this,arguments);};
+window._rrMetaWave=function(r,n,d){var p=pc(r);if(p&&!n)return p.wave||'WAVE2';return oW.apply(this,arguments);};
+window._rrMetaRot=function(r,n,d){var p=pc(r);if(p&&!n)return p.rot||'1회전,2회전';return oR.apply(this,arguments);};
+window._sxDidMap=async function(){await ld();var m=await oD();var ids=(I&&I.ids)||{};Object.keys(ids).forEach(function(n){m[n]=ids[n];});return m;};
+window._metaCreateJob=async function(){await ld();if(!window._tfMetaOn)throw new Error('이 업체 메타어드민 반영기가 아직 연결 전이에요 (퀵옵스에서 메타어드민 로그인 확인)');return oJ.apply(this,arguments);};
+})();
+</script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
+window.__TFB='fc9db33e9e';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
@@ -24811,7 +24827,7 @@ window.tfSchedCopyNext=async function(){if(!(CU&&CU.role==='admin'))return;var s
  /* 앱을 다시 켜지 않고 다음 주 화면으로 바로 이동 */
  window.SCHED_WK=dst;try{await schedRefresh();}catch(_re){}rer();
  /* 메타어드민(쿠팡)에도 반영 — 서버 반영기가 있는 앱만 (팀플). 주차별 반영 = 다음 주 전체 교체 */
- if(window._tfMetaOn!==false&&(window.TF_COMPANY||'teamflex')==='teamflex'&&typeof metaUpload==='function'){setTimeout(function(){try{metaUpload('week');}catch(e){}},600);}
+ if(window._tfMetaOn===true&&typeof metaUpload==='function'){setTimeout(function(){try{metaUpload('week');}catch(e){}},600);}
  else{try{showToast('ℹ 메타어드민 반영은 이 업체 반영기 연결 후 가능해요',false);}catch(e){}}
  }catch(e){if(st)st.textContent='';alert('복사 오류: '+((e&&e.message)||e));}};
 window.coSchedCopyNext=window.tfSchedCopyNext;
