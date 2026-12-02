@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ko"><head><script>/* [co-shim] 업체 앱 사본 (sowon) — 원본 v1003 / b418d3a2 */(function(){var CO='sowon',P='co.'+CO+':';window.TF_COMPANY=CO;window.__QO={url:'https://czpinyfirgvkhdfnvkls.supabase.co',key:'sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN'};window.TF_CO_BUILD='sowon/v1003/b418d3a2';
+<!DOCTYPE html><html lang="ko"><head><script>/* [co-shim] 업체 앱 사본 (sowon) — 원본 v1003 / 1918b6bb */(function(){var CO='sowon',P='co.'+CO+':';window.TF_COMPANY=CO;window.__QO={url:'https://czpinyfirgvkhdfnvkls.supabase.co',key:'sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN'};window.TF_CO_BUILD='sowon/v1003/1918b6bb';
 try{var raw=window.localStorage;var keys=function(){var a=[];for(var i=0;i<raw.length;i++){var k=raw.key(i);if(k&&k.indexOf(P)===0)a.push(k);}return a;};
 var W={getItem:function(k){return raw.getItem(P+k);},setItem:function(k,v){return raw.setItem(P+k,String(v));},removeItem:function(k){return raw.removeItem(P+k);},clear:function(){keys().forEach(function(k){raw.removeItem(k);});},key:function(n){var a=keys();return n<a.length?a[n].slice(P.length):null;}};
 Object.defineProperty(W,'length',{get:function(){return keys().length;}});Object.defineProperty(window,'localStorage',{configurable:true,get:function(){return W;}});window.__CO_LS_OK=(window.localStorage===W);}catch(e){window.__CO_LS_OK=false;}
@@ -9098,6 +9098,8 @@ async function _sxDoList(){
     if(!rows.length){alert('생성된 리스트가 없습니다.');if(st)st.textContent='';return;}
     var aoa=[['업무일','사업자등록번호','캠프명','웨이브','아이디','업무상태','회전','업무라우트']];
     rows.forEach(function(r){aoa.push([_sxDateVal(r[0]),r[1],r[2],r[3],r[4],r[5],r[6],r[7]]);});
+    /* [s02] 같은 날·캠프·웨이브·아이디 중복행 → 라우트 합쳐 1줄 (쿠팡 중복 거부 방지) */
+    (function(){var seen={},o=[aoa[0]];function mr(x,y){var s={};String(x||'').split(',').concat(String(y||'').split(',')).forEach(function(z){z=z.trim();if(z)s[z]=1;});return Object.keys(s).sort().join(',');}for(var i=1;i<aoa.length;i++){var r=aoa[i];var dv=(r[0]&&r[0].getTime)?r[0].getTime():String(r[0]);var k=dv+'|'+r[2]+'|'+r[3]+'|'+String(r[4]||'').trim();if(!(k in seen)){seen[k]=o.length;o.push(r);continue;}var e=o[seen[k]],ew=(e[5]===_SX_CFG.status),rw=(r[5]===_SX_CFG.status);if(ew&&rw){e[7]=mr(e[7],r[7]);try{e[6]=_mergeRot(e[6],r[6]);}catch(_){}}else if(rw&&!ew){o[seen[k]]=r;}}if(o.length!==aoa.length){rows=o.slice(1);}aoa=o;})();
     var wb=XLSX.utils.book_new();var sh=XLSX.utils.aoa_to_sheet(aoa,{cellDates:true});
     sh['!cols']=[{wch:18},{wch:16},{wch:8},{wch:8},{wch:16},{wch:8},{wch:14},{wch:22}];
     for(var R=2;R<=aoa.length;R++){var ad='A'+R;if(sh[ad])sh[ad].z='yyyy-mm-dd hh:mm:ss';}
@@ -24785,7 +24787,7 @@ window.mdConvertToNotice=mdConvertToNotice;
 })();
 </script>
 <script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='fd6c487a5c';
+window.__TFB='174a7f0cef';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
