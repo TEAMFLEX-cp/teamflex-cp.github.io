@@ -256,6 +256,9 @@ function pollerState(){var p=null;try{p=typeof D.poller==='string'?JSON.parse(D.
 function connPill(x){if(!x)return pill('unk','미등록');var m={ok:['연결 정상','ok'],pending:['로그인 대기','warn'],fail:['로그인 필요','bad'],none:['미등록','unk']}[x.status]||[x.status,'unk'];return pill(m[1],m[0]);}
 
 /* ── 1. 관제 ── */
+/* 업체별 작동 상태 (서버 co_status 가 30초마다 보냄) */
+function coSt(cid){var h=(D.heartbeats||[]).find(function(x){return x.company_id===cid&&x.worker==='co_status';});if(!h)return null;var i=h.info||{};i._age=h.age_s;i._live=h.age_s<120;return i;}
+function coPill(cs,part){if(!cs._live)return pill('bad','신호 없음');var p=cs[part]||{};if(!p.on)return pill('bad','확인 필요');if(p.login===false)return pill('warn','로그인 필요');return pill('ok','작동 중');}
 function ndHb(cid){var hs=(D.heartbeats||[]).filter(function(h){return (!cid||h.company_id===cid)&&/^newdetect/.test(h.worker);});return hs.find(function(h){return h.worker==='newdetect_tf';})||hs[0];}
 function vDash(){
  var cs=(D.companies||[]).filter(function(c){return c.status!=='applied';}),act=cs.filter(function(c){return c.status==='active';});
@@ -274,15 +277,15 @@ function vDash(){
  cs.forEach(function(c){
   var own=c.is_owner,cn=by(D.connections,c.id),t=cn.find(function(x){return x.kind==='teams';}),m=cn.find(function(x){return x.kind==='meta';}),sl=by(D.settlement,c.id)[0];
   var st=STAT[c.status]||[c.status,'unk'];
-  var hbc=ndHb(c.id);
+  var hbc=ndHb(c.id),cst=own?null:coSt(c.id);
   h+='<tr><td><div class="st"><b>'+esc(c.name)+(own?' <span class="pill acc">본사</span>':'')+'</b><small>'+(c.region?esc(c.region)+' · ':'')+pill(st[1],st[0])+'</small></div></td>'+
    '<td>'+esc(plan(c.plan).name||c.plan)+'</td>'+
-   '<td>'+(own?'<div class="st">'+pill(pr.poller?'ok':ps.cls==='unk'?'unk':'bad',pr.poller?'작동 중':'확인 필요')+'<small>'+ago(ps.a)+'</small></div>':'<span class="muted">도입 후 표시</span>')+'</td>'+
-   '<td>'+(own?'<div class="st">'+pill(pr.fresh?'ok':'bad',pr.fresh?'작동 중':'확인 필요')+'</div>':'<span class="muted">—</span>')+'</td>'+
+   '<td>'+(own?'<div class="st">'+pill(pr.poller?'ok':ps.cls==='unk'?'unk':'bad',pr.poller?'작동 중':'확인 필요')+'<small>'+ago(ps.a)+'</small></div>':(cst?'<div class="st">'+coPill(cst,'ingest')+'<small>'+(cst.ingest&&cst.ingest.age!=null?ago(cst.ingest.age+cst._age):'')+'</small></div>':'<span class="muted">도입 후 표시</span>'))+'</td>'+
+   '<td>'+(own?'<div class="st">'+pill(pr.fresh?'ok':'bad',pr.fresh?'작동 중':'확인 필요')+'</div>':(cst?'<div class="st">'+coPill(cst,'fresh')+'</div>':'<span class="muted">—</span>'))+'</td>'+
    '<td><div class="st">'+(own&&pr.session!=null?pill(pr.session?'ok':'bad',pr.session?'로그인 유지':'로그인 필요'):connPill(t))+'<small>'+esc(t&&t.account_id||'')+'</small></div></td>'+
    '<td><div class="st">'+connPill(m)+'<small>'+esc(m&&m.account_id||'')+'</small></div></td>'+
-   '<td>'+(hbc?'<div class="st">'+pill(hbc.age_s<60&&hbc.info&&hbc.info.ok!==false?'ok':hbc.age_s<180?'warn':'bad',hbc.age_s<60?'작동 중':'신호 늦음')+'<small>'+ago(hbc.age_s)+' · 방 '+((hbc.info||{}).rooms||0)+'곳</small></div>':'<span class="muted">—</span>')+'</td>'+
-   '<td>'+(own?(D.today.md==null?'—':D.today.md)+' · '+(D.today.rq==null?'—':D.today.rq)+' · '+(D.today.ann==null?'—':D.today.ann):'<span class="muted">—</span>')+'</td>'+
+   '<td>'+(hbc?'<div class="st">'+pill(hbc.age_s<60&&hbc.info&&hbc.info.ok!==false?'ok':hbc.age_s<180?'warn':'bad',hbc.age_s<60?'작동 중':'신호 늦음')+'<small>'+ago(hbc.age_s)+' · 방 '+((hbc.info||{}).rooms||0)+'곳</small></div>':(cst?'<div class="st">'+coPill(cst,'watch')+'<small>방 '+((cst.watch||{}).rooms||0)+'곳</small></div>':'<span class="muted">—</span>'))+'</td>'+
+   '<td>'+(own?(D.today.md==null?'—':D.today.md)+' · '+(D.today.rq==null?'—':D.today.rq)+' · '+(D.today.ann==null?'—':D.today.ann):(cst&&cst.today?[cst.today.md,cst.today.rq,cst.today.ann].map(function(v){return v==null?'—':v;}).join(' · '):'<span class="muted">—</span>'))+'</td>'+
    '<td>'+({builtin:'통합 정산',file:'결과 파일 연동',none:'미사용'}[(sl||{}).mode]||'—')+'</td></tr>';
  });
  h+='</tbody></table></div></div>';
