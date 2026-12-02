@@ -9474,6 +9474,7 @@ function pgFullSched(){
     var _dot=_un?'<span style="position:absolute;top:-4px;right:-4px;min-width:15px;height:15px;line-height:15px;background:#e53935;color:#fff;border-radius:8px;font-size:9px;font-weight:800;padding:0 3px">'+(_un>9?'9+':_un)+'</span>':'';
     logBtn='<button onclick="go(\'sl\')" style="position:relative;background:#455a64;color:#fff;border:none;border-radius:8px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer;margin-left:6px">&#x1F4CB; 변경이력'+_dot+'</button>';
   }
+  if(CU&&CU.role==='admin'&&(window.TF_COMPANY||'teamflex')!=='teamflex')logBtn+='<button onclick="coSchedCopyNext()" style="background:#00796b;color:#fff;border:none;border-radius:8px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer;margin-left:6px">&#x1F4CB; 다음주 복사</button>';
   var _wrap='max-width:460px;margin:0 auto';
   var _sxExp=(CU&&CU.role==='admin')?(
     '<input type="file" id="sx-tbl-file" accept=".xlsx,.xls" style="display:none" onchange="schedUploadTable(this.files[0]);this.value=\'\'">'+
@@ -9483,7 +9484,7 @@ function pgFullSched(){
       '<button class="sxbtn b3" onclick="schedDownloadList()">📋 리스트</button>'+
       '<button class="sxbtn b4" onclick="metaUpload(\'changed\')" title="변경분 쿠팡 메타 자동 반영">🔴 변경분<span style="font-size:8px;background:#1e9e63;color:#fff;border-radius:6px;padding:0 4px;margin-left:3px;vertical-align:middle">↑쿠팡</span></button>'+
       '<button class="sxbtn" style="background:linear-gradient(135deg,#ff8f00,#e65100);color:#fff" onclick="swOpen()">🔄 기사교체</button>'+
-      '<button class="sxbtn" style="background:linear-gradient(135deg,#5c6bc0,#3949ab);color:#fff" onclick="tfFixRule.open()">📌 고정배정</button>'+((window.TF_COMPANY||'teamflex')!=='teamflex'?'<button class="sxbtn" style="background:linear-gradient(135deg,#26a69a,#00796b);color:#fff" onclick="coSchedCopyNext()">📋 다음주 복사</button>':'')+
+      '<button class="sxbtn" style="background:linear-gradient(135deg,#5c6bc0,#3949ab);color:#fff" onclick="tfFixRule.open()">📌 고정배정</button>'+
     '</div>'+
     '<div id="sx-status" style="'+_wrap+';text-align:center;font-size:11px;color:#00695c;font-weight:700;margin-bottom:5px"></div>'
   ):'';
@@ -10526,7 +10527,7 @@ function _coRank(n){try{if(!n)return '';var ext=window._driverExt;if(ext&&ext[n]
 var _CO_PAL=['#E53935','#8E24AA','#3949AB','#00897B','#F4511E','#6D4C41','#C0CA33','#D81B60','#1E88E5','#43A047','#FB8C00','#5E35B1','#00ACC1','#7CB342','#546E7A','#FFB300','#AD1457','#283593','#2E7D32','#EF6C00','#6A1B9A','#00838F','#9E9D24','#4E342E'];
 function _coRGB(c){var h=String(c||'').replace('#','');if(h.length===3)h=h.replace(/./g,'$&$&');return [parseInt(h.substr(0,2),16),parseInt(h.substr(2,2),16),parseInt(h.substr(4,2),16)];}
 function _coHsl2hex(h,s,l){s/=100;l/=100;var k=function(n){return (n+h/30)%12;},a=s*Math.min(l,1-l),f=function(n){return l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));};var x=function(v){return ('0'+Math.round(v*255).toString(16)).slice(-2);};return '#'+x(f(0))+x(f(8))+x(f(4));}
-function _coPick(used){var cand=_CO_PAL.slice();for(var i=0;i<36;i++)cand.push(_coHsl2hex((i*137.508)%360,62+(i%3)*10,38+(i%4)*6));var best=null,bd=-1;cand.forEach(function(c){if(used.indexOf(c)>=0)return;var a=_coRGB(c),d=1e9;used.forEach(function(x){var b=_coRGB(x);if(isNaN(b[0]+b[1]+b[2]))return;var dd=Math.sqrt(Math.pow(a[0]-b[0],2)*2+Math.pow(a[1]-b[1],2)*4+Math.pow(a[2]-b[2],2)*3);if(dd<d)d=dd;});if(d>bd){bd=d;best=c;}});return best||_CO_PAL[0];}
+function _coPick(used){var cand=_CO_PAL.filter(function(c){return used.indexOf(c)<0;});if(!cand.length)for(var i=0;i<36;i++)cand.push(_coHsl2hex((i*137.508)%360,62+(i%3)*10,38+(i%4)*6));var best=null,bd=-1;cand.forEach(function(c){if(used.indexOf(c)>=0)return;var a=_coRGB(c),d=1e9;used.forEach(function(x){var b=_coRGB(x);if(isNaN(b[0]+b[1]+b[2]))return;var dd=Math.sqrt(Math.pow(a[0]-b[0],2)*2+Math.pow(a[1]-b[1],2)*4+Math.pow(a[2]-b[2],2)*3);if(dd<d)d=dd;});if(d>bd){bd=d;best=c;}});return best||_CO_PAL[0];}
 function _coColorOf(n){if(_CO_RC===null){_coDrLoad();return null;}if(_CO_RC[n])return _CO_RC[n];var used=Object.keys(_CO_RC).map(function(k){return _CO_RC[k];});var c=_coPick(used);_CO_RC[n]=c;_CO_RCdirty=1;
  if(CU&&CU.role==='admin'&&!window.__CO_SUPER_RO){clearTimeout(_CO_RCt);_CO_RCt=setTimeout(function(){if(!_CO_RCdirty)return;_CO_RCdirty=0;try{sbClient.from('app_settings').upsert({key:'co_rank_colors',value:JSON.stringify(_CO_RC)},{onConflict:'key'}).then(function(){},function(){});}catch(e){}},800);}
  return c;}
