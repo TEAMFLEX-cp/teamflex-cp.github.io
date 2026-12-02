@@ -48,8 +48,6 @@ window._coRoomAdd=async function(i){var r=(window._coRooms||[])[i];if(!r)return;
 .ldg.ldM{background:linear-gradient(180deg,#e8f0ff 0%,#9fb8f0 40%,#1e3a8a 54%,#b9cbf5 100%);color:#0b1a45;text-shadow:0 1px 0 rgba(255,255,255,.85);box-shadow:0 0 0 1px #1e3a8a inset,0 1px 0 #0b1a45,0 1px 4px rgba(30,58,138,.5)}
 
 .ldin .ldb .ldg{display:inline-block;margin:0 auto;text-align:center;font-size:8.6px;line-height:13px;padding:0 6px}
-/* [co_f22] PC·넓은 화면에서도 스케줄을 한 화면 폭에 맞춤 (가로 스크롤 없이 요일 전부) */
-@media (min-width:821px){#sched-scroll-wrap{overflow-x:hidden}#sched-inner .ftw{overflow-x:hidden}#sched-inner table.ft{min-width:0!important;width:100%!important}#sched-inner table.ft col:first-child,#sched-inner table.ft th.rth,#sched-inner table.ft td.rtd{width:84px!important}#sched-inner table.ft th{white-space:normal;line-height:1.25}#sched-inner table.ft td.rtd{white-space:normal;word-break:keep-all}#sched-inner .spl{white-space:normal;word-break:keep-all}}
 /* [v837] 휴대폰 스케줄 7일 한눈에 */.spl{font-size:11px;line-height:1.45;white-space:nowrap;padding:1px 0}
 @media (max-width:820px){
 #sched-inner table.ft{min-width:0!important;width:100%!important;font-size:11px}
@@ -24861,7 +24859,7 @@ document.addEventListener('DOMContentLoaded',wrap);setTimeout(wrap,1500);
 window._coApprovers=async function(fallback){try{var r=await sbClient.from('drivers').select('name,role,status').in('role',['leader','admin']);var s={};(r.data||[]).forEach(function(d){if(d.name&&d.status!=='rejected')s[d.name]=1;});var a=Object.keys(s);return a.length?a:(fallback||[]);}catch(e){return fallback||[];}};
 })();
 </script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='5234f16f18';
+window.__TFB='1b33551532';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
