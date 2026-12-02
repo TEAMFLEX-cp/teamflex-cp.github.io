@@ -146,7 +146,7 @@ async function boot(){
  }catch(e){gate('연결에 실패했어요. 잠시 후 다시 열어주세요.<br><small class="mono">'+esc(e.message)+'</small>');}
 }
 async function enter(){
-  MODE=ME.kind;if(MODE==='company'&&ME.company==='teamflex')MODE='tf';VIEW=MODE==='company'?'my':'dash';if(ME.must_change)location.hash='mpw';
+  MODE=ME.kind;if(MODE==='company'&&ME.company_id==='teamflex')MODE='tf';VIEW=MODE==='company'?'my':'dash';if(ME.must_change)location.hash='mpw';
   var h=(location.hash||'').slice(1);if(curNav().some(function(n){return n[0]===h;}))VIEW=h;
   document.getElementById('gate').classList.add('hide');document.getElementById('app').classList.remove('hide');
   document.getElementById('meName').textContent=MODE==='company'?(ME.name+' · '+(ROLE[ME.role]||'')):MODE==='tf'?(ME.name+' · 팀플렉스 관리자'):((ME.name||'운영자')+' · 운영자');
