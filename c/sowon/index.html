@@ -1926,13 +1926,14 @@ window.coSetScope=coSetScope;window.coToggleField=coToggleField;
 
 async function _sbSetPw(name,pw){var r=await sbClient.from('drivers').update({password:_pwWS(name,pw),synced_at:new Date().toISOString()}).eq('name',name).select('driver_id');
   if(r&&r.error)throw new Error(r.error.message||'저장 실패');if(!r||!r.data||!r.data.length)throw new Error('서버에서 기사를 찾지 못했어요');return r.data.length;}
+function _coIsCo2(){return (window.TF_COMPANY||'teamflex')!=='teamflex';}
 function sbSaveDriver(d){
   if(!sbClient||!d||!d.name)return;
   if(isJunkDriver(d))return;   // 라우트/순번 쓰레기 행은 클라우드로 올리지 않음
   sbClient.from('drivers').upsert({
     driver_id:d.id&&d.id.indexOf('@')<0?d.id+'@df':d.id,
-    name:d.name,login_id:d.id,role:d.role||'driver',
-    status:d.status||'inactive',password:_pwWS(d.name,d.password||'1234'),phone:d.phone||'',
+    name:d.name,login_id:d.id,role:(_coIsCo2()&&!d.role)?undefined:(d.role||'driver'),
+    status:(_coIsCo2()&&!d.status)?undefined:(d.status||'inactive'),password:(_coIsCo2()&&!d.password)?undefined:_pwWS(d.name,d.password||'1234'),phone:(_coIsCo2()&&!d.phone)?undefined:(d.phone||''),
     synced_at:new Date().toISOString()
   },{onConflict:'driver_id'}).then(function(){}).catch(function(e){console.warn('sbSaveDriver',e);});
 }
