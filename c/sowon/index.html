@@ -2290,7 +2290,7 @@ function _coSchedEmpty(isAdm){var h='<div style="margin:24px 16px;padding:28px 2
  +'<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button onclick="coSchedTemplate()" style="border:none;background:#1d4ed8;color:#fff;border-radius:12px;padding:12px 18px;font-weight:900;font-size:14px">📥 양식 내려받기</button>'
  +'<button onclick="document.getElementById(\'co-sched-file\').click()" style="border:none;background:#15803d;color:#fff;border-radius:12px;padding:12px 18px;font-weight:900;font-size:14px">📤 스케줄 올리기</button></div>'
  +'<input type="file" id="co-sched-file" accept=".xlsx,.xls" style="display:none" onchange="coSchedUpload(this.files[0]);this.value=\'\'"><div id="co-sched-st" style="margin-top:12px;font-size:12.5px;color:#475569"></div></div>';}
-function _coDivParse(v){var tk=String(v||'').split(/[\s,·\/]+/).map(function(x){return x.trim();}).filter(Boolean);return tk.filter(function(x){return /캠프$/.test(x);}).concat(tk.filter(function(x){return !/캠프$/.test(x);}));}
+function _coDivParse(v){var tk=String(v||'').replace(/[\[\]()]/g,' ').split(/[\s,·\/]+/).map(function(x){return x.trim();}).filter(Boolean).filter(function(x){return x!=='캠프';});var _m=[];tk.forEach(function(x){if(/^\d{1,2}$/.test(x)&&_m.length&&/^[가-힣]{1,4}$/.test(_m[_m.length-1]))_m[_m.length-1]+=x;else _m.push(x);});tk=_m;return tk.filter(function(x){return /캠프$/.test(x);}).concat(tk.filter(function(x){return !/캠프$/.test(x);}));}
 function _coXlsMerge(sh,rs,nc){sh['!merges']=(sh['!merges']||[]).concat(rs.map(function(r){return {s:{r:r,c:0},e:{r:r,c:nc-1}};}));}
 function coSchedTemplate(){hcLoadXLSX(function(ok){if(!ok){alert('엑셀 모듈 로드 실패');return;}var s=_coSun(new Date());var ds=[];for(var i=0;i<7;i++){var d=new Date(s);d.setDate(s.getDate()+i);ds.push(d);}
  var hdr=['캠프','라우트','팀장·조장'].concat(ds);var dv=['예) 1캠프 홍길동   ← 구분선: 맨 앞 칸에만 쓰기 (캠프명 / 팀장·조장 / 둘 다 가능)'];var ex=['예) 1캠프','101A','홍길동'].concat(ds.map(function(){return '기사이름';}));
@@ -9556,6 +9556,7 @@ function pgFullSched(){
         // isTJ: check global ALL_TJ list (팀장은 어느 그룹에 있어도 ★)
         var isTJ=dBase&&(_lrR!==null?(_lrR==='팀장'):(ALL_TJ.indexOf(dBase)>=0||_sgIsTJ(SCHED_WK,dBase)));
         var ddisp=dBase?dBase+(dp.suf?'<span style="font-size:9px;background:#E3F2FD;color:#1565C0;border-radius:4px;padding:1px 5px;font-weight:700;margin-left:3px;vertical-align:middle">'+dp.suf+'</span>':''):'';if(dBase&&(isTJ||isLead)){if(isTJ)ddisp+=_ldBadge(1);ddisp='<span class="ldin" style="'+_ldBoxStyle((isLead&&(LCM[dBase]||_sgLeadObj(SCHED_WK,dBase)||(typeof _lrOwn==='function'&&_lrOwn(dBase))))||gc)+((typeof spanVal!=='undefined'&&spanVal>1)?';min-height:calc(var(--ldrow,44px)*'+spanVal+' - 6px)':'')+'">'+ddisp+'</span>';}
+        if(dBase&&dBase!=='미배정'){var _rb=_coRankBadge(dBase);if(_rb)ddisp='<span style="display:inline-block;text-align:center">'+ddisp+_rb+'</span>';}
         if(dBase==='미배정')ddisp='<span style="color:#c62828;font-weight:900;background:#ffebee;border:1px dashed #ef9a9a;border-radius:6px;padding:1px 6px">미배정</span>';
         // sat/sun color ONLY on <th> headers — never on data <td> cells
         var tdCC=(cc==='tod-col')?'tod-col':'';
@@ -10480,6 +10481,12 @@ var DH_FIELDS=[['jumin','주민번호','j'],['_birth','생년월일','b'],['addr
 function _dhFmt(t,v){return t==='z'?_deB(v):t==='j'?_deJ(v):t==='p'?_deP(v):t==='l'?_deL(v):t==='q'?_deQ(v):t==='d'?_deD(v):(v==null?'':String(v));}
 function _dhBirth(jum){var v=_deDig(jum).slice(0,6);return v.length===6?(v.slice(0,2)+'.'+v.slice(2,4)+'.'+v.slice(4,6)):'';}
 function _dhMerge(name,ext,db){var e=Object.assign({},(ext&&ext[name])||{});var d=(db&&db[name])||{};if(!e.phone&&d.phone)e.phone=d.phone;if(!e.carno&&(d.car_no||d.carNo))e.carno=d.car_no||d.carNo;if(!e.cpid){var c=(d.coupang_id||d.coupangId||'').replace(/@df$/,'');if(c)e.cpid=c;}if(!e.fuel&&d.fuel_type)e.fuel=d.fuel_type;if(!e.car&&d.car_type)e.car=d.car_type;e.name=e.name||name;return e;}
+
+/* [co_f16] 직급 배지 */
+var _CO_RB={'대표':['BOSS','#c62828','#fff'],'관리자':['ADMIN','#5e35b1','#fff'],'총괄':['MANAGER','#b8860b','#fff'],'팀장':['LEADER','#1e3a8a','#fff'],'조장':['SUB LEADER','#00695c','#fff'],'백업':['BACKUP','#2e7d32','#fff']};
+function _coRank(n){try{if(!n||typeof _dhDrole!=='function')return '';var db=getDB();var d=db[n]||{name:n,role:'driver'};return _dhDrole({name:n,role:d.role||'driver'},_driverExt||{});}catch(e){return '';}}
+function _coRankBadge(n){if((window.TF_COMPANY||'teamflex')==='teamflex')return '';var r=_coRank(n);var b=_CO_RB[r];if(!b)return '';return '<span style="display:block;margin:2px auto 0;width:max-content;font-size:8.5px;font-weight:900;letter-spacing:.5px;line-height:1;padding:2px 6px;border-radius:7px;background:'+b[1]+';color:'+b[2]+';box-shadow:0 1px 2px rgba(0,0,0,.25)">'+b[0]+'</span>';}
+
 function _dhDrole(d,ext){var e=(ext&&ext[d.name])||{};if(e.drole&&DH_ROLES.indexOf(e.drole)>=0)return e.drole;return {admin:'관리자',leader:'팀장',sub:'조장',driver:'기사'}[d.role]||'기사';}
 function _dhCss(){return '<style>'
 +'.dhw .rolehdr{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:900;padding:8px 12px;border-radius:9px;margin:14px 2px 8px;border-left:5px solid}'
