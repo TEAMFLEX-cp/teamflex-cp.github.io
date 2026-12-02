@@ -110,7 +110,8 @@ var GRP={nav:'앱 하단 탭',sub:'탭 안의 세부 기능',home:'홈 화면 �
 var PAY={m:'월 결제',y:'카드 연 구독',c:'현금 1년'};
 var CNAV=[['my','🏠','우리 업체'],['mconn','🔐','로그인 계정'],['mem','👥','직원·직급'],['mpw','🔑','내 계정'],['mlog','📜','변경 기록']];
 var ROLE={owner:'대표·책임자',manager:'관리자',staff:'담당자'};
-function curNav(){return MODE==='company'?CNAV:NAV;}
+var TNAV=[['dash','📊','관제'],['bill','💳','요금·결제'],['mpw','🔑','내 계정']];
+function curNav(){return MODE==='company'?CNAV:MODE==='tf'?TNAV:NAV;}
 var STAT={applied:['가입 신청','warn'],active:['운영 중','ok'],onboarding:['승인 · 운영 전','acc'],paused:['일시 중지','warn'],ended:['해지','unk']};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function won(n){return n==null?'—':Number(n).toLocaleString('ko-KR')+'원';}
@@ -145,10 +146,10 @@ async function boot(){
  }catch(e){gate('연결에 실패했어요. 잠시 후 다시 열어주세요.<br><small class="mono">'+esc(e.message)+'</small>');}
 }
 async function enter(){
-  MODE=ME.kind;VIEW=MODE==='company'?'my':'dash';if(ME.must_change)location.hash='mpw';
+  MODE=ME.kind;if(MODE==='company'&&ME.company==='teamflex')MODE='tf';VIEW=MODE==='company'?'my':'dash';if(ME.must_change)location.hash='mpw';
   var h=(location.hash||'').slice(1);if(curNav().some(function(n){return n[0]===h;}))VIEW=h;
   document.getElementById('gate').classList.add('hide');document.getElementById('app').classList.remove('hide');
-  document.getElementById('meName').textContent=MODE==='company'?(ME.name+' · '+(ROLE[ME.role]||'')):((ME.name||'운영자')+' · 운영자');
+  document.getElementById('meName').textContent=MODE==='company'?(ME.name+' · '+(ROLE[ME.role]||'')):MODE==='tf'?(ME.name+' · 팀플렉스 관리자'):((ME.name||'운영자')+' · 운영자');
   document.getElementById('meOut').innerHTML='<button class="btn sm" style="margin-top:8px;background:#1e293b;color:#e2e8f0;border-color:#334155" onclick="logout()">로그아웃</button>';
   document.querySelector('.brand small').textContent=MODE==='company'?(ME.company_name||''):'퀵플 자동화 관리 시스템';
   if(!(await load(true))){document.getElementById('gate').classList.remove('hide');document.getElementById('app').classList.add('hide');return gate('데이터를 불러오지 못했어요. 잠시 후 다시 열어주세요.');}
@@ -228,7 +229,7 @@ window.addEventListener('hashchange',function(){if(!MODE)return;var h=location.h
 
 async function load(force){
  try{
-  if(MODE==='company'){D=await rpc('qo_my_overview');}else{var d=await rpc('qo_admin_overview');try{SU=await rpc('qo_admin_signups');}catch(e){}D=d;}LAST=Date.now();
+  if(MODE==='company'){D=await rpc('qo_my_overview');}else if(MODE==='tf'){D=await rpc('qo_tf_overview');SU={accounts:[],profiles:[]};}else{var d=await rpc('qo_admin_overview');try{SU=await rpc('qo_admin_signups');}catch(e){}D=d;}LAST=Date.now();
   if(MODE!=='company'&&(!SELCO||!co(SELCO)||co(SELCO).status==='applied'))SELCO=((D.companies||[]).filter(function(c){return c.status!=='applied';})[0]||{}).id||null;
   document.getElementById('ldot').className='dot';document.getElementById('ltxt').textContent='실시간 연결 · '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
   var a=document.activeElement;var typing=a&&(a.tagName==='INPUT'||a.tagName==='SELECT');
@@ -241,7 +242,7 @@ function render(){
  renderNav();
  document.getElementById('crumb').textContent=(curNav().find(function(n){return n[0]===VIEW;})||[])[2]||'';
  var me=(D.audit||[])[0];document.getElementById('meAt').textContent='데이터 '+new Date(D.now).toLocaleString('ko-KR');
- var f=MODE==='company'?({my:vMy,mconn:vMconn,mem:vMem,mpw:vMpw,mlog:vMlog}[VIEW]||vMy):({mpw:vMpw,acct:vAcct,dash:vDash,co:vCo,apply:vApply,feat:vFeat,conn:vConn,brand:vBrand,plan:vPlan,setl:vSetl,s3:vS3,log:vLog}[VIEW]||vDash);
+ var f=MODE==='company'?({my:vMy,mconn:vMconn,mem:vMem,mpw:vMpw,mlog:vMlog}[VIEW]||vMy):(MODE==='tf'?({dash:vDash,bill:vBill,mpw:vMpw}[VIEW]||vDash):{mpw:vMpw,acct:vAcct,dash:vDash,co:vCo,apply:vApply,feat:vFeat,conn:vConn,brand:vBrand,plan:vPlan,setl:vSetl,s3:vS3,log:vLog}[VIEW]||vDash);
  var y=document.querySelector('.main').scrollTop;
  document.getElementById('page').innerHTML=f();
  document.querySelector('.main').scrollTop=y;
@@ -399,6 +400,21 @@ function rlvsCard(c){var h='<div class="card" style="margin-top:14px"><h3>⚔️
  return h+'</div>';}
 async function rlvsSet(cid,on){var m=(RLVS||[]).filter(function(x){return x!==cid;});if(on)m.push(cid);
  try{var r=await fetch(BP_HUB.url+'/rest/v1/app_settings?on_conflict=key',{method:'POST',headers:Object.assign(_bpH(),{Prefer:'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify({key:'rl_vs_cfg',value:JSON.stringify({members:m,at:new Date().toISOString(),by:(ME&&ME.name)||''})})});if(!r.ok)throw new Error('HTTP '+r.status);RLVS=m;toast(on?'대항전에 참가시켰어요':'대항전에서 뺐어요');render();}catch(e){toast('저장 실패: '+(e.message||e),true);}}
+
+/* ── [r22] 팀플렉스 관리자(대표관리자 아래) : 관제 + 요금·결제만 · 다른 업체 아이디·비번·정산·퀵옵스 설정은 안 보임 ── */
+function vBill(){var cs=(D.companies||[]).filter(function(c){return c.status!=='applied';});
+ var h='<h1>요금·결제</h1><p class="subt">업체별 요금제·결제 방식·다음 결제일이에요. (VAT 별도) 바꾸는 건 대표관리자만 할 수 있어요.</p><div class="card"><div class="tw"><table><thead><tr><th>업체</th><th>요금제</th><th>결제</th><th>청구 금액</th><th>다음 결제</th><th>상태</th></tr></thead><tbody>';
+ cs.forEach(function(c){var f=fee(c),nb=nextBill(c),st=STAT[c.status]||[c.status,'unk'];h+='<tr><td><b>'+esc(c.name)+'</b>'+(c.is_owner?' <span class="pill acc">본사</span>':'')+'</td><td>'+esc(plan(c.plan).name||c.plan)+'</td><td>'+(PAY[c.pay]||'—')+'</td><td>'+(f?'<b>'+won(f.total)+'</b> / '+f.per:'—')+'</td><td>'+(nb?nb.label+' <span class="pill '+(nb.left<=1?'bad':nb.left<=7?'warn':'unk')+'">'+dday(nb.left)+'</span>':'—')+'</td><td>'+pill(st[1],st[0])+'</td></tr>';});
+ return h+'</tbody></table></div></div>';}
+var TFM=null;
+function tfMgrCard(){var list=(SU.accounts||[]).filter(function(a){var c=co(a.company_id);return c&&c.is_owner&&a.role!=='owner';});
+ var h='<div class="card" style="margin-bottom:14px"><h3>팀플렉스 관리자 계정<span class="r"><button class="btn sm pri" onclick="TFM=1;render()">+ 관리자 추가</button></span></h3><p class="muted" style="margin-top:-4px;line-height:1.6">팀플렉스 관리자는 <b>관제·요금·결제</b>만 봐요. 다른 업체의 아이디·비밀번호·정산·퀵옵스 설정은 안 보여요. 팀플렉스 정보는 그대로 보여요.</p>'+
+  (list.length?list.map(function(a){return row('<b>'+esc(a.name)+'</b> <span class="mono">'+esc(a.login_id)+'</span>',(a.status==='active'?pill('ok','사용'):pill('unk','중지')));}).join(''):'<p class="muted">아직 없어요.</p>');
+ if(TFM)h+='<div class="grid g3" style="margin-top:12px">'+fld('아이디','<input id="tm_id" placeholder="영문 소문자·숫자 4자 이상" autocomplete="off">')+fld('이름','<input id="tm_name" placeholder="예: 문병국">')+fld('처음 비밀번호 (직접 입력)','<input id="tm_pw" type="password" autocomplete="new-password" placeholder="8자 이상">')+'</div><div class="row" style="margin-top:10px"><button class="btn pri" onclick="tfMgrSave()">만들기</button><button class="btn" onclick="TFM=null;render()">닫기</button><small class="muted">비밀번호는 암호화돼서 저장돼요.</small></div>';
+ return h+'</div>';}
+async function tfMgrSave(){var p={id:'',login_id:val('tm_id').toLowerCase(),name:val('tm_name'),title:'팀플렉스 관리자',phone:'',role:'manager',status:'active',password:document.getElementById('tm_pw').value};
+ if(!/^[a-z0-9][a-z0-9_.-]{3,29}$/.test(p.login_id))return toast('아이디는 영문 소문자·숫자 4~30자예요',true);if(!p.name)return toast('이름을 넣어주세요',true);if(p.password.length<8)return toast('비밀번호는 8자 이상이에요',true);
+ try{await rpc('qo_my_member_save',{p:p});document.getElementById('tm_pw').value='';TFM=null;toast('팀플렉스 관리자 계정을 만들었어요');await load(true);}catch(e){toast('실패: '+e.message,true);}}
 
 /* ── 4. 로그인 계정 (위탁 보관) ── */
 var KINDS=[['teams','Microsoft Teams','캠프 채팅방 감지 · 인입·각종요청·2회전 수량','회사 계정 (예: name@회사.onmicrosoft.com)'],['meta','쿠팡 메타어드민','신선·팀 수량 감지','메타어드민 로그인 아이디']];
@@ -602,6 +618,7 @@ async function doReset(id){var a=acc(id);if(!confirm(a.login_id+' 비밀번호�
 function acctBtns(a){return '<a href="javascript:void(0)" onclick="askReveal(\''+a.id+'\')">비번 보기</a> · <a href="javascript:void(0)" onclick="doReset(\''+a.id+'\')">초기화</a>';}
 function vAcct(){
  var h='<h1>계정 관리</h1><p class="subt">모든 업체의 QUICKOPS 계정이에요. <b>비번 보기</b>는 운영자 비밀번호를 한 번 더 확인한 뒤 보여주고, 볼 때마다 변경 기록에 남아요. <b>초기화</b>하면 임시 비밀번호가 나오고, 그 계정은 다음 로그인 때 새 비밀번호로 바꿔야 해요.</p>';
+ h+=tfMgrCard();
  h+='<div class="card"><div class="tw"><table><thead><tr><th>업체</th><th>이름</th><th>아이디</th><th>직급</th><th>상태</th><th>지문</th><th>마지막 로그인</th><th>비밀번호</th></tr></thead><tbody>';
  var list=(SU.accounts||[]).slice().sort(function(x,y){return (x.company_id>y.company_id?1:-1)||(x.role==='owner'?-1:1);});
  if(!list.length)h+='<tr><td colspan="8" class="muted">계정이 없어요</td></tr>';
