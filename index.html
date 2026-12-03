@@ -19471,6 +19471,7 @@ window._cbCfg=null;window._cbJob=window._cbJob||'chae';window._cbQty=window._cbQ
 async function _cbLoadCfg(force){if(window._cbCfg&&!force)return window._cbCfg;var c={};
   try{var r=await sbClient.from('app_settings').select('value').eq('key','chaebun_cfg').maybeSingle();var v=r&&r.data&&r.data.value;if(typeof v==='string')v=JSON.parse(v);if(v&&typeof v==='object')c=v;}catch(e){}
   Object.keys(_CB_DEF).forEach(function(k){c[k]=Object.assign({},_CB_DEF[k],c[k]||{});if(!Array.isArray(c[k].mc)||!c[k].mc.length)c[k].mc=_CB_DEF[k].mc.slice();});
+  /* [s06] 캠프별 설문이 받는 요청 종류 */try{var rk=await sbClient.from('app_settings').select('value').eq('key','chaebun_kinds').maybeSingle();var kv=rk&&rk.data&&rk.data.value;if(typeof kv==='string')kv=JSON.parse(kv);window._cbKinds=(kv&&kv.camps)||null;}catch(e){window._cbKinds=window._cbKinds||null;}
   window._cbCfg=c;return c;}
 function _cbCampCfg(){var c=window._cbCfg||_CB_DEF;return c[rqGetCamp()]||{url:'',mc:['본캠프']};}
 /* 송장번호만(주문번호 제외) — '주문번호 2910…' 같이 라벨 붙은 숫자는 빼고 10~14자리 숫자 인식 */
@@ -19493,10 +19494,11 @@ function rqCbForm(){
   var adm=_cbIsAdm(),cc=_cbCampCfg(),camp=rqGetCamp(),job=window._cbJob,w=_cbWbs(window._cbRaw||'');
   var mcs=cc.mc||['본캠프'];if(mcs.indexOf(window._cbMc)<0)window._cbMc=mcs[0];
   var uid=_cbUid();var noLink=!!window._cbCfg&&!cc.url;
+  /* [s06] */var _kd=(window._cbKinds&&window._cbKinds[camp])||null,_retOk=!_kd||!_kd.length||_kd.indexOf('ret')>=0;if(!_retOk&&job==='ret'){window._cbJob=job='chae';}
   var h='<div style="background:#ede7f6;border:1px solid #b39ddb;border-radius:10px;padding:6px 8px 6px 10px;margin-bottom:8px;display:flex;align-items:center;gap:6px;font-size:clamp(11px,3.2vw,12.5px);color:#4527a0;font-weight:700;white-space:nowrap"><span style="overflow:hidden;text-overflow:ellipsis;min-width:0">🧾 입력만 하면 서버가 쿠팡 서베이에 대신 제출</span>'+(adm?'<button onclick="cbCfgOpen()" style="margin-left:auto;flex-shrink:0;border:1.5px solid #9575cd;background:#fff;color:#4527a0;border-radius:8px;padding:4px 9px;font-weight:800;font-size:12px;cursor:pointer">⚙️ 링크</button>':'')+'</div>';
   if(noLink)h+='<div style="background:#fff3e0;border:1.5px solid #ffb74d;border-radius:10px;padding:9px 11px;margin-bottom:8px;font-size:12.5px;color:#e65100;font-weight:700">⚠️ '+_cbCampLb(camp)+' 서베이 링크가 아직 없어요'+(adm?' — 위 ⚙️ 링크에서 넣어주세요':' — 관리자에게 문의해 주세요')+'</div>';
   function jc(v,t){var on=job===v;return '<div onclick="cbSetJob(\''+v+'\')" style="flex:1;text-align:center;padding:10px 4px;border-radius:10px;font-weight:800;font-size:13.5px;cursor:pointer;border:2px solid '+(on?'#5e35b1':'#d1c4e9')+';background:'+(on?'#5e35b1':'#fff')+';color:'+(on?'#fff':'#5e35b1')+'">'+t+'</div>';}
-  h+='<div class="rq-card"><div style="display:flex;gap:8px;margin-bottom:10px">'+jc('chae','🔢 채번 요청')+jc('ret','🧾 반품 송장 출력')+'</div>';
+  h+='<div class="rq-card"><div style="display:flex;gap:8px;margin-bottom:10px">'+jc('chae','🔢 채번 요청')+(_retOk?jc('ret','🧾 반품 송장 출력'):'<div onclick="alert(\'이 캠프의 쿠팡 설문에는 반품 송장 출력 항목이 없어요.\\n(채번 요청만 받는 설문으로 바뀌었어요)\')" style="flex:1;text-align:center;padding:6px 4px;border-radius:10px;font-weight:800;font-size:12.5px;border:2px dashed #d7d2e6;background:#f5f4f8;color:#a9a3bd;line-height:1.25">🧾 반품 송장 출력<br><span style="font-size:10.5px;font-weight:700">이 캠프 설문에 없음</span></div>')+'</div>';
   h+=_rqBcChips('cb')+'<label class="rq-label">📋 송장번호'+(job==='chae'?'<span class="rq-req">필수</span>':' <span style="color:#999;font-weight:600">(선택)</span>')+'</label>';
   h+='<textarea id="rq-cb-in" class="rq-paste" oninput="cbInput()" style="min-height:60px" placeholder="송장번호를 붙여넣거나 바코드로 찍어주세요&#10;여러 건이면 줄바꿈으로 넣어도 돼요">'+escQ(window._cbRaw||'')+'</textarea>';
   h+='<div id="rq-cb-cnt" style="background:#f3e5f5;border-radius:8px;padding:7px;text-align:center;font-size:12.5px;color:#4a148c;margin-bottom:10px">'+_cbCntHtml(w)+'</div>';
@@ -19522,6 +19524,7 @@ async function cbSubmit(){
   await _cbLoadCfg();var cc=_cbCampCfg();var camp=rqGetCamp();
   if(!cc.url){alert(_cbCampLb(camp)+' 서베이 링크가 아직 없어요.');return;}
   var job=window._cbJob,w=_cbWbs(window._cbRaw||'');
+  /* [s06] */var _kd2=(window._cbKinds&&window._cbKinds[camp])||null;if(job==='ret'&&_kd2&&_kd2.length&&_kd2.indexOf('ret')<0){alert('이 캠프의 쿠팡 설문에는 반품 송장 출력 항목이 없어요.');return;}
   if(job==='chae'&&!w.length){alert('송장번호를 넣어주세요.');return;}
   var nm=_cbName(),uid=_cbUid();
   if(!nm){alert('어느 기사로 제출할지 기사를 골라주세요.');return;}
@@ -24566,7 +24569,7 @@ window.mdConvertToNotice=mdConvertToNotice;
 })();
 </script>
 <script>/* [s03] 빈칸 수정 */</script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='6c135c974e';
+window.__TFB='68766a7381';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
