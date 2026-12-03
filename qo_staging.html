@@ -1483,7 +1483,7 @@ function _tfAskMaster(after){
 /* 자동로그인 된 폰 → 저장된 정보로 출입증 받기 (받기 전까지 서버 요청은 잠깐 대기) */
 var _tfBindRetry=0;
 /* [v991] 앱 버전 보고: 누가 아직 예전 버전을 쓰는지 서버에서 확인 → 모두 새 버전일 때만 잠금을 다시 켬 */
-var TF_APPV='v1005';
+var TF_APPV='v1006';
 /* [v992] 화면 위 이름 아래 줄에 버전 표시 (예: 관리자 · v992) */
 setInterval(function(){try{var h=document.getElementById('har');if(h&&!document.getElementById('tf-ver-tag')){var t=document.createElement('span');t.id='tf-ver-tag';t.textContent=TF_APPV;t.style.cssText='display:inline-block;margin-left:5px;font-size:10px;font-weight:800;opacity:.55;vertical-align:middle;white-space:nowrap';h.appendChild(t);}}catch(e){}},1500);
 function _tfReportVer(){try{if(!window.CU||!CU.name||!sbClient)return;var k='appver:'+CU.name;var v=JSON.stringify({v:TF_APPV,at:new Date().toISOString(),bound:!!(_tfBindSt&&_tfBindSt.ok),role:CU.role||''});
@@ -2185,7 +2185,13 @@ async function loadAdminCfgFromSB(){
 function fmt(n){return n?n.toLocaleString('ko-KR'):'-';}
 function pad(n){return ('0'+n).slice(-2);}
 function pill(r){return '<span class="rp">'+r.trim()+'</span>';}
-function canEditSched(){if(!CU)return false;var cfg=getCfg();var p=cfg.schedPerm||['admin','leader'];if(p.indexOf('admin')>=0&&CU.role==='admin')return true;if(p.indexOf('leader')>=0&&CU.role==='leader')return true;if(p.indexOf('sub')>=0&&CU.role==='sub')return true;return false;}
+/* [s09] 스케줄 수정 권한 체크칸 (긴급 변경 구역과 같은 모양) */
+function _spChongNames(){var a=[];try{Object.keys(_driverExt||{}).forEach(function(n){if(_driverExt[n]&&_driverExt[n].drole==='총괄')a.push(n);});}catch(e){}return a;}
+function _spIsChong(cfg){try{var dr=(_driverExt&&CU&&_driverExt[CU.name]&&_driverExt[CU.name].drole)||'';if(dr==='총괄')return true;}catch(e){}return !!(CU&&Array.isArray(cfg.schedChong)&&cfg.schedChong.indexOf(CU.name)>=0);}
+function _spChecksH(cfg){var p=cfg.schedPerm||['admin','leader'];
+  var ck=function(r,lbl,fix){var on=fix||p.indexOf(r)>=0;return '<label style="display:inline-flex;align-items:center;gap:4px;margin:0;padding:7px 10px;border:1.5px solid '+(fix?'#e0e0e0':'#c5cae9')+';border-radius:10px;font-size:13.5px;font-weight:700;color:'+(fix?'#888':'#333')+';background:'+(fix?'#eef0f7':'#fff')+';cursor:'+(fix?'default':'pointer')+'"><input type="checkbox" '+(fix?'disabled ':'onchange="togglePerm(\'sched\',\''+r+'\',this.checked)" ')+(on?'checked':'')+' style="width:auto;margin:0">'+lbl+'</label>';};
+  return '<span style="display:flex;gap:6px;flex-wrap:wrap">'+ck('','대표',true)+ck('admin','관리자')+ck('chong','총괄')+ck('leader','팀장')+'</span>';}
+function canEditSched(){if(!CU)return false;var cfg=getCfg();var p=cfg.schedPerm||['admin','leader'];/* [s09] 대표는 항상 · 총괄 추가 */try{if(_isRep())return true;}catch(e){}if(p.indexOf('chong')>=0&&_spIsChong(cfg))return true;if(p.indexOf('admin')>=0&&CU.role==='admin')return true;if(p.indexOf('leader')>=0&&CU.role==='leader')return true;if(p.indexOf('sub')>=0&&CU.role==='sub')return true;return false;}
 function canWriteAnn(){if(!CU)return false;var cfg=getCfg();var p=cfg.annPerm||['admin','leader'];if(p.indexOf('admin')>=0&&CU.role==='admin')return true;if(p.indexOf('leader')>=0&&CU.role==='leader')return true;if(p.indexOf('sub')>=0&&CU.role==='sub')return true;return false;}
 function canEdit(){return canEditSched();}
 function canAnn(){return canWriteAnn();}
@@ -2272,6 +2278,7 @@ async function loadSchedSettings(){
       var cfg = getCfg();
       if(parsed.schedEditDays !== undefined) cfg.schedEditDays = parsed.schedEditDays;
       if(parsed.schedPerm !== undefined) cfg.schedPerm = parsed.schedPerm;
+      if(parsed.schedChong !== undefined) cfg.schedChong = parsed.schedChong;   /* [s09] */
       if(parsed.annPerm !== undefined) cfg.annPerm = parsed.annPerm;
       saveCfg(cfg);
     }
@@ -2294,6 +2301,7 @@ async function sbSaveSchedSettings(){
   if(!sbClient||!CU||(CU.role!=='admin'&&CU.role!=='leader')) return;
   var cfg = getCfg();
   var val = {schedEditDays: cfg.schedEditDays||90, schedPerm: cfg.schedPerm||['admin','leader'], annPerm: cfg.annPerm||['admin','leader']};
+  /* [s09] 총괄 이름 목록 — 관리자 기기에서만 새로 계산(일반 기기는 기사정보를 못 읽으므로 기존 값 유지) */try{var _cn=(CU.role==='admin')?_spChongNames():null;val.schedChong=(_cn&&(_cn.length||_driverExt))?_cn:(cfg.schedChong||[]);cfg.schedChong=val.schedChong;saveCfg(cfg);}catch(e){val.schedChong=cfg.schedChong||[];}
   await sbClient.from('app_settings').upsert({key:'sched_settings', value:JSON.stringify(val)},{onConflict:'key'}).then(function(r){
     if(r&&r.error){ console.warn('[sbSaveSchedSettings]', r.error); }
   }).catch(function(e){ console.warn('[sbSaveSchedSettings]', e); });
@@ -3149,7 +3157,7 @@ function openSchedPermPopup(){
   if(!CU||CU.role!=='admin')return;
   var old=document.getElementById('schedperm-pop');if(old)old.remove();
   var cfg=getCfg();
-  var schedChecks=['admin','leader','sub'].map(function(r){var lbl={admin:'관리자',leader:'팀장',sub:'조장'}[r];var chk=(cfg.schedPerm||['admin','leader']).indexOf(r)>=0?'checked':'';return '<label class="perm-check"><input type="checkbox" '+chk+' onchange="togglePerm(\'sched\',\''+r+'\',this.checked)">'+lbl+'</label>';}).join('');
+  var schedChecks=_spChecksH(cfg);   /* [s09] */
   var daysH=[30,60,90,365].map(function(d){var sel=(cfg.schedEditDays||90)===d;var lbl=d>=365?'1년':(d+'일');return '<label style="display:flex;align-items:center;gap:6px;padding:8px 16px;border-radius:20px;border:2px solid '+(sel?'#1565c0':'#e0e0e0')+';background:'+(sel?'#e3f2fd':'#fff')+';cursor:pointer;font-size:13px;font-weight:'+(sel?700:400)+';color:'+(sel?'#1565c0':'#555')+'"><input type="radio" name="schedDays2" value="'+d+'" '+(sel?'checked':'')+' onchange="setSchedEditDays('+d+')" style="accent-color:#1565c0">'+lbl+'</label>';}).join('');
   var lockH=(function(){var opts=[{v:0,lbl:'제한없음'},{v:2,lbl:'2일 이전 잠금'},{v:3,lbl:'3일 이전 잠금'},{v:4,lbl:'4일 이전 잠금'},{v:5,lbl:'5일 이전 잠금'},{v:'week',lbl:'🔒 해당주차 금지'}];var cur=cfg.schedMinLockDays;if(cur===undefined||cur===null)cur=0;return opts.map(function(o){var sel=String(cur)===String(o.v);var isWeek=(o.v==='week');var bc=isWeek?'#7b1fa2':'#c62828';var bg=isWeek?'#f3e5f5':'#ffebee';var val=isWeek?'\'week\'':o.v;return '<label style="display:flex;align-items:center;gap:6px;padding:8px 16px;border-radius:20px;border:2px solid '+(sel?bc:'#e0e0e0')+';background:'+(sel?bg:'#fff')+';cursor:pointer;font-size:13px;font-weight:'+(sel?700:400)+';color:'+(sel?(isWeek?'#7b1fa2':'#c62828'):'#555')+'"><input type="radio" name="schedMinLock2" value="'+o.v+'" '+(sel?'checked':'')+' onchange="setSchedMinLockDays('+val+')" style="accent-color:'+(isWeek?'#7b1fa2':'#c62828')+'">'+o.lbl+'</label>';}).join('');})();
   var pop=document.createElement('div');pop.id='schedperm-pop';
@@ -12666,11 +12674,7 @@ function pgServerMon(){
 }
 function pgSettings(){
   var cfg=getCfg();
-  var schedChecks=['admin','leader','sub'].map(function(r){
-    var lbl={'admin':'관리자','leader':'팀장','sub':'조장'}[r];
-    var chk=(cfg.schedPerm||['admin','leader']).indexOf(r)>=0?'checked':'';
-    return '<label class="perm-check"><input type="checkbox" '+chk+' onchange="togglePerm(\'sched\',\''+r+'\',this.checked)">'+lbl+'</label>';
-  }).join('');
+  var schedChecks=_spChecksH(cfg);   /* [s09] */
   var annChecks=['admin','leader','sub'].map(function(r){
     var lbl={'admin':'관리자','leader':'팀장','sub':'조장'}[r];
     var chk=(cfg.annPerm||['admin','leader']).indexOf(r)>=0?'checked':'';
@@ -24702,7 +24706,7 @@ window.mdConvertToNotice=mdConvertToNotice;
 })();
 </script>
 <script>/* [s03] 빈칸 수정 */</script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='a22379fa1b';
+window.__TFB='17bf05850b';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
