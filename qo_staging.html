@@ -1483,7 +1483,7 @@ function _tfAskMaster(after){
 /* 자동로그인 된 폰 → 저장된 정보로 출입증 받기 (받기 전까지 서버 요청은 잠깐 대기) */
 var _tfBindRetry=0;
 /* [v991] 앱 버전 보고: 누가 아직 예전 버전을 쓰는지 서버에서 확인 → 모두 새 버전일 때만 잠금을 다시 켬 */
-var TF_APPV='v1004';
+var TF_APPV='v1005';
 /* [v992] 화면 위 이름 아래 줄에 버전 표시 (예: 관리자 · v992) */
 setInterval(function(){try{var h=document.getElementById('har');if(h&&!document.getElementById('tf-ver-tag')){var t=document.createElement('span');t.id='tf-ver-tag';t.textContent=TF_APPV;t.style.cssText='display:inline-block;margin-left:5px;font-size:10px;font-weight:800;opacity:.55;vertical-align:middle;white-space:nowrap';h.appendChild(t);}}catch(e){}},1500);
 function _tfReportVer(){try{if(!window.CU||!CU.name||!sbClient)return;var k='appver:'+CU.name;var v=JSON.stringify({v:TF_APPV,at:new Date().toISOString(),bound:!!(_tfBindSt&&_tfBindSt.ok),role:CU.role||''});
@@ -3153,17 +3153,18 @@ function openSchedPermPopup(){
   var daysH=[30,60,90,365].map(function(d){var sel=(cfg.schedEditDays||90)===d;var lbl=d>=365?'1년':(d+'일');return '<label style="display:flex;align-items:center;gap:6px;padding:8px 16px;border-radius:20px;border:2px solid '+(sel?'#1565c0':'#e0e0e0')+';background:'+(sel?'#e3f2fd':'#fff')+';cursor:pointer;font-size:13px;font-weight:'+(sel?700:400)+';color:'+(sel?'#1565c0':'#555')+'"><input type="radio" name="schedDays2" value="'+d+'" '+(sel?'checked':'')+' onchange="setSchedEditDays('+d+')" style="accent-color:#1565c0">'+lbl+'</label>';}).join('');
   var lockH=(function(){var opts=[{v:0,lbl:'제한없음'},{v:2,lbl:'2일 이전 잠금'},{v:3,lbl:'3일 이전 잠금'},{v:4,lbl:'4일 이전 잠금'},{v:5,lbl:'5일 이전 잠금'},{v:'week',lbl:'🔒 해당주차 금지'}];var cur=cfg.schedMinLockDays;if(cur===undefined||cur===null)cur=0;return opts.map(function(o){var sel=String(cur)===String(o.v);var isWeek=(o.v==='week');var bc=isWeek?'#7b1fa2':'#c62828';var bg=isWeek?'#f3e5f5':'#ffebee';var val=isWeek?'\'week\'':o.v;return '<label style="display:flex;align-items:center;gap:6px;padding:8px 16px;border-radius:20px;border:2px solid '+(sel?bc:'#e0e0e0')+';background:'+(sel?bg:'#fff')+';cursor:pointer;font-size:13px;font-weight:'+(sel?700:400)+';color:'+(sel?(isWeek?'#7b1fa2':'#c62828'):'#555')+'"><input type="radio" name="schedMinLock2" value="'+o.v+'" '+(sel?'checked':'')+' onchange="setSchedMinLockDays('+val+')" style="accent-color:'+(isWeek?'#7b1fa2':'#c62828')+'">'+o.lbl+'</label>';}).join('');})();
   var pop=document.createElement('div');pop.id='schedperm-pop';
-  pop.style.cssText='position:fixed;inset:0;z-index:1500;display:flex;flex-direction:column;justify-content:flex-end';
+  pop.style.cssText='position:fixed;inset:0;z-index:10050;display:flex;flex-direction:column;justify-content:flex-end';/* [s07] 하단 메뉴(10000)에 가려 잘리던 것 수정 */
   pop.innerHTML='<div onclick="var p=document.getElementById(\'schedperm-pop\');if(p)p.remove();" style="flex:1;background:rgba(0,0,0,.45)"></div>'+
     '<div style="background:#fff;border-radius:24px 24px 0 0;padding:18px 18px 30px;box-shadow:0 -4px 24px rgba(0,0,0,.15);max-height:82vh;overflow-y:auto">'+
       '<div style="width:40px;height:4px;background:#e0e0e0;border-radius:2px;margin:0 auto 14px"></div>'+
       '<div style="font-size:16px;font-weight:900;color:#1a237e;text-align:center;margin-bottom:14px">&#x1F4C5; 스케줄 수정 권한</div>'+
       '<div class="card"><div class="cfg-row"><div class="cfg-label">수정 가능한 역할 (다중 선택)</div><div class="perm-checks">'+schedChecks+'</div></div>'+
         '<div class="cfg-row" style="margin-top:14px"><div class="cfg-label" style="margin-bottom:10px">&#x23F1; 팀장·조장 수정 가능 기간</div><div style="display:flex;gap:8px;flex-wrap:wrap">'+daysH+'</div></div>'+
-        '<div class="cfg-row" style="margin-top:14px"><div class="cfg-label" style="margin-bottom:8px">🔒 과거 수정 잠금 — 며칠 이전 수정 불가 (0 = 제한없음)</div><div style="display:flex;gap:8px;flex-wrap:wrap">'+lockH+'</div></div></div>'+
-      '<button onclick="var p=document.getElementById(\'schedperm-pop\');if(p)p.remove();" style="width:100%;margin-top:6px;padding:13px;background:#3949ab;color:#fff;border:none;border-radius:12px;font-weight:800;font-size:14px">닫기</button>'+
+        '<div class="cfg-row" style="margin-top:14px"><div class="cfg-label" style="margin-bottom:8px">🔒 과거 수정 잠금 — 며칠 이전 수정 불가 (0 = 제한없음)</div><div style="display:flex;gap:8px;flex-wrap:wrap">'+lockH+'</div></div></div>'+_emgCfgSecH()+
+      '<button onclick="var p=document.getElementById(\'schedperm-pop\');if(p)p.remove();" style="width:100%;margin-top:10px;padding:13px;background:#3949ab;color:#fff;border:none;border-radius:12px;font-weight:800;font-size:14px">닫기</button>'+
     '</div>';
   document.body.appendChild(pop);
+  /* [s07] */try{_emgCfgLoad().then(function(){_emgCfgFill();});}catch(e){}
 }
 
 /* ================= 계약서 작성·서명 모듈 (위수탁 전문 + 배넘버 6종) ================= */
@@ -9232,15 +9233,14 @@ function _emgKick(){try{if(window._emgKickBusy||!sbClient||!CU)return;var needDx
     if(needDx){window._emgDxTried=CU.name;try{if(_driverExt==null&&typeof _loadDriverExt==='function')await _loadDriverExt();}catch(e){}}
     await _emgCfgLoad();if(sig()!==b)_emgRerender();}catch(e){}finally{window._emgKickBusy=0;}})();}catch(e){window._emgKickBusy=0;}}
 function _emgBtnH(){try{var can=_emgCan(),rep=_emgRep(),on=!!window._sxEmg,h='';
-  if(can)h+='<button onclick="emgToggle()" style="flex:1;padding:9px 6px;border:'+(on?'none':'1.5px solid #ef9a9a')+';background:'+(on?'#c62828':'#ffebee')+' !important;color:'+(on?'#fff':'#c62828')+' !important;border-radius:10px;font-size:12.5px;font-weight:900;cursor:pointer">🚨 긴급 변경'+(on?' 중':'')+'</button>';
-  if(rep)h+='<button onclick="emgCfgOpen()" title="긴급 변경 설정" style="flex:0 0 42px;padding:9px 0;border:1.5px solid #cfd8dc;background:#eceff1 !important;color:#455a64 !important;border-radius:10px;font-size:14px;font-weight:900;cursor:pointer">⚙️</button>';
+  if(can)h+='<button onclick="emgToggle()" style="flex:1;padding:9px 6px;border:'+(on?'none':'1.5px solid #ef9a9a')+';background:'+(on?'#c62828':'#ffebee')+' !important;color:'+(on?'#fff':'#c62828')+' !important;border-radius:10px;font-size:12.5px;font-weight:900;cursor:pointer">'+(on?'✔️ 긴급 완료':'🚨 긴급 변경')+'</button>';
   return h;}catch(e){return '';}}
-function _emgBarH(w){return window._sxEmg?('<div style="'+w+';margin-bottom:7px;background:#c62828;color:#fff;border-radius:10px;padding:7px 11px;font-size:12px;font-weight:800;text-align:center">🚨 긴급 변경 중 · 내일('+window._sxEmg.dt.slice(5)+') 칸만 · [✔️ 완료]를 누르면 쿠팡 반영</div>'):'';}
+function _emgBarH(w){return window._sxEmg?('<div style="'+w+';margin-bottom:7px;background:#c62828;color:#fff;border-radius:10px;padding:7px 11px;font-size:12px;font-weight:800;text-align:center">🚨 긴급 변경 중 · 내일('+window._sxEmg.dt.slice(5)+') 칸만 · [✔️ 긴급 완료]를 누르면 쿠팡 반영</div>'):'';}
 async function emgToggle(){
-  if(window._sxEmg){alert('긴급 변경 중이에요.\n바꿀 칸을 다 바꾼 뒤 [✔️ 완료]를 누르면 쿠팡에 올라갑니다.');return;}
+  if(window._sxEmg){toggleEdit();return;}   /* 긴급 중에 다시 누르면 = 완료(쿠팡 반영) */
   if(EDIT_MODE){alert('수정 모드를 먼저 [✔️ 완료]로 끝낸 뒤 눌러주세요.');return;}
   var okc=await _emgCfgLoad();if(!okc&&!window._emgCfgOk){alert('긴급 변경 설정을 불러오지 못했어요.\n잠시 후 다시 눌러주세요.');return;}
-  if(!_emgCan()){alert('긴급 변경 권한이 없어요.\n(대표가 ⚙️ 설정에서 권한을 준 직급만 사용할 수 있어요)');_emgRerender();return;}
+  if(!_emgCan()){alert('긴급 변경 권한이 없어요.\n([⚙️ 권한]의 긴급 변경 설정에서 체크한 직급만 사용할 수 있어요)');_emgRerender();return;}
   var tm=_emgTomorrow(),c=_emgCfg();
   if(_emgNowMin()>=_emgMaxCut()){alert('긴급 변경 가능 시간이 지났어요.\n\n내일('+tm+') 스케줄은 '+_emgTimes()+' (한국 시간)까지만 긴급 변경할 수 있어요.\n지금은 메타어드민에서 직접 수정해 주세요.');return;}
   var inWk=false;for(var i=0;i<7;i++){if(_ymdAdd(SCHED_WK,i)===tm)inWk=true;}
@@ -9251,7 +9251,7 @@ async function emgToggle(){
     +'<div style="font-size:13px;line-height:1.65;color:#333">'
     +'<div>⏰ <b>1W(야간) '+_emgM2hm(c.N)+' · 2W(주간) '+_emgM2hm(c.D)+'</b>까지 (한국 시간)</div>'
     +'<div style="color:#777;font-size:12px;margin:0 0 8px 22px">이 시각이 지나면 긴급 변경도 막힙니다.</div>'
-    +'<div>· 바꾼 뒤 <b>[✔️ 완료]</b>를 누르면 쿠팡 메타어드민에 바로 올라갑니다.</div>'
+    +'<div>· 바꾼 뒤 <b>[✔️ 긴급 완료]</b>를 누르면 쿠팡 메타어드민에 바로 올라갑니다.</div>'
     +'<div>· 빠지는 기사는 내일 다른 배정이 없으면 <b>휴무</b>로 올라갑니다.</div>'
     +'<div>· 캠프가 바뀌면 이전 캠프는 휴무, 새 캠프는 출근으로 올라갑니다.</div>'
     +'<div>· 평소 [수정]은 지금처럼 오늘·내일 칸을 쿠팡에 올리지 않습니다.</div></div>'
@@ -9272,25 +9272,23 @@ function _emgStart(){
   toggleEdit();
   if(!EDIT_MODE){window._sxEmg=null;try{clearInterval(window._sxEmgT);}catch(e){}_emgRerender();}
 }
-function emgCfgOpen(){
-  if(!_emgRep()){alert('대표만 설정할 수 있어요.');return;}
-  (async function(){await _emgCfgLoad();var c=_emgCfg();var ov=document.getElementById('emg-cfg');if(ov)ov.remove();ov=document.createElement('div');ov.id='emg-cfg';ov.className='modal-mid';
-    var ni='width:58px;padding:9px 4px;border:1.5px solid #c5cae9;border-radius:10px;font-size:17px;font-weight:800;text-align:center;font-family:inherit';
-    var row='display:flex;align-items:center;gap:8px;padding:11px 0;border-bottom:1px solid #eef0f5';
-    var lb=function(a,b){return '<span style="width:78px;flex:none;font-size:15px;font-weight:900;color:#1a1a1a">'+a+(b?' <small style="font-size:11px;font-weight:700;color:#888">'+b+'</small>':'')+'</span>';};
-    var tm=function(id,m){return '<input id="'+id+'h" type="number" inputmode="numeric" min="0" max="23" value="'+Math.floor(m/60)+'" style="'+ni+'"><span style="font-size:13px;color:#555">시</span><input id="'+id+'m" type="number" inputmode="numeric" min="0" max="59" value="'+(m%60)+'" style="'+ni+'"><span style="font-size:13px;color:#555">분까지</span>';};
-    var ck=function(k,fix){var on=fix||!!c.roles[k];return '<label style="display:inline-flex;align-items:center;gap:4px;margin:0;padding:7px 10px;border:1.5px solid '+(fix?'#e0e0e0':'#c5cae9')+';border-radius:10px;font-size:13.5px;font-weight:700;color:'+(fix?'#888':'#333')+';background:'+(fix?'#eef0f7':'#fff')+';cursor:'+(fix?'default':'pointer')+'"><input type="checkbox" '+(fix?'disabled ':'class="emg-ck" value="'+k+'" ')+(on?'checked':'')+' style="width:auto;margin:0">'+k+'</label>';};
-    ov.innerHTML='<div class="modal-box" style="max-width:360px"><div style="font-size:18px;font-weight:900;margin-bottom:6px">⚙️ 긴급 변경 설정</div>'
-      +'<div style="'+row+'">'+lb('1W','야간')+tm('emg-n',c.N)+'</div>'
-      +'<div style="'+row+'">'+lb('2W','주간')+tm('emg-d',c.D)+'</div>'
-      +'<div style="'+row+'">'+lb('권한','')+'<span style="display:flex;gap:6px;flex-wrap:wrap;flex:1">'+ck('대표',true)+ck('관리자')+ck('총괄')+ck('팀장')+'</span></div>'
-      +'<div id="emg-cfg-err" style="font-size:12px;color:#c62828;min-height:17px;margin-top:6px"></div>'
-      +'<div style="display:flex;gap:8px;margin-top:8px"><button class="btn-s" style="flex:1" onclick="document.getElementById(\'emg-cfg\').remove()">취소</button><button class="btn-p" style="flex:1.4" onclick="emgCfgSave()">저장</button></div></div>';
-    document.body.appendChild(ov);})();
-}
+function _emgCfgSecH(){var c=_emgCfg();
+  var ni='width:58px;padding:9px 4px;border:1.5px solid #c5cae9;border-radius:10px;font-size:17px;font-weight:800;text-align:center;font-family:inherit';
+  var row='display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #eef0f5';
+  var lb=function(a,b){return '<span style="width:70px;flex:none;font-size:15px;font-weight:900;color:#1a1a1a">'+a+(b?' <small style="font-size:11px;font-weight:700;color:#888">'+b+'</small>':'')+'</span>';};
+  var tm=function(id,m){return '<input id="'+id+'h" type="number" inputmode="numeric" min="0" max="23" value="'+Math.floor(m/60)+'" style="'+ni+'"><span style="font-size:13px;color:#555">시</span><input id="'+id+'m" type="number" inputmode="numeric" min="0" max="59" value="'+(m%60)+'" style="'+ni+'"><span style="font-size:13px;color:#555">분까지</span>';};
+  var ck=function(k,fix){var on=fix||!!c.roles[k];return '<label style="display:inline-flex;align-items:center;gap:4px;margin:0;padding:7px 10px;border:1.5px solid '+(fix?'#e0e0e0':'#c5cae9')+';border-radius:10px;font-size:13.5px;font-weight:700;color:'+(fix?'#888':'#333')+';background:'+(fix?'#eef0f7':'#fff')+';cursor:'+(fix?'default':'pointer')+'"><input type="checkbox" '+(fix?'disabled ':'class="emg-ck" value="'+k+'" ')+(on?'checked':'')+' style="width:auto;margin:0">'+k+'</label>';};
+  return '<div class="card" id="emg-cfg" style="margin-top:10px"><div class="cfg-label" style="margin-bottom:2px">🚨 긴급 변경 — 내일 스케줄 마감 시각·권한</div>'
+    +'<div style="'+row+'">'+lb('1W','야간')+tm('emg-n',c.N)+'</div>'
+    +'<div style="'+row+'">'+lb('2W','주간')+tm('emg-d',c.D)+'</div>'
+    +'<div style="'+row+'">'+lb('권한','')+'<span style="display:flex;gap:6px;flex-wrap:wrap;flex:1">'+ck('대표',true)+ck('관리자')+ck('총괄')+ck('팀장')+'</span></div>'
+    +'<div style="display:flex;align-items:center;gap:8px;margin-top:10px"><div id="emg-cfg-err" style="flex:1;font-size:12px;color:#c62828;min-height:17px"></div><button onclick="emgCfgSave()" style="padding:9px 18px;background:#c62828;color:#fff;border:none;border-radius:10px;font-weight:800;font-size:13px;cursor:pointer">긴급 설정 저장</button></div></div>';}
+function _emgCfgFill(){try{var c=_emgCfg();var set=function(i,v){var e=document.getElementById(i);if(e&&document.activeElement!==e)e.value=v;};set('emg-nh',Math.floor(c.N/60));set('emg-nm',c.N%60);set('emg-dh',Math.floor(c.D/60));set('emg-dm',c.D%60);
+  [].forEach.call(document.querySelectorAll('#emg-cfg .emg-ck'),function(x){x.checked=!!c.roles[x.value];});}catch(e){}}
 async function emgCfgSave(){
   var er=document.getElementById('emg-cfg-err');var g=function(id){var v=String((document.getElementById(id)||{}).value||'').trim();return /^\d{1,2}$/.test(v)?parseInt(v,10):NaN;};
-  if(!_emgRep()){if(er)er.textContent='대표만 저장할 수 있어요.';return;}
+  if(er)er.style.color='#c62828';
+  if(!(CU&&(CU.role==='admin'||_emgRep()))){if(er)er.textContent='관리자만 저장할 수 있어요.';return;}
   var nh=g('emg-nh'),nm=g('emg-nm'),dh=g('emg-dh'),dm=g('emg-dm');
   if([nh,nm,dh,dm].some(function(x){return isNaN(x);})||nh>23||dh>23||nm>59||dm>59){if(er)er.textContent='시(0~23)·분(0~59)을 숫자로 넣어주세요.';return;}
   var N=nh*60+nm,D=dh*60+dm;
@@ -9300,7 +9298,7 @@ async function emgCfgSave(){
   var chong=[];try{Object.keys(_driverExt||{}).forEach(function(n){if(_driverExt[n]&&_driverExt[n].drole==='총괄')chong.push(n);});}catch(e){}
   var obj={day:_emgM2hm(D),night:_emgM2hm(N),roles:roles,chong:chong,by:(CU&&CU.name)||'',at:new Date().toISOString()};
   try{var r=await sbClient.from('app_settings').upsert({key:'sched_emg_cfg',value:JSON.stringify(obj)},{onConflict:'key'});if(r&&r.error)throw r.error;
-    window._emgCfgV=obj;window._emgCfgOk=true;window._emgCfgAt=Date.now();var ov=document.getElementById('emg-cfg');if(ov)ov.remove();
+    window._emgCfgV=obj;window._emgCfgOk=true;window._emgCfgAt=Date.now();if(er){er.style.color='#1e7e34';er.textContent='✅ 저장됨 · '+_emgTimes();}
     try{showToast('✅ 긴급 변경 설정 저장 · '+_emgTimes(),true);}catch(e){}_emgRerender();
   }catch(e){if(er)er.textContent='저장 오류: '+((e&&e.message)||e);}
 }
@@ -9442,9 +9440,9 @@ function pgFullSched(){
       '<button class="sxbtn b1" onclick="schedDownloadTable()">📊 표다운</button>'+
       '<button class="sxbtn b2" onclick="document.getElementById(\'sx-tbl-file\').click()">📤 표업로드</button>'+
       '<button class="sxbtn b3" onclick="schedDownloadList()">📋 리스트</button>'+
-      '<button class="sxbtn b4" onclick="metaUpload(\'changed\')" title="변경분 쿠팡 메타 자동 반영">🔴 변경분<span style="font-size:8px;background:#1e9e63;color:#fff;border-radius:6px;padding:0 4px;margin-left:3px;vertical-align:middle">↑쿠팡</span></button>'+
+      /* [s08] 변경분 버튼 숨김 */''+
       '<button class="sxbtn" style="background:linear-gradient(135deg,#ff8f00,#e65100);color:#fff" onclick="swOpen()">🔄 기사교체</button>'+
-      '<button class="sxbtn" style="background:linear-gradient(135deg,#5c6bc0,#3949ab);color:#fff" onclick="tfFixRule.open()">📌 고정배정</button>'+
+      /* [s08] 고정배정 버튼 숨김 */''+
     '</div>'+
     '<div id="sx-status" style="'+_wrap+';text-align:center;font-size:11px;color:#00695c;font-weight:700;margin-bottom:5px"></div>'
   ):'';
@@ -9459,7 +9457,7 @@ function pgFullSched(){
   var _logH=_isAdm?('<button class="sxLog" style="flex:1 1 0;padding:9px 3px" onclick="go(\'sl\')">📋 이력'+(_unL?'<span class="sxBadge">'+(_unL>9?'9+':_unL)+'</span>':'')+'</button>'):'';
   var _metaFullH=_isAdm?('<button class="sxLog" style="flex:1 1 0;padding:9px 3px;background:linear-gradient(135deg,#e0563b,#b83a22)" onclick="metaUpload(\'full\')" title="전체 주차 쿠팡 메타 반영">⬆️ 전체</button>'):'';
   var _metaWeekH=_isAdm?('<button class="sxLog" style="flex:1.2 1 0;padding:9px 3px;background:linear-gradient(135deg,#1e9e63,#127a48)" onclick="metaUpload(\'week\')" title="이번 주차 쿠팡 메타 반영">⬆️ 주차별</button>'):'';
-  var _sxAct=(_permH||_editH||_logH||_changedH)?('<div style="'+_wrap+';display:flex;gap:5px;margin-bottom:8px;flex-wrap:nowrap">'+_permH+_metaFullH+_metaWeekH+_editH+_changedH+_logH+'</div>'):'';
+  var _sxAct=(_permH||_editH||_logH)?('<div style="'+_wrap+';display:flex;gap:5px;margin-bottom:8px;flex-wrap:nowrap">'+_permH+/* [s08] 전체·주차별·변경분 숨김 */_editH+_logH+'</div>'):'';
   var _mmH=_mmN?('<div style="'+_wrap+';margin-bottom:7px"><button onclick="metaManualOpen()" style="width:100%;padding:9px 10px;border:2px solid #e53935;background:#fff5f5;color:#c62828;border-radius:10px;font-size:12.5px;font-weight:900;cursor:pointer">⚠ 메타어드민 직접 수정 필요 '+_mmN+'건 <span style="font-weight:700;color:#8d6e63">(오늘·내일 변경)</span> ›</button></div>'):'';
   var _tfToolH=(CU&&CU.role==='admin')?('<div style="'+_wrap+';display:flex;gap:6px;margin-bottom:7px"><button onclick="tfSchedCopyNext()" style="flex:1;padding:9px 6px;border:none;background:linear-gradient(135deg,#26a69a,#00796b);color:#fff;border-radius:10px;font-size:12.5px;font-weight:900;cursor:pointer">📋 다음주 복사</button><button onclick="tfGrpOrderOpen()" style="flex:1;padding:9px 6px;border:none;background:linear-gradient(135deg,#5c6bc0,#3949ab);color:#fff;border-radius:10px;font-size:12.5px;font-weight:900;cursor:pointer">↕ 캠프 순서</button>'+_emgBtnH()+'</div>'+_emgBarH(_wrap)):((typeof _emgCan==='function'&&_emgCan())?('<div style="'+_wrap+';display:flex;gap:6px;margin-bottom:7px">'+_emgBtnH()+'</div>'+_emgBarH(_wrap)):'');try{_emgKick();}catch(_ek){}
   var h='<div class="sched-sticky-nav">'+_sxExp+_sxAct+_tfToolH+_mmH+_sxChangedRow+((window.tfSreq&&!EDIT_MODE)?tfSreq.bar():'')+nav+'</div>';
@@ -24704,7 +24702,7 @@ window.mdConvertToNotice=mdConvertToNotice;
 })();
 </script>
 <script>/* [s03] 빈칸 수정 */</script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='3cb843236e';
+window.__TFB='a22379fa1b';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
