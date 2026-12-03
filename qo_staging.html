@@ -9225,7 +9225,7 @@ function _emgCut(route){var b=String(route||'').replace(/\s*\(.*?\)/g,'').trim()
 function _emgMaxCut(){var c=_emgCfg();return Math.max(c.D,c.N);}
 function _emgOk(dt,route){return String(dt)===_emgTomorrow()&&_emgNowMin()<_emgCut(route);}
 function _emgTimes(){var c=_emgCfg();return '1W(야간) '+_emgM2hm(c.N)+' · 2W(주간) '+_emgM2hm(c.D);}
-function _emgRerender(){try{if(CUR_TAB==='as'&&!EDIT_MODE&&!document.querySelector('.modal-mid,.modal-back')){var mc=document.getElementById('mc');if(mc){mc.innerHTML=pgFullSched();requestAnimationFrame(initSchedScrollSync);}}}catch(e){}}
+function _emgRerender(){try{var _op=[].some.call(document.querySelectorAll('.modal-mid,.modal-back'),function(x){return x.id!=='emg-cfg'&&x.getClientRects().length>0;});if(CUR_TAB==='as'&&!EDIT_MODE&&!_op){var mc=document.getElementById('mc');if(mc){mc.innerHTML=pgFullSched();requestAnimationFrame(initSchedScrollSync);}}}catch(e){}}
 function _emgKick(){try{if(window._emgKickBusy||!sbClient||!CU)return;var needDx=(CU.role==='admin'&&window._emgDxTried!==CU.name);
   if(!needDx&&window._emgCfgAt&&Date.now()-window._emgCfgAt<60000)return;window._emgKickBusy=1;
   (async function(){try{var sig=function(){return JSON.stringify([window._emgCfgV||null,_emgCan(),_emgRep()]);};var b=sig();
@@ -24704,7 +24704,7 @@ window.mdConvertToNotice=mdConvertToNotice;
 })();
 </script>
 <script>/* [s03] 빈칸 수정 */</script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='d86340c77f';
+window.__TFB='3cb843236e';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
