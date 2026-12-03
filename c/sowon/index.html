@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ko"><head><script>/* [co-shim] 업체 앱 사본 (sowon) — 원본 v1003 / 0915f7f0 */(function(){var CO='sowon',P='co.'+CO+':';window.TF_COMPANY=CO;window.__QO={url:'https://czpinyfirgvkhdfnvkls.supabase.co',key:'sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN'};window.TF_CO_BUILD='sowon/v1003/0915f7f0';
+<!DOCTYPE html><html lang="ko"><head><script>/* [co-shim] 업체 앱 사본 (sowon) — 원본 v1003 / c6b453a8 */(function(){var CO='sowon',P='co.'+CO+':';window.TF_COMPANY=CO;window.__QO={url:'https://czpinyfirgvkhdfnvkls.supabase.co',key:'sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN'};window.TF_CO_BUILD='sowon/v1003/c6b453a8';
 try{var raw=window.localStorage;var keys=function(){var a=[];for(var i=0;i<raw.length;i++){var k=raw.key(i);if(k&&k.indexOf(P)===0)a.push(k);}return a;};
 var W={getItem:function(k){return raw.getItem(P+k);},setItem:function(k,v){return raw.setItem(P+k,String(v));},removeItem:function(k){return raw.removeItem(P+k);},clear:function(){keys().forEach(function(k){raw.removeItem(k);});},key:function(n){var a=keys();return n<a.length?a[n].slice(P.length):null;}};
 Object.defineProperty(W,'length',{get:function(){return keys().length;}});Object.defineProperty(window,'localStorage',{configurable:true,get:function(){return W;}});window.__CO_LS_OK=(window.localStorage===W);}catch(e){window.__CO_LS_OK=false;}
@@ -2285,6 +2285,8 @@ function _schedPastBoundary(){
 // 특정 work_date를 현재 사용자가 수정 가능한가 → '' 수정가능 / 'role','past','future' 잠금사유
 function schedLockReason(workDate){
   if(!CU||!canEditSched())return 'role';
+  /* [s07] 긴급 변경 중에는 내일 칸만, 주간 마감(14시) 전까지만 */
+  if(window._sxEmg){if(String(workDate||'')!==window._sxEmg.dt)return 'emg';if(_emgNowMin()>=_EMG_CUT.D)return 'emgtime';}
   if(CU.role==='admin')return '';           // 관리자 무제한
   if(workDate){
     var pb=_schedPastBoundary();
@@ -2297,6 +2299,8 @@ function schedLockReason(workDate){
 }
 function _schedLockMsg(reason){
   if(reason==='role')return '스케줄 수정 권한이 없습니다.';
+  if(reason==='emg')return '긴급 변경 중에는 내일('+((window._sxEmg&&window._sxEmg.dt)||'')+') 칸만 바꿀 수 있어요.\n다른 날짜는 [✔️ 완료] 후 평소 [수정]으로 바꿔주세요.';
+  if(reason==='emgtime')return '긴급 변경 가능 시간(주간 14:00)이 지났어요.\n[✔️ 완료]를 눌러 긴급 변경을 끝내 주세요.';
   if(reason==='future')return '설정된 수정 가능 기간(팀장·조장 '+_schedFwdDays()+'일) 이후는 수정할 수 없습니다.';
   var cfg=getCfg();
   if(cfg.schedMinLockDays==='week')return '이번 주차 및 이전 스케줄은 수정할 수 없습니다.\n(다음 주차부터 수정 가능 · 관리자 전용)';
@@ -9064,7 +9068,7 @@ async function _metaSnapSave(rows){if(!sbClient||!rows||!rows.length)return;var 
 /* [v962] 오늘·내일 날짜에 바꾼 건(메타 마감 지나 자동 반영 불가) → 관리자가 메타어드민에서 직접 고쳐야 하는 목록 */
 function _mmLockedAt(c){try{var t=Date.parse(c.at||'');if(isNaN(t))return false;var d0=new Date(t+9*3600000).toISOString().slice(0,10);return String(c.workDate||'')<_ymdAdd(d0,2);}catch(e){return false;}}
 function _metaManualList(){try{var shared=Array.isArray(_sharedSchedLogCache)?_sharedSchedLogCache:[];var today=todStr();
-  return shared.filter(function(c){return c&&c.workDate&&c.route&&!c.metaManualDone&&String(c.workDate)>=today&&_mmLockedAt(c)&&((c.oldDriver||'')!==(c.newDriver||''));});}catch(e){return [];}}
+  return shared.filter(function(c){return c&&c.workDate&&c.route&&!c.metaManualDone&&String(c.workDate)>=today&&_mmLockedAt(c)&&!(c.emg&&c.uploaded)&&((c.oldDriver||'')!==(c.newDriver||''));});}catch(e){return [];}}
 function _metaManualKeys(){var s={};_metaManualList().forEach(function(c){s[c.workDate+'|'+c.route]=1;if(c.raw)s[c.workDate+'|'+c.raw]=1;String(c.route).split(',').forEach(function(x){x=x.trim();if(x)s[c.workDate+'|'+x]=1;});});return s;}
 function metaManualOpen(){var L=_metaManualList().slice().sort(function(a,b){return String(a.workDate).localeCompare(String(b.workDate))||String(a.route).localeCompare(String(b.route))||String(a.at).localeCompare(String(b.at));});
   var ov=document.getElementById('mm-ov');if(ov)ov.remove();ov=document.createElement('div');ov.id='mm-ov';ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100050;display:flex;align-items:center;justify-content:center;padding:12px 10px calc(84px + env(safe-area-inset-bottom)) 10px;box-sizing:border-box';ov.onclick=function(e){if(e.target===ov)ov.remove();};
@@ -9321,7 +9325,8 @@ async function _sxDoChanged(){
     // ★ 이미 변경분으로 업로드 성공한 항목은 제외(델타) — uploaded 플래그가 붙은 건 다음 변경분에서 빠짐
     try{await _rrLoadNow();}catch(_e){}window._rrMetaSkip=[];
     try{log=log.map(function(c){var nr=_rrLogRoute(c.route,c.workDate,c.at);if(nr===c.route)return c;var c2={};Object.keys(c).forEach(function(k){c2[k]=c[k];});c2.route=nr;return c2;});}catch(_e){}
-    var scoped=log.filter(function(c){return weekDates[c.workDate] && !c.uploaded;});
+    var _EG=window._sxEmgRun||null;   /* [s07] 긴급 실행이면: 긴급 시작 뒤에 바꾼 '내일' 건만 */
+    var scoped=log.filter(function(c){if(_EG)return String(c.workDate)===_EG.dt&&!c.uploaded&&String(c.at||'')>=_EG.at;return weekDates[c.workDate] && !c.uploaded;});
     window._sxPendingChangedIds=scoped.map(function(c){return c.id;}).filter(Boolean);
     if(!scoped.length){if(!window._sxSilent){var _sd=Array.from(new Set(log.map(function(c){return c.workDate;}).filter(Boolean))).sort().slice(-10).join(', ');alert('이 주차('+_sxWeekLabel(ws0)+')의 변경 건이 없습니다.\n\n전체 변경이력: '+log.length+'건\n변경된 날짜: '+(_sd||'없음')+'\n\n※ 변경분은 지금 보고 있는 주차의 변경만 담습니다. 변경한 날짜가 포함된 주차로 이동 후 눌러주세요.');}if(st)st.textContent='';return;}
     // net 처리: (날짜|라우트)별 최초 oldDriver, 최종 newDriver
@@ -9370,7 +9375,7 @@ async function _sxDoChanged(){
     var skipPast=0,skipUnreg=0;
     Object.keys(net).sort().forEach(function(key){var c=net[key];
       // ★ 이미 지난 날짜(오늘 이전)는 쿠팡 메타에서도 수정 불가 → 변경분 엑셀에서 제외
-      if(_sxDateLocked(c.workDate)){skipPast++;return;}
+      if(_sxDateLocked(c.workDate)&&!(_EG&&_emgOk(c.workDate,c.route))){skipPast++;return;}   /* [s07] */
       var curNew=currentByRoute[c.workDate+'|'+c.route]||'';   /* [v825] 출근은 현재 스케줄(진실)에서만 — 이력 글자(newDriver)로는 만들지 않음 */   // 출근 = 최종 스케줄의 현재 배정 기사(진실)
       // ★ 되돌림(정원준→문병국→정원준)이라도 그 사이 중간상태(문병국)가 이미 메타에 올라갔을 수 있음.
       //   → 라우트를 건너뛰지 않고, 항상 '현재 배정 기사'를 출근으로 다시 보내 메타를 앱 현재상태와 강제 일치시킨다.
@@ -9420,7 +9425,7 @@ async function _sxDoChanged(){
     }
     aoa=_clean;n=aoa.length-1;skipUnreg+=_dropBad;
     if(aoa.length<2){if(!window._sxSilent)alert('업로드할 유효한 변경분이 없습니다.\n(등록된 기사 아이디로 매핑되는 순변경이 없음)');if(st)st.textContent='';window._sxMetaB64='';return;}
-    if(window._sxMetaCap){try{var _nk={};Object.keys(net).forEach(function(k){var c=net[k];if(!_sxDateLocked(c.workDate))_nk[c.workDate+'|'+c.route]=1;});await _metaSnapSave(_wqRows.filter(function(e){return _nk[e.work_date+'|'+(e.route_raw||e.route||'')];}));}catch(_ms){}}
+    if(window._sxMetaCap){try{var _nk={};Object.keys(net).forEach(function(k){var c=net[k];if(!_sxDateLocked(c.workDate)||(_EG&&_emgOk(c.workDate,c.route)))_nk[c.workDate+'|'+c.route]=1;});await _metaSnapSave(_wqRows.filter(function(e){return _nk[e.work_date+'|'+(e.route_raw||e.route||'')];}));}catch(_ms){}}
     var wb=XLSX.utils.book_new();var sh=XLSX.utils.aoa_to_sheet(aoa,{cellDates:true});
     sh['!cols']=[{wch:18},{wch:16},{wch:8},{wch:8},{wch:16},{wch:8},{wch:14},{wch:22}];
     for(var R=2;R<=aoa.length;R++){var ad='A'+R;if(sh[ad])sh[ad].z='yyyy-mm-dd hh:mm:ss';}
@@ -9432,7 +9437,57 @@ async function _sxDoChanged(){
     try{showToast('✅ 변경분 '+n+'행'+_exTxt,true);}catch(e){}
   }catch(e){if(st)st.textContent='';alert('변경분 생성 오류: '+((e&&e.message)||e));}
 }
+/* [s07] 긴급 변경 */
+var _EMG_CUT={D:14*60,N:9*60};
+function _emgNowMin(){var d=new Date(Date.now()+9*3600000);return d.getUTCHours()*60+d.getUTCMinutes();}
+function _emgTomorrow(){return _ymdAdd(kstToday(),1);}
+function _emgCut(route){var b=String(route||'').replace(/\s*\(.*?\)/g,'').trim();var ni=false;try{ni=_sxIsNight(b);}catch(e){}return ni?_EMG_CUT.N:_EMG_CUT.D;}
+function _emgOk(dt,route){return String(dt)===_emgTomorrow()&&_emgNowMin()<_emgCut(route);}
+function _emgInfo(){return '내일 스케줄만 바꿀 수 있어요 · 주간 14:00, 야간 09:00(한국 시간)까지\n쿠팡 마감(주간 15시·야간 10시)보다 1시간 일찍 닫힙니다.\n\n· [완료]를 누르면 바꾼 내용이 쿠팡 메타어드민에 바로 올라갑니다.\n· 빠지는 기사는 내일 다른 배정이 없으면 휴무로 올라갑니다.\n· 캠프가 바뀌면 이전 캠프는 휴무, 새 캠프는 출근으로 올라갑니다.\n· 평소 [수정]은 지금처럼 오늘·내일 칸을 쿠팡에 올리지 않습니다.';}
+function emgToggle(){
+  if(!(CU&&CU.role==='admin')){alert('긴급 변경은 관리자만 사용할 수 있어요.');return;}
+  if(window._sxEmg){alert('긴급 변경 중이에요.\n바꿀 칸을 다 바꾼 뒤 [✔️ 완료]를 누르면 쿠팡에 올라갑니다.');return;}
+  if(EDIT_MODE){alert('수정 모드를 먼저 [✔️ 완료]로 끝낸 뒤 눌러주세요.');return;}
+  var tm=_emgTomorrow();
+  if(_emgNowMin()>=_EMG_CUT.D){alert('긴급 변경 가능 시간이 지났어요.\n\n내일('+tm+') 스케줄은 주간 14:00, 야간 09:00(한국 시간)까지만 긴급 변경할 수 있어요.\n지금은 메타어드민에서 직접 수정해 주세요.');return;}
+  var inWk=false;for(var i=0;i<7;i++){if(_ymdAdd(SCHED_WK,i)===tm)inWk=true;}
+  if(!inWk){alert('내일('+tm+')이 들어 있는 주차로 이동한 뒤 눌러주세요.');return;}
+  if(!confirm('🚨 긴급 변경을 시작할까요?\n\n대상: 내일('+tm+')\n'+_emgInfo()))return;
+  window._sxEmg={at:new Date().toISOString(),dt:tm,wk:SCHED_WK};
+  try{clearInterval(window._sxEmgT);}catch(e){}
+  window._sxEmgT=setInterval(function(){
+    if(!window._sxEmg){clearInterval(window._sxEmgT);return;}
+    if(!EDIT_MODE){var eg=window._sxEmg;window._sxEmg=null;clearInterval(window._sxEmgT);var ch=window._sxEditChanged;window._sxEditChanged=false;if(ch){try{_emgUpload(eg);}catch(e){}}}
+  },1500);
+  toggleEdit();
+}
+async function _emgUpload(eg){
+  var fail=function(m){_metaFlash('❌ 긴급 변경 쿠팡 반영 안 됨','fail');alert('⚠ 긴급 변경이 쿠팡 메타어드민에 반영되지 않았어요.\n\n'+m+'\n\n앱 스케줄은 바뀐 상태입니다. 메타어드민에서 직접 수정해 주세요.\n(스케줄 화면의 "메타어드민 직접 수정 필요" 목록에 남아 있어요)');};
+  try{
+    _metaFlash('🚨 긴급 변경 → 메타어드민 반영 준비 중…','progress');
+    try{var cur=[];var r=await sbClient.from('app_settings').select('value').eq('key','sched_change_log').maybeSingle();
+      if(r&&r.data&&r.data.value){var v=r.data.value;cur=(typeof v==='string')?JSON.parse(v):v;}
+      if(Array.isArray(cur)){var ch=0;cur.forEach(function(c){if(c&&!c.uploaded&&!c.emg&&String(c.workDate)===eg.dt&&String(c.at||'')>=eg.at){c.emg=1;ch++;}});
+        if(ch){await sbClient.from('app_settings').upsert({key:'sched_change_log',value:JSON.stringify(cur)},{onConflict:'key'});_sharedSchedLogCache=cur;}}}catch(_tg){}
+    var okx=await new Promise(function(res){hcLoadXLSX(function(ok){res(ok);});});
+    if(!okx){fail('엑셀 모듈을 불러오지 못했어요.');return;}
+    var sv=SCHED_WK,b64='',fname='',ids=[];
+    try{SCHED_WK=eg.wk;window._sxEmgRun=eg;window._sxMetaCap=true;window._sxMetaB64='';window._sxSilent=true;
+      await _sxDoChanged();b64=window._sxMetaB64;fname=window._sxMetaFname;ids=(window._sxPendingChangedIds||[]).slice();}
+    finally{window._sxEmgRun=null;window._sxMetaCap=false;window._sxSilent=false;SCHED_WK=sv;}
+    if(!b64){fail('올릴 변경분이 만들어지지 않았어요.\n(마감 시간이 지났거나, 쿠팡 아이디가 등록되지 않은 기사일 수 있어요)');return;}
+    var jid=await _metaCreateJob('changed',eg.wk,'긴급_'+(fname||'변경리스트.xlsx'),b64);
+    _metaFlash('🚨 긴급 변경 메타어드민 반영 중… (서버 처리중)','progress');
+    if(jid)_metaPollJobs([jid],'긴급 변경 반영',ids);
+    for(var k=0;k<80;k++){await new Promise(function(res){setTimeout(res,3000);});
+      var q=await sbClient.from('meta_upload_jobs').select('status,result').eq('id',jid).maybeSingle();var j=q&&q.data;
+      if(j&&j.status==='done'){try{showToast('✅ 긴급 변경이 쿠팡 메타어드민에 반영됐어요',true);}catch(e){}return;}
+      if(j&&j.status==='failed'){fail('쿠팡 응답: '+String(j.result||'').slice(0,200));return;}}
+    fail('4분이 지나도 서버 처리 결과가 확인되지 않았어요. 메타어드민에서 내일 스케줄을 확인해 주세요.');
+  }catch(e){fail('오류: '+((e&&e.message)||e));}
+}
 function toggleEdit(){
+  /* [s07] */var _eg=null;if(EDIT_MODE&&window._sxEmg){_eg=window._sxEmg;window._sxEmg=null;}
   if(!EDIT_MODE && CU && CU.role!=='admin'){
     if(!canEditSched()){alert(_schedLockMsg('role'));return;}
     // 관리자 설정(수정 가능 기간 + 과거/해당주차 잠금)을 그대로 적용.
@@ -9450,6 +9505,8 @@ function toggleEdit(){
   if(!_wasEdit && EDIT_MODE){window._sxEditChanged=false;window._sxEditWk=SCHED_WK;}  // 편집 진입 시 변경플래그 초기화(이전 세션 잔여 방지)
   document.getElementById('mc').innerHTML=pgFullSched();
   requestAnimationFrame(initSchedScrollSync);
+  /* [s07] 긴급 변경 종료 → 내일 건만 따로 올림(평소 자동 반영은 타지 않음) */
+  if(_eg){var _ech=window._sxEditChanged;window._sxEditChanged=false;if(_ech){try{_emgUpload(_eg);}catch(e){}}else{try{showToast('긴급 변경 종료 (바꾼 내용 없음)',true);}catch(e){}}return;}
   // ★ 수정 완료(편집 종료)이고 이번 세션에 변경이 있었으면 → 메타어드민 자동 반영 (팀장 포함)
   if(_wasEdit && !EDIT_MODE && window._sxEditChanged){
     window._sxEditChanged=false;
@@ -9561,7 +9618,7 @@ function pgFullSched(){
   var _metaWeekH=_isAdm?('<button class="sxLog" style="flex:1.2 1 0;padding:9px 3px;background:linear-gradient(135deg,#1e9e63,#127a48)" onclick="metaUpload(\'week\')" title="이번 주차 쿠팡 메타 반영">⬆️ 주차별</button>'):'';
   var _sxAct=(_permH||_editH||_logH||_changedH)?('<div style="'+_wrap+';display:flex;gap:5px;margin-bottom:8px;flex-wrap:nowrap">'+_permH+_metaFullH+_metaWeekH+_editH+_changedH+_logH+'</div>'):'';
   var _mmH=_mmN?('<div style="'+_wrap+';margin-bottom:7px"><button onclick="metaManualOpen()" style="width:100%;padding:9px 10px;border:2px solid #e53935;background:#fff5f5;color:#c62828;border-radius:10px;font-size:12.5px;font-weight:900;cursor:pointer">⚠ 메타어드민 직접 수정 필요 '+_mmN+'건 <span style="font-weight:700;color:#8d6e63">(오늘·내일 변경)</span> ›</button></div>'):'';
-  var _tfToolH=(CU&&CU.role==='admin')?('<div style="'+_wrap+';display:flex;gap:6px;margin-bottom:7px"><button onclick="tfSchedCopyNext()" style="flex:1;padding:9px 6px;border:none;background:linear-gradient(135deg,#26a69a,#00796b);color:#fff;border-radius:10px;font-size:12.5px;font-weight:900;cursor:pointer">📋 다음주 복사</button><button onclick="tfGrpOrderOpen()" style="flex:1;padding:9px 6px;border:none;background:linear-gradient(135deg,#5c6bc0,#3949ab);color:#fff;border-radius:10px;font-size:12.5px;font-weight:900;cursor:pointer">↕ 캠프 순서</button></div>'):'';
+  var _tfToolH=(CU&&CU.role==='admin')?('<div style="'+_wrap+';display:flex;gap:6px;margin-bottom:7px"><button onclick="tfSchedCopyNext()" style="flex:1;padding:9px 6px;border:none;background:linear-gradient(135deg,#26a69a,#00796b);color:#fff;border-radius:10px;font-size:12.5px;font-weight:900;cursor:pointer">📋 다음주 복사</button><button onclick="tfGrpOrderOpen()" style="flex:1;padding:9px 6px;border:none;background:linear-gradient(135deg,#5c6bc0,#3949ab);color:#fff;border-radius:10px;font-size:12.5px;font-weight:900;cursor:pointer">↕ 캠프 순서</button><button onclick="emgToggle()" style="flex:1;padding:9px 6px;border:'+(window._sxEmg?'none':'1.5px solid #ef9a9a')+';background:'+(window._sxEmg?'#c62828':'#ffebee')+' !important;color:'+(window._sxEmg?'#fff':'#c62828')+' !important;border-radius:10px;font-size:12.5px;font-weight:900;cursor:pointer">🚨 긴급 변경'+(window._sxEmg?' 중':'')+'</button></div>'+(window._sxEmg?('<div style="'+_wrap+';margin-bottom:7px;background:#c62828;color:#fff;border-radius:10px;padding:9px 11px;font-size:12px;line-height:1.5;font-weight:700">🚨 긴급 변경 중 — 내일('+window._sxEmg.dt+') 칸만 바꿀 수 있어요. 주간 14:00 · 야간 09:00(한국 시간)까지. 다 바꾼 뒤 [✔️ 완료]를 누르면 쿠팡 메타어드민에 바로 올라가고, 빠지는 기사는 다른 배정이 없으면 휴무로 올라갑니다.</div>'):('<div style="'+_wrap+';margin:-3px 0 7px;font-size:10.5px;line-height:1.45;color:#8d6e63">🚨 긴급 변경: 내일 스케줄만 · 오늘 주간 14:00, 야간 09:00(한국 시간)까지 · 쿠팡 마감보다 1시간 일찍 닫힘 · 바꾸면 쿠팡에 바로 반영, 빠지는 기사는 휴무 처리</div>'))):'';
   var h='<div class="sched-sticky-nav">'+_sxExp+_sxAct+_tfToolH+_mmH+_sxChangedRow+((window.tfSreq&&!EDIT_MODE)?tfSreq.bar():'')+nav+'</div>';
 
   // Detect today / sat / sun columns
@@ -9765,6 +9822,7 @@ function openEditCell(td){
   var dt=td.getAttribute('data-dt');
   var _rz=schedLockReason(dt);
   if(_rz){alert(_schedLockMsg(_rz));return;}
+  /* [s07] */if(window._sxEmg&&!_emgOk(dt,rt)){alert('이 라우트는 긴급 변경 시간이 지났어요.\n(야간 09:00 · 주간 14:00까지, 한국 시간)\n메타어드민에서 직접 수정해 주세요.');return;}
   EC_STATE={wk:wk,lk:lk,route:rt,date:dt};
   document.getElementById('ec-route').textContent=rt;
   document.getElementById('ec-date').textContent=dt;
@@ -10055,7 +10113,7 @@ function _ecCapture(){var st=EC_STATE;st.presplit=st.presplit||{};st.presplitRot
 function ecRowRot(sub){_ecCapture();var st=EC_STATE;if(st.rotRows[sub]==='split'){var o=st.presplitRot[sub]||{};st.presplit[sub]=o.r1||o.r2||'';delete st.presplitRot[sub];st.rotRows[sub]='12';}else{st.presplitRot[sub]={r1:st.presplit[sub]||'',r2:''};st.rotRows[sub]='split';}ecToggleSplit();}
 function ecCancelSplit(){ecResetSplitUI();var t=document.getElementById('ec-split-toggle');if(t)t.style.display=_ecSplittable(EC_STATE.route)?'block':'none';EC_STATE.rotOnly=false;EC_STATE.splitSubs=null;EC_STATE.presplit=null;EC_STATE.presplitRot=null;EC_STATE.rotRows=null;EC_STATE.splitRoutesMap=null;_ecRotSeg(EC_STATE.route);}
 /* [v915] 메타어드민 반영 안 되는 날짜(지난 날짜·오늘·내일 = 변경분 엑셀 제외 기준 _sxDateLocked)에 저장하면 먼저 확인 */
-function _ecMetaWarn(dt){try{if(!dt||!_sxDateLocked(dt))return true;var t=todStr();var past=String(dt)<String(t);
+function _ecMetaWarn(dt){try{/* [s07] 긴급 변경 중 내일 칸은 쿠팡에 올라가므로 '앱만 저장' 확인을 띄우지 않음 */if(window._sxEmg&&String(dt)===window._sxEmg.dt)return true;if(!dt||!_sxDateLocked(dt))return true;var t=todStr();var past=String(dt)<String(t);
  return confirm('⚠️ '+dt+(past?' 은(는) 이미 지난 날짜입니다.':' 은(는) 오늘·내일 날짜입니다.')+'\n\n이 날짜는 메타어드민(쿠팡)에 반영되지 않고\n앱 스케줄에만 저장됩니다.\n(쿠팡 메타는 업무 전날 마감 → 앱은 모레 이후 날짜만 자동 반영)\n저장 후 스케줄 위 [⚠ 메타어드민 직접 수정 필요] 목록에 남으니, 메타에서 직접 바꿔 주세요.\n\n그래도 앱에만 저장할까요?');}catch(e){return true;}}
 async function saveSplitAssign(){
 var _rz=schedLockReason(EC_STATE&&EC_STATE.date);
@@ -24862,7 +24920,7 @@ document.addEventListener('DOMContentLoaded',wrap);setTimeout(wrap,1500);
 window._coApprovers=async function(fallback){try{var r=await sbClient.from('drivers').select('name,role,status').in('role',['leader','admin']);var s={};(r.data||[]).forEach(function(d){if(d.name&&d.status!=='rejected')s[d.name]=1;});var a=Object.keys(s);return a.length?a:(fallback||[]);}catch(e){return fallback||[];}};
 })();
 </script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='401adb66a6';
+window.__TFB='e57d9cddc2';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
