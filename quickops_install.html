@@ -14,7 +14,7 @@ h1{font-size:21px;margin:0 0 4px}.sub{color:#64748b;font-size:13.5px;margin:0 0 
 .btn.sub2{background:#f1f5f9;color:#334155;box-shadow:none;font-size:14.5px;padding:13px;margin-top:9px}
 .steps{text-align:left;background:#f8fafc;border-radius:12px;padding:12px 14px;margin:0 0 14px;font-size:14px;line-height:1.8;color:#334155}
 .steps b{color:#0f172a}.tiny{color:#94a3b8;font-size:12px;margin-top:14px;line-height:1.6}
-.ok{font-size:44px;margin-bottom:6px}
+.ok{font-size:44px;margin-bottom:6px}@keyframes pu{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
 </style></head><body>
 <div class="box">
   <img class="logo" src="/qoapp/qo-192.png" alt="QUICKOPS">
@@ -23,17 +23,15 @@ h1{font-size:21px;margin:0 0 4px}.sub{color:#64748b;font-size:13.5px;margin:0 0 
   <div class="card" id="c-inapp"><p class="big">🟡 크롬으로 열어야 설치돼요</p><p class="desc">아래 버튼을 한 번 누르면 크롬이 자동으로 열려요.</p>
     <a class="btn" id="b-chrome" href="#">크롬으로 열기 →</a><p class="tiny">버튼을 눌러도 안 열리면 크롬 앱을 먼저 설치해 주세요.</p></div>
 
-  <div class="card" id="c-ready"><p class="big">📲 버튼 한 번이면 설치돼요</p><p class="desc">아래 버튼을 누르면 설치 창이 떠요. <b>“설치”</b>를 눌러주세요.</p>
-    <button class="btn" id="b-install" onclick="doInstall()">📲 설치하기</button>
-    <a class="btn sub2" href="/quickops.html">이미 설치했어요 · 그냥 열기</a></div>
+  <div class="card" id="c-ready"><p class="big">👇 한 번만 더 눌러주세요</p><p class="desc">누르면 설치 창이 떠요. 거기서 <b>“설치”</b>를 누르면 끝이에요.</p>
+    <button class="btn" id="b-install" style="font-size:19px;padding:20px;animation:pu 1s infinite" onclick="doInstall()">📲 여기를 눌러 설치</button></div>
 
-  <div class="card" id="c-start"><p class="big">✅ 준비됐어요</p><p class="desc">버튼을 누르면 설치가 시작돼요.</p>
-    <button class="btn" onclick="startInstall()">시작하기 →</button>
-    <a class="btn sub2" href="/quickops.html">이미 설치했어요 · 그냥 열기</a></div>
+  <div class="card" id="c-start"><p class="big">아래 버튼만 누르세요</p><p class="desc">누르면 폰 바탕화면에 <b>QUICKOPS 아이콘</b>이 생겨요.</p>
+    <button class="btn" style="font-size:19px;padding:20px" onclick="startInstall()">📲 설치하기</button></div>
 
-  <div class="card" id="c-wait"><p class="big">⏳ 설치 준비 중…</p><p class="desc">크롬이 설치 창을 준비하고 있어요. <b>이 화면을 그대로 두세요.</b><br>준비되면 <b>[설치하기]</b> 버튼이 자동으로 나와요.</p>
+  <div class="card" id="c-wait"><p class="big">⏳ 준비 중이에요</p><p class="desc"><b>이 화면을 그대로 두세요.</b><br>곧 설치 버튼이 나와요.</p>
     <div style="height:10px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin:0 0 8px"><div id="bar" style="height:100%;width:0;background:linear-gradient(90deg,#3b5bfd,#22b8f0);transition:width 1s linear"></div></div>
-    <p class="tiny" id="wait-t" style="margin-top:0">최대 40초 정도 걸려요</p></div>
+    <p class="tiny" id="wait-t" style="margin-top:0">잠시만 기다려 주세요…</p></div>
 
   <div class="card" id="c-manual"><p class="big">📲 이렇게 설치해 주세요</p>
     <div class="steps" id="manual-steps"></div>
@@ -61,11 +59,11 @@ function manual(){var s=document.getElementById('manual-steps');clearInterval(wi
   else s.innerHTML='<b>1.</b> 아래 버튼으로 QUICKOPS를 열어요<br><b>2.</b> 주소창 오른쪽의 <b>설치 아이콘(⊕)</b>을 눌러요<br><b>3.</b> <b>“설치”</b>를 눌러요<br><span style="color:#64748b">크롬·엣지에서 돼요. 이미 설치돼 있으면 아이콘이 안 보여요.</span>';
   show('c-manual');}
 function doInstall(){if(!dp){manual();return;}var b=document.getElementById('b-install');b.disabled=true;dp.prompt();dp.userChoice.then(function(r){dp=null;b.disabled=false;if(r&&r.outcome==='accepted'){done=true;show('c-done');}else show('c-ready');}).catch(function(){b.disabled=false;manual();});}
-var started=false,wt=null,sec=0;
-function startInstall(){started=true;if(dp){show('c-ready');return;}show('c-wait');sec=0;clearInterval(wt);
-  wt=setInterval(function(){sec++;var b=document.getElementById('bar');if(b)b.style.width=Math.min(100,sec*2.5)+'%';var t=document.getElementById('wait-t');if(t)t.textContent=sec<40?('준비 중… '+sec+'초'):'';
+var started=false,wt=null,sec=0,T0=Date.now();
+function startInstall(){started=true;if(dp){show('c-ready');return;}show('c-wait');sec=Math.min(30,Math.floor((Date.now()-T0)/1000));clearInterval(wt);
+  wt=setInterval(function(){sec++;var b=document.getElementById('bar');if(b)b.style.width=Math.min(100,sec*100/35)+'%';var t=document.getElementById('wait-t');if(t)t.textContent='잠시만 기다려 주세요…';
     if(dp){clearInterval(wt);show('c-ready');return;}
-    if(sec>=40){clearInterval(wt);manual();}},1000);}
+    if(sec>=35){clearInterval(wt);manual();}},1000);}
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;if(done)return;if(started){clearInterval(wt);show('c-ready');}});
 window.addEventListener('appinstalled',function(){done=true;dp=null;show('c-done');});
 (function init(){
