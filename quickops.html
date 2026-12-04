@@ -88,8 +88,9 @@ td{padding:10px;border-bottom:1px solid var(--line2);vertical-align:middle}tr:la
 .chk li{margin:6px 0}
 .hide{display:none!important}
 @media (max-width:980px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3,.g2{grid-template-columns:1fr}}
+.mout{display:none;background:#1e293b;color:#e2e8f0;border-color:#334155}
 @media (max-width:760px){.app{grid-template-columns:1fr;height:auto}.side{position:sticky;top:0;z-index:10;flex-direction:row;overflow-x:auto;padding:8px;gap:4px}
- .brand,.navh,.me{display:none}.nav{display:flex;gap:4px}.nav a{white-space:nowrap;padding:7px 10px;margin:0}.bar{position:static;padding:0 16px}.page{padding:16px 16px 50px}.g4{grid-template-columns:1fr 1fr}}
+ .brand,.navh,.me{display:none}.mout{display:inline-block}.nav{display:flex;gap:4px}.nav a{white-space:nowrap;padding:7px 10px;margin:0}.bar{position:static;padding:0 16px}.page{padding:16px 16px 50px}.g4{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -103,7 +104,7 @@ td{padding:10px;border-bottom:1px solid var(--line2);vertical-align:middle}tr:la
  </aside>
  <main class="main">
   <div class="bar"><div class="crumb">QUICKOPS / <b id="crumb">관제</b></div>
-   <div class="live"><span class="dot" id="ldot"></span><span id="ltxt">실시간 연결</span><button class="btn sm" onclick="load(true)">새로고침</button></div></div>
+   <div class="live"><span class="dot" id="ldot"></span><span id="ltxt">실시간 연결</span><button class="btn sm" onclick="load(true)">새로고침</button><button class="btn sm mout" onclick="if(confirm('로그아웃할까요?'))logout()">로그아웃</button></div></div>
   <div class="page" id="page"></div>
  </main>
 </div>
@@ -813,7 +814,7 @@ function vLog(){
  (D.audit||[]).forEach(function(a){var c=co(a.company_id);h+='<tr><td class="mono" style="white-space:nowrap">'+new Date(a.at).toLocaleString('ko-KR')+'</td><td>'+esc(a.actor)+'</td><td>'+esc(c?c.name:(a.company_id||'전체'))+'</td><td><b>'+esc(a.action)+'</b></td><td class="muted" style="max-width:520px;word-break:break-all">'+esc(a.detail)+'</td></tr>';});
  return h+'</tbody></table></div></div>';
 }
-/* [r30] */ if('serviceWorker' in navigator){try{navigator.serviceWorker.register('/quickops_sw.js',{scope:'/quickops'});}catch(e){}}
+/* [r31] */ if('serviceWorker' in navigator){try{navigator.serviceWorker.register('/quickops_sw.js',{scope:'/quickops'});}catch(e){}}
 /* ── [r28] 앱으로 설치: 크롬·엣지(PC·안드로이드)는 설치 창, 아이폰은 '홈 화면에 추가' 안내 ── */
 (function(){var dp=null;
  function ios(){return /iphone|ipad|ipod/i.test(navigator.userAgent);}
