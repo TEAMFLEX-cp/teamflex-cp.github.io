@@ -1484,7 +1484,7 @@ function _tfAskMaster(after){
 /* 자동로그인 된 폰 → 저장된 정보로 출입증 받기 (받기 전까지 서버 요청은 잠깐 대기) */
 var _tfBindRetry=0;
 /* [v991] 앱 버전 보고: 누가 아직 예전 버전을 쓰는지 서버에서 확인 → 모두 새 버전일 때만 잠금을 다시 켬 */
-var TF_APPV='v1010';
+var TF_APPV='v1011';
 /* [v992] 화면 위 이름 아래 줄에 버전 표시 (예: 관리자 · v992) */
 setInterval(function(){try{var h=document.getElementById('har');if(h&&!document.getElementById('tf-ver-tag')){var t=document.createElement('span');t.id='tf-ver-tag';t.textContent=TF_APPV;t.style.cssText='display:inline-block;margin-left:5px;font-size:10px;font-weight:800;opacity:.55;vertical-align:middle;white-space:nowrap';h.appendChild(t);}}catch(e){}},1500);
 function _tfReportVer(){try{if(!window.CU||!CU.name||!sbClient)return;var k='appver:'+CU.name;var v=JSON.stringify({v:TF_APPV,at:new Date().toISOString(),bound:!!(_tfBindSt&&_tfBindSt.ok),role:CU.role||''});
@@ -24658,7 +24658,7 @@ try{var _rr=c._mdn&&c._mdn.r;if(s==='sent'&&_rr&&_rr.n>0)S=['🔁','재알림 '+
     if(p&&p.st==='queued')h+=step('🌙','금지시간 · 아침에 모아서 발송',p.at?hm(p.at):'',true,'#546e7a');
     else h+=step('📲',(p&&p.why==='dup'?'푸시 보냄 (오늘 먼저 보낸 미반납 알림)':'푸시 보냄')+(p&&p.by&&p.by!=='server'&&p.by!=='backfill'?' ('+esc(p.by)+')':''),p&&p.at?hm(p.at):'',!!p,'#1565c0');
     h+=step('📱',esc(c.driver_name||'기사')+' 폰에 도착',d&&d.at?hm(d.at):'아직',!!(d&&d.at),'#1565c0');
-    try{var _r=m&&m.r;if(_r&&_r.n>0)h+=step('🔁','미확인 재알림 '+_r.n+'회'+(_r.max?' (최대 '+_r.max+'회)':''),(_r.times||[]).slice(-3).map(function(x){return hm(x).split(' ')[1];}).join(' · '),true,'#e65100');}catch(_e){}   /* [s11] */
+    try{var _r=m&&m.r;if(_r&&_r.n>0)h+=step('🔁','미확인 재알림 '+_r.n+'회'+(_r.max?' (최대 '+_r.max+'회)':' (확인할 때까지)')+(_r.ns>=3?' · 알림 미등록 폰이라 멈춤':''),(_r.times||[]).slice(-3).map(function(x){return hm(x).split(' ')[1];}).join(' · '),true,'#e65100');}catch(_e){}   /* [s11] */
 h+=step('✅','기사가 열어서 확인',o&&o.at?hm(o.at):'아직 안 봄',!!(o&&o.at),'#2e7d32');
     h+=step('💬','기사 답변',rep||'아직 없음',!!rep,'#6a1b9a');
     if(c.status==='pending'||c.status==='rejected')h+=resend;
@@ -24730,7 +24730,7 @@ h+=step('✅','기사가 열어서 확인',o&&o.at?hm(o.at):'아직 안 봄',!!(
 })();
 </script>
 <script>/* [s03] 빈칸 수정 */</script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='ff04e2f472';
+window.__TFB='df21175d4c';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
@@ -24909,7 +24909,7 @@ setTimeout(chk,20000);setInterval(chk,240000);document.addEventListener('visibil
   if(window.tfMdRp)return;var R={};window.tfMdRp=R;var CFG=null,AT=0,BUSY=false;
   var TT={'오배송':'🚨 오배송 처리 요청','미반납':'📋 미반납 알림','오회수':'🔄 오회수 알림','수기회수':'🔁 수기회수 요청','기타':'📩 기타 인입 알림'};
   function pj(v){try{if(typeof v==='string')v=JSON.parse(v);if(typeof v==='string')v=JSON.parse(v);return v;}catch(e){return null;}}
-  function def(){return {on:false,min:30,max:5};}
+  function def(){return {on:false,min:30,max:5,inf:false};}
   function nm(x){try{if(typeof norm_name_js==='function')return norm_name_js(x);}catch(e){}return String(x||'').trim();}
   R.cfg=async function(force){if(CFG&&!force&&Date.now()-AT<30000)return CFG;
     try{var r=await sbClient.from('app_settings').select('value').eq('key','md_repush').maybeSingle();if(r&&r.error)throw r.error;CFG=Object.assign(def(),pj(r&&r.data&&r.data.value)||{});AT=Date.now();}catch(e){CFG=CFG||def();}
@@ -24918,14 +24918,15 @@ setTimeout(chk,20000);setInterval(chk,240000);document.addEventListener('visibil
     return '<div style="border:1.5px solid #ffcc80;border-radius:12px;padding:10px 12px;margin-top:10px;background:#fffaf2">'+
       '<div style="font-size:13.5px;font-weight:900;color:#e65100;margin-bottom:6px">🔁 미확인 재알림</div>'+
       '<label style="display:flex;align-items:center;gap:10px;padding:2px 0 8px;cursor:pointer"><input type="checkbox" id="mdrp-on" '+(c.on?'checked':'')+' style="width:20px;height:20px"><span style="font-weight:800;color:#5d4037;font-size:14px">푸시를 안 열어보면 다시 보내기</span></label>'+
-      '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;font-weight:800;color:#5d4037"><input type="number" id="mdrp-min" inputmode="numeric" min="5" max="720" value="'+(+c.min||30)+'" style="width:68px;padding:8px 6px;border:1.5px solid #ffb74d;border-radius:9px;font-size:15px;font-weight:800;text-align:center"><span>분마다</span><span style="color:#bbb">·</span><span>최대</span><input type="number" id="mdrp-max" inputmode="numeric" min="1" max="20" value="'+(+c.max||5)+'" style="width:60px;padding:8px 6px;border:1.5px solid #ffb74d;border-radius:9px;font-size:15px;font-weight:800;text-align:center"><span>회</span></div>'+
-      '<div style="font-size:11.5px;color:#8d6e63;line-height:1.6;margin-top:8px">· 담당 기사가 그 건을 <b>열어서 확인하면 바로 멈춰요.</b><br>· 기사가 답변했거나 처리완료된 건도 멈춰요.<br>· 푸시 금지시간에는 보내지 않고, 금지시간이 끝나면 다시 이어져요.</div></div>';};
+      '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;font-weight:800;color:#5d4037"><input type="number" id="mdrp-min" inputmode="numeric" min="5" max="720" value="'+(+c.min||30)+'" style="width:68px;padding:8px 6px;border:1.5px solid #ffb74d;border-radius:9px;font-size:15px;font-weight:800;text-align:center"><span>분마다</span><span style="color:#bbb">·</span><span>최대</span><input type="number" id="mdrp-max" inputmode="numeric" min="1" max="20" value="'+(+c.max||5)+'" '+(c.inf?'disabled':'')+' style="width:60px;padding:8px 6px;border:1.5px solid #ffb74d;border-radius:9px;font-size:15px;font-weight:800;text-align:center;'+(c.inf?'opacity:.4':'')+'"><span>회</span></div>'+
+      '<label style="display:flex;align-items:center;gap:10px;padding:8px 0 0;cursor:pointer"><input type="checkbox" id="mdrp-inf" '+(c.inf?'checked':'')+' onchange="var m=document.getElementById(\'mdrp-max\');if(m){m.disabled=this.checked;m.style.opacity=this.checked?\'.4\':\'1\';}" style="width:20px;height:20px"><span style="font-weight:800;color:#5d4037;font-size:14px">확인할 때까지 계속 보내기 <span style="font-weight:600;color:#8d6e63;font-size:12px">(횟수 제한 없음)</span></span></label>'+
+      '<div style="font-size:11.5px;color:#8d6e63;line-height:1.6;margin-top:8px">· 담당 기사가 그 건을 <b>열어서 확인하면 바로 멈춰요.</b><br>· 기사가 답변했거나 처리완료된 건도 멈춰요.<br>· 푸시 금지시간에는 보내지 않고, 금지시간이 끝나면 다시 이어져요.<br>· 횟수 제한이 없어도 3일이 지나 미응답 분실처리로 넘어간 건은 멈춰요(연장한 건은 연장 기한까지).</div></div>';};
   /* 알림 설정 창의 [저장] 때 같이 저장. 잘못된 값이면 false */
   R.cfgSave=async function(){var a=document.getElementById('mdrp-on'),b=document.getElementById('mdrp-min'),c=document.getElementById('mdrp-max');if(!a||!b||!c)return true;
-    var mi=parseInt(b.value,10),mx=parseInt(c.value,10);
+    var mi=parseInt(b.value,10),mx=parseInt(c.value,10);var _inf=!!((document.getElementById('mdrp-inf')||{}).checked);if(_inf&&!(mx>=1&&mx<=20))mx=(CFG&&+CFG.max)||5;
     if(!(mi>=5&&mi<=720)){alert('재알림 간격은 5~720분 사이로 넣어 주세요.');b.focus();return false;}
     if(!(mx>=1&&mx<=20)){alert('재알림 최대 횟수는 1~20 사이로 넣어 주세요.');c.focus();return false;}
-    var v={on:!!a.checked,min:mi,max:mx,by:(window.CU&&CU.name)||'',at:new Date().toISOString()};
+    var v={on:!!a.checked,min:mi,max:mx,inf:_inf,by:(window.CU&&CU.name)||'',at:new Date().toISOString()};
     try{var r=await sbClient.from('app_settings').upsert({key:'md_repush',value:JSON.stringify(v)},{onConflict:'key'});if(r&&r.error)throw r.error;CFG=v;AT=Date.now();return true;}
     catch(e){alert('재알림 설정 저장 실패: '+((e&&e.message)||e));return false;}};
   /* 지금 다시 보낼 건 고르기 (보내지는 않음) */
@@ -24941,7 +24942,7 @@ setTimeout(chk,20000);setInterval(chk,240000);document.addEventListener('visibil
     var now=Date.now(),out=[];
     L.forEach(function(c){var p=map['mdn:'+c.id+':p'],o=map['mdn:'+c.id+':o'],rr=map['mdn:'+c.id+':r']||null;
       if(!p||p.st!=='sent'||!p.at)return;if(o&&o.at)return;if(p.d&&nm(p.d)!==nm(c.driver_name))return;
-      var n=(rr&&+rr.n)||0;if(n>=cfg.max)return;
+      var n=(rr&&+rr.n)||0;if(!cfg.inf&&n>=cfg.max)return;if(rr&&+rr.ns>=3)return;   /* [s14] 무제한 · 알림 미등록 3연속이면 멈춤 */
       var last=new Date(p.at).getTime();if(rr&&rr.at){var t2=new Date(rr.at).getTime();if(t2>last)last=t2;}
       if(isNaN(last)||now-last<cfg.min*60000)return;
       try{if(typeof pushGateAllows==='function'&&!pushGateAllows('misdelivery',c.driver_name))return;}catch(e){}
@@ -24959,7 +24960,7 @@ setTimeout(chk,20000);setInterval(chk,240000);document.addEventListener('visibil
         try{var f=await fetch(SB_URL+'/functions/v1/send-push',{method:'POST',headers:{'Content-Type':'application/json','apikey':SB_KEY},body:JSON.stringify(payload)});ok=f.ok;try{var j=await f.json();sent=Number(j&&j.sent);if(j&&j.blocked)blocked=true;}catch(e){}}catch(e){ok=false;}
         if(blocked){log.push('rp blocked');break;}
         var iso=new Date().toISOString();
-        var rec={n:n,at:iso,times:((rr&&rr.times)||[]).concat([iso]).slice(-20),max:cfg.max,last:(ok&&sent>0)?'sent':(ok?'nosub':'err')};
+        var rec={n:n,at:iso,times:((rr&&rr.times)||[]).concat([iso]).slice(-20),max:cfg.inf?0:cfg.max,last:(ok&&sent>0)?'sent':(ok?'nosub':'err')};rec.ns=(rec.last==='nosub')?(((rr&&+rr.ns)||0)+1):0;
         try{await sbClient.from('app_settings').upsert({key:'mdn:'+c.id+':r',value:JSON.stringify(rec)},{onConflict:'key'});}catch(e){}
         log.push('rp '+c.id+' #'+n+' '+rec.last);}
     }catch(e){log.push('RP ERR '+(e.message||e));}finally{BUSY=false;}
