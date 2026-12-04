@@ -1,0 +1,14 @@
+[
+ {
+  "relation": [
+   "delegate_permission/common.handle_all_urls"
+  ],
+  "target": {
+   "namespace": "android_app",
+   "package_name": "com.quickops.admin",
+   "sha256_cert_fingerprints": [
+    "2A:83:4F:34:89:36:C2:E7:13:5C:DC:58:2E:29:7E:58:F5:BE:A6:EB:EC:6E:D3:74:37:40:A2:CE:56:3B:40:4D"
+   ]
+  }
+ }
+]

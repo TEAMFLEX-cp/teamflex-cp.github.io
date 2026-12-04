@@ -1,0 +1,24 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.quickops.admin'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.quickops.admin'
+        minSdk 21
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+    signingConfigs {
+        release {
+            storeFile file(System.getenv('QO_KS_FILE') ?: 'missing.keystore')
+            storePassword System.getenv('QO_KS_PW')
+            keyAlias 'quickops'
+            keyPassword System.getenv('QO_KS_PW')
+        }
+    }
+    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.release } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { checkReleaseBuilds false; abortOnError false }
+}
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0' }
