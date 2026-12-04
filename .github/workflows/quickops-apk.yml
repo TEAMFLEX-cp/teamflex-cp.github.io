@@ -1,0 +1,40 @@
+name: QUICKOPS APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '_apk/quickops/**'
+      - '.github/workflows/quickops-apk.yml'
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build signed APK
+        working-directory: _apk/quickops
+        env:
+          QO_KS_B64: ${{ secrets.QO_KEYSTORE_B64 }}
+          QO_KS_PW: ${{ secrets.QO_KEYSTORE_PW }}
+        run: |
+          echo "$QO_KS_B64" | base64 -d > "$RUNNER_TEMP/qo.keystore"
+          export QO_KS_FILE="$RUNNER_TEMP/qo.keystore"
+          gradle assembleRelease --no-daemon --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/QUICKOPS.apk"
+          ls -l "$GITHUB_WORKSPACE/QUICKOPS.apk"
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: quickops-apk
+          name: QUICKOPS 안드로이드 앱
+          body: QUICKOPS 관리 시스템 안드로이드 설치 파일입니다. QUICKOPS.apk 를 받아 설치하세요.
+          files: QUICKOPS.apk
+          make_latest: false
