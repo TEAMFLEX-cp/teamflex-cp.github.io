@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="/quickops.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="QUICKOPS">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="/qoapp/qo-180.png">
 <title>QUICKOPS 관리 시스템</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233b5bfd'/%3E%3Ctext x='16' y='22' font-size='17' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'%3EQ%3C/text%3E%3C/svg%3E">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -806,6 +813,20 @@ function vLog(){
  (D.audit||[]).forEach(function(a){var c=co(a.company_id);h+='<tr><td class="mono" style="white-space:nowrap">'+new Date(a.at).toLocaleString('ko-KR')+'</td><td>'+esc(a.actor)+'</td><td>'+esc(c?c.name:(a.company_id||'전체'))+'</td><td><b>'+esc(a.action)+'</b></td><td class="muted" style="max-width:520px;word-break:break-all">'+esc(a.detail)+'</td></tr>';});
  return h+'</tbody></table></div></div>';
 }
+/* ── [r28] 앱으로 설치: 크롬·엣지(PC·안드로이드)는 설치 창, 아이폰은 '홈 화면에 추가' 안내 ── */
+(function(){var dp=null;
+ function ios(){return /iphone|ipad|ipod/i.test(navigator.userAgent);}
+ function alone(){try{return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||!!navigator.standalone;}catch(e){return false;}}
+ function inst(){if(dp){dp.prompt();dp.userChoice.then(function(){dp=null;paint();});}else if(ios()){alert('아이폰·아이패드: 사파리 아래쪽 [공유] 버튼 → [홈 화면에 추가]를 누르면 QUICKOPS 앱이 생겨요.');}}
+ function paint(){['meOut','gbox'].forEach(function(hid,i){var h=document.getElementById(hid),id='qoInst'+i,e=document.getElementById(id);
+   if(!h||alone()||(!dp&&!ios())){if(e)e.remove();return;}
+   if(!e){e=document.createElement('div');e.id=id;e.style.cssText=i?'text-align:center;margin-top:12px':'margin-top:8px';h.parentNode.insertBefore(e,h.nextSibling);
+    var b=document.createElement('button');b.className='btn sm';b.textContent='📲 앱으로 설치';if(!i)b.style.cssText='background:#1e293b;color:#e2e8f0;border-color:#334155';b.onclick=inst;e.appendChild(b);}});}
+ window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;paint();});
+ window.addEventListener('appinstalled',function(){dp=null;paint();try{toast('QUICKOPS 앱이 설치됐어요');}catch(e){}});
+ setInterval(paint,2500);setTimeout(paint,800);
+})();
+
 boot();
 </script>
 </body>
