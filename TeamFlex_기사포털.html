@@ -1483,7 +1483,7 @@ function _tfAskMaster(after){
 /* 자동로그인 된 폰 → 저장된 정보로 출입증 받기 (받기 전까지 서버 요청은 잠깐 대기) */
 var _tfBindRetry=0;
 /* [v991] 앱 버전 보고: 누가 아직 예전 버전을 쓰는지 서버에서 확인 → 모두 새 버전일 때만 잠금을 다시 켬 */
-var TF_APPV='v1008';
+var TF_APPV='v1009';
 /* [v992] 화면 위 이름 아래 줄에 버전 표시 (예: 관리자 · v992) */
 setInterval(function(){try{var h=document.getElementById('har');if(h&&!document.getElementById('tf-ver-tag')){var t=document.createElement('span');t.id='tf-ver-tag';t.textContent=TF_APPV;t.style.cssText='display:inline-block;margin-left:5px;font-size:10px;font-weight:800;opacity:.55;vertical-align:middle;white-space:nowrap';h.appendChild(t);}}catch(e){}},1500);
 function _tfReportVer(){try{if(!window.CU||!CU.name||!sbClient)return;var k='appver:'+CU.name;var v=JSON.stringify({v:TF_APPV,at:new Date().toISOString(),bound:!!(_tfBindSt&&_tfBindSt.ok),role:CU.role||''});
@@ -20764,7 +20764,7 @@ async function loadFreshStatus(){
 
     if(fsRes.error||!fsRes.data||fsRes.data.length===0){
       html+='<div class="empty"><div class="ei">&#x1F33F;</div><p>신선 배송 현황 데이터 없음<br><span style="font-size:11px;color:#999">수량 체크 실행 후 자동으로 업데이트됩니다</span></p></div>';
-      mc.innerHTML=html.replace('__ADMIN_BAR__','');
+      mc.innerHTML=html.replace('__ADMIN_BAR__',(isAdmin&&window.tfFrRemain)?await tfFrRemain.barH():'');   /* [s12] */
       return;
     }
 
@@ -20778,13 +20778,13 @@ async function loadFreshStatus(){
     var _todayStr=kstToday();
     if(snapDate&&snapDate!==_todayStr){
       html+='<div class="empty"><div class="ei">&#x1F33F;</div><p>오늘 신선 현황 없음<br><span style="font-size:11px;color:#999">수량 체크 실행 후 자동으로 업데이트됩니다<br>(매일 00시 기준으로 초기화됩니다)</span></p></div>';
-      mc.innerHTML=html.replace('__ADMIN_BAR__','');
+      mc.innerHTML=html.replace('__ADMIN_BAR__',(isAdmin&&window.tfFrRemain)?await tfFrRemain.barH():'');   /* [s12] */
       return;
     }
 
     if(routes.length===0){
       html+='<div class="card" style="text-align:center;color:#888;padding:24px">배송 현황 없음</div>';
-      mc.innerHTML=html.replace('__ADMIN_BAR__','');
+      mc.innerHTML=html.replace('__ADMIN_BAR__',(isAdmin&&window.tfFrRemain)?await tfFrRemain.barH():'');   /* [s12] */
       return;
     }
 
@@ -21047,7 +21047,8 @@ async function loadFreshStatus(){
           '<span style="font-size:11px;color:#888;font-weight:700">&#x2699;&#xFE0F; 관리자 제어</span>'+
           '<div style="display:flex;gap:6px">'+
             '<button id="fc-fresh-active" onclick="saveFeatureCtrl(\'fresh\',\'active\',!getFeatureCtrl(\'fresh\',\'active\'))" style="padding:4px 12px;border-radius:14px;border:none;background:'+(active?'#2e7d32':'#bdbdbd')+';color:#fff;font-size:11px;font-weight:700;cursor:pointer">'+
-              (active?'&#x2705; 활성화':'&#x26D4; 비활성화')+'</button>'+
+              (active?'&#x2705; 활성화':'&#x26D4; 비활성화')+'</button>'+((window.tfFrRemain)?tfFrRemain.gearH():'')+   /* [s12] 톱니 */
+
             '<button id="fc-fresh-notify" onclick="saveFeatureCtrl(\'fresh\',\'notify\',!getFeatureCtrl(\'fresh\',\'notify\'))" style="padding:4px 12px;border-radius:14px;border:none;background:'+(notify_fc?'#1565c0':'#bdbdbd')+';color:#fff;font-size:11px;font-weight:700;cursor:pointer">'+
               (notify_fc?'&#x1F514; 알림켜짐':'&#x1F515; 알림꺼짐')+'</button>'+
             '<button onclick="toggleFreshNotifyAll('+(!notifyAll)+')" style="padding:4px 12px;border-radius:14px;border:none;background:'+(notifyAll?'#c62828':'#bdbdbd')+';color:#fff;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap">'+
@@ -24728,7 +24729,7 @@ h+=step('✅','기사가 열어서 확인',o&&o.at?hm(o.at):'아직 안 봄',!!(
 })();
 </script>
 <script>/* [s03] 빈칸 수정 */</script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='5aa32d0353';
+window.__TFB='4d98087325';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
@@ -24962,6 +24963,45 @@ setTimeout(chk,20000);setInterval(chk,240000);document.addEventListener('visibil
         log.push('rp '+c.id+' #'+n+' '+rec.last);}
     }catch(e){log.push('RP ERR '+(e.message||e));}finally{BUSY=false;}
     return log.join(' | ');};
+})();
+</script>
+
+<script>
+/* ══════ [s12] 신선 — 남은 인원 알림(직급별) 설정 (tfFrRemain) ══════
+설정: app_settings 'fresh_remain_alert' {on, roles:{대표,관리자,총괄,팀장}, times:['HH:MM'], by, at}
+ - 기사 본인 알림(알림 설정 시간)과는 별개. 여기서 정한 시간에, 체크한 직급에게 "아직 신선이 남은 인원" 목록을 보냄(서버).
+ - 저장값이 없으면 서버 기본: 마감시간(fresh_deadline_time) 1회 · 4직급 모두 */
+(function(){
+  if(window.tfFrRemain)return;var F={};window.tfFrRemain=F;var CFG=null,DR=null;var ROLES=['대표','관리자','총괄','팀장'];
+  function pj(v){try{if(typeof v==='string')v=JSON.parse(v);if(typeof v==='string')v=JSON.parse(v);return v;}catch(e){return null;}}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  async function ddl(){try{var r=await sbClient.from('app_settings').select('value').eq('key','fresh_deadline_time').limit(1);var v=r.data&&r.data[0]&&r.data[0].value;v=String(v==null?'':v).replace(/"/g,'').trim();return /^\d{1,2}:\d{2}$/.test(v)?v:'19:50';}catch(e){return '19:50';}}
+  function norm(c,d){c=c||{};var roles={};ROLES.forEach(function(k){roles[k]=(c.roles&&c.roles[k]===false)?false:true;});var times=(Array.isArray(c.times)?c.times:[]).filter(function(x){return /^\d{2}:\d{2}$/.test(x);});if(!Array.isArray(c.times))times=[d];return {on:c.on!==false,roles:roles,times:times.sort()};}
+  F.load=async function(){var d=await ddl();try{var r=await sbClient.from('app_settings').select('value').eq('key','fresh_remain_alert').maybeSingle();CFG=norm(pj(r&&r.data&&r.data.value),d);}catch(e){CFG=norm(null,d);}return CFG;};
+  /* 신선 현황이 비어 있을 때도 관리자 제어 줄이 보이게 */
+  F.barH=async function(){var na=false;try{var f=await sbClient.from('app_settings').select('value').eq('key','fresh_notify_all').limit(1);if(f.data&&f.data.length){var nv=f.data[0].value;na=(typeof nv==='string')?(nv==='true'||nv==='"true"'):!!nv;}}catch(e){}
+    var a=getFeatureCtrl('fresh','active'),n=getFeatureCtrl('fresh','notify');var b='padding:4px 12px;border-radius:14px;border:none;color:#fff;font-size:11px;font-weight:700;cursor:pointer;';
+    return '<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:#fff;border-radius:10px;margin-bottom:10px;box-shadow:0 1px 4px rgba(0,0,0,.08);border:1px solid #f0f0f0"><span style="font-size:11px;color:#888;font-weight:700">&#x2699;&#xFE0F; 관리자 제어</span><div style="display:flex;gap:6px">'+
+      '<button id="fc-fresh-active" onclick="saveFeatureCtrl(\'fresh\',\'active\',!getFeatureCtrl(\'fresh\',\'active\'))" style="'+b+'background:'+(a?'#2e7d32':'#bdbdbd')+'">'+(a?'&#x2705; 활성화':'&#x26D4; 비활성화')+'</button>'+F.gearH()+
+      '<button id="fc-fresh-notify" onclick="saveFeatureCtrl(\'fresh\',\'notify\',!getFeatureCtrl(\'fresh\',\'notify\'))" style="'+b+'background:'+(n?'#1565c0':'#bdbdbd')+'">'+(n?'&#x1F514; 알림켜짐':'&#x1F515; 알림꺼짐')+'</button>'+
+      '<button onclick="toggleFreshNotifyAll('+(!na)+')" style="'+b+'white-space:nowrap;background:'+(na?'#c62828':'#bdbdbd')+'">'+(na?'&#x2714; PDD알림 ON':'&#x1F515; PDD알림 OFF')+'</button></div></div>';};
+  F.gearH=function(){return '<button onclick="tfFrRemain.open()" title="남은 인원 알림 설정" style="padding:4px 9px;border-radius:14px;border:none;background:#455a64;color:#fff;font-size:12px;font-weight:700;cursor:pointer">&#x2699;&#xFE0F;</button>';};
+  F.close=function(){var o=document.getElementById('frr-ov');if(o)o.remove();DR=null;};
+  function paint(){var o=document.getElementById('frr-body');if(!o||!DR)return;
+    var ck=function(k){return '<label style="display:inline-flex;align-items:center;gap:5px;margin:0;padding:8px 11px;border:1.5px solid '+(DR.roles[k]?'#1565c0':'#cfd8dc')+';border-radius:10px;background:'+(DR.roles[k]?'#e3f2fd':'#fff')+';font-size:13.5px;font-weight:800;color:#263238;cursor:pointer"><input type="checkbox" '+(DR.roles[k]?'checked':'')+' onchange="tfFrRemain._role(\''+k+'\',this.checked)" style="width:17px;height:17px">'+k+'</label>';};
+    o.innerHTML='<label style="display:flex;align-items:center;gap:10px;padding:10px;background:#eef5ff;border-radius:12px;margin-bottom:12px;cursor:pointer"><input type="checkbox" '+(DR.on?'checked':'')+' onchange="tfFrRemain._on(this.checked)" style="width:20px;height:20px"><span style="font-weight:900;color:#123a6b;font-size:14px">남은 인원 알림 사용</span></label>'+
+      '<div style="font-size:12.5px;font-weight:900;color:#37474f;margin-bottom:6px">① 알림 받을 직급</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px">'+ROLES.map(ck).join('')+'</div>'+
+      '<div style="font-size:12.5px;font-weight:900;color:#37474f;margin-bottom:6px">② 보내는 시간</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">'+(DR.times.length?DR.times.map(function(t){return '<span style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:#e3f2fd;border:1px solid #90caf9;font-weight:900;color:#0d47a1;font-size:13.5px">'+esc(t)+'<span onclick="tfFrRemain._del(\''+t+'\')" style="cursor:pointer;color:#1565c0;font-size:15px">&#x2715;</span></span>';}).join(''):'<span style="font-size:12px;color:#c62828;font-weight:700">시간이 없으면 알림이 가지 않아요.</span>')+'</div>'+
+      '<div style="display:flex;gap:6px;align-items:center;margin-bottom:12px"><input id="frr-h" type="number" inputmode="numeric" min="0" max="23" placeholder="시" style="width:64px;padding:9px 6px;border:1.5px solid #b0bec5;border-radius:10px;font-size:15px;font-weight:800;text-align:center"><b>:</b><input id="frr-m" type="number" inputmode="numeric" min="0" max="59" placeholder="분" style="width:64px;padding:9px 6px;border:1.5px solid #b0bec5;border-radius:10px;font-size:15px;font-weight:800;text-align:center"><button onclick="tfFrRemain._add()" style="padding:9px 14px;border:none;border-radius:10px;background:#1565c0;color:#fff;font-weight:800;font-size:13px;cursor:pointer">추가</button></div>'+
+      '<div style="font-size:11.5px;color:#78909c;line-height:1.6;margin-bottom:12px">· 기사 본인에게 가는 신선 알림과는 별개예요(그건 [알림 설정] 시간대로 본인 것만 가요).<br>· 정한 시간에 <b>아직 스캔이 남은 인원 목록</b>을 체크한 직급에게 보내요. 남은 인원이 없으면 보내지 않아요.<br>· 푸시 금지시간·신선 알림꺼짐이면 보내지 않아요.</div>';}
+  F._on=function(v){if(DR){DR.on=!!v;paint();}};F._role=function(k,v){if(DR){DR.roles[k]=!!v;paint();}};F._del=function(t){if(DR){DR.times=DR.times.filter(function(x){return x!==t;});paint();}};
+  F._add=function(){if(!DR)return;var h=parseInt((document.getElementById('frr-h')||{}).value,10),m=parseInt((document.getElementById('frr-m')||{}).value,10);if(!(h>=0&&h<=23)||!(m>=0&&m<=59)){alert('시(0~23)와 분(0~59)을 숫자로 넣어 주세요.');return;}var t=('0'+h).slice(-2)+':'+('0'+m).slice(-2);if(DR.times.indexOf(t)<0)DR.times.push(t);DR.times.sort();paint();};
+  F.open=async function(){if(!(window.CU&&CU.role==='admin')){alert('관리자만 설정할 수 있어요.');return;}F.close();var c=await F.load();DR=JSON.parse(JSON.stringify(c));
+    var o=document.createElement('div');o.id='frr-ov';o.setAttribute('style','position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:10700;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box');o.onclick=function(ev){if(ev.target===o)F.close();};
+    o.innerHTML='<div style="background:#fff;border-radius:18px;padding:18px 16px;width:100%;max-width:420px;max-height:90vh;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,.25)"><div style="display:flex;align-items:center;margin-bottom:4px"><b style="flex:1;font-size:16px;color:#1565c0">&#x2699;&#xFE0F; 남은 인원 알림 설정</b><span onclick="tfFrRemain.close()" style="font-size:22px;color:#757575;cursor:pointer;line-height:1">&#x2715;</span></div><div style="font-size:11.5px;color:#8090a0;margin-bottom:12px">정한 시간까지 신선이 안 끝난 인원을 누구에게 알릴지 정해요.</div><div id="frr-body"></div><button onclick="tfFrRemain.save()" style="width:100%;padding:14px;background:linear-gradient(135deg,#1565c0,#0d3e80);color:#fff;border:none;border-radius:13px;font-weight:900;font-size:15px;cursor:pointer">저장</button></div>';
+    document.body.appendChild(o);paint();};
+  F.save=async function(){if(!DR)return;var v={on:!!DR.on,roles:DR.roles,times:DR.times,by:(window.CU&&CU.name)||'',at:new Date().toISOString()};
+    try{var r=await sbClient.from('app_settings').upsert({key:'fresh_remain_alert',value:JSON.stringify(v)},{onConflict:'key'});if(r&&r.error)throw r.error;CFG=norm(v,'19:50');F.close();try{showToast('&#x2699;&#xFE0F; 남은 인원 알림 설정 저장됨',true);}catch(e){}}catch(e){alert('저장 실패: '+((e&&e.message)||e));}};
 })();
 </script>
 </body></html>
