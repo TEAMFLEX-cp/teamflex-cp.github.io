@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ko"><head><script>/* [co-shim] 업체 앱 사본 (sowon) — 원본 v1009 / df6efa29 */(function(){var CO='sowon',P='co.'+CO+':';window.TF_COMPANY=CO;window.__QO={url:'https://czpinyfirgvkhdfnvkls.supabase.co',key:'sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN'};window.TF_CO_BUILD='sowon/v1009/df6efa29';
+<!DOCTYPE html><html lang="ko"><head><script>/* [co-shim] 업체 앱 사본 (sowon) — 원본 v1010 / b6483bf7 */(function(){var CO='sowon',P='co.'+CO+':';window.TF_COMPANY=CO;window.__QO={url:'https://czpinyfirgvkhdfnvkls.supabase.co',key:'sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN'};window.TF_CO_BUILD='sowon/v1010/b6483bf7';
 try{var raw=window.localStorage;var keys=function(){var a=[];for(var i=0;i<raw.length;i++){var k=raw.key(i);if(k&&k.indexOf(P)===0)a.push(k);}return a;};
 var W={getItem:function(k){return raw.getItem(P+k);},setItem:function(k,v){return raw.setItem(P+k,String(v));},removeItem:function(k){return raw.removeItem(P+k);},clear:function(){keys().forEach(function(k){raw.removeItem(k);});},key:function(n){var a=keys();return n<a.length?a[n].slice(P.length):null;}};
 Object.defineProperty(W,'length',{get:function(){return keys().length;}});Object.defineProperty(window,'localStorage',{configurable:true,get:function(){return W;}});window.__CO_LS_OK=(window.localStorage===W);}catch(e){window.__CO_LS_OK=false;}
@@ -1036,6 +1036,7 @@ setTimeout(hide,3500);})();</script>
       <div class="fg"><label>제목</label><input type="text" id="ann-title-inp" placeholder="공지 제목"></div>
       <div class="fg"><label>내용</label><textarea class="ann-input" id="ann-body-inp" placeholder="공지 내용을 입력하세요..."></textarea></div>
       <div class="fg" style="margin-top:2px"><label style="font-size:13px;font-weight:700;color:#333;margin-bottom:7px;display:block">📷 사진 첨부 <span style="font-size:11px;color:#888;font-weight:400">(선택 · 여러 장)</span></label>
+        <div style="font-size:11.5px;color:#1565c0;background:#eef5ff;border-radius:8px;padding:6px 9px;margin-bottom:8px;line-height:1.5">💡 PC에서 엑셀·한글 등의 내용을 <b>복사해서 위 내용 칸에 붙여넣으면</b>, 글·사진이 보이는 그대로 <b>사진 한 장</b>으로 첨부돼요.</div>
         <div style="display:flex;gap:8px;margin-bottom:8px">
           <button type="button" onclick="annPickPhoto(true)" style="flex:1;padding:9px 4px;background:#e8f5e9;color:#2e7d32;border:1.5px solid #a5d6a7;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer">📷 촬영</button>
           <button type="button" onclick="annPickPhoto(false)" style="flex:1;padding:9px 4px;background:#e8eaf6;color:#3949ab;border:1.5px solid #9fa8da;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer">🖼️ 사진첩</button>
@@ -1517,7 +1518,7 @@ function _tfAskMaster(after){
 /* 자동로그인 된 폰 → 저장된 정보로 출입증 받기 (받기 전까지 서버 요청은 잠깐 대기) */
 var _tfBindRetry=0;
 /* [v991] 앱 버전 보고: 누가 아직 예전 버전을 쓰는지 서버에서 확인 → 모두 새 버전일 때만 잠금을 다시 켬 */
-var TF_APPV='v1009';
+var TF_APPV='v1010';
 /* [v992] 화면 위 이름 아래 줄에 버전 표시 (예: 관리자 · v992) */
 setInterval(function(){try{var h=document.getElementById('har');if(h&&!document.getElementById('tf-ver-tag')){var t=document.createElement('span');t.id='tf-ver-tag';t.textContent=TF_APPV;t.style.cssText='display:inline-block;margin-left:5px;font-size:10px;font-weight:800;opacity:.55;vertical-align:middle;white-space:nowrap';h.appendChild(t);}}catch(e){}},1500);
 function _tfReportVer(){try{if(!window.CU||!CU.name||!sbClient)return;var k='appver:'+CU.name;var v=JSON.stringify({v:TF_APPV,at:new Date().toISOString(),bound:!!(_tfBindSt&&_tfBindSt.ok),role:CU.role||''});
@@ -25022,7 +25023,7 @@ document.addEventListener('DOMContentLoaded',wrap);setTimeout(wrap,1500);
 window._coApprovers=async function(fallback){try{var r=await sbClient.from('drivers').select('name,role,status').in('role',['leader','admin']);var s={};(r.data||[]).forEach(function(d){if(d.name&&d.status!=='rejected')s[d.name]=1;});var a=Object.keys(s);return a.length?a:(fallback||[]);}catch(e){return fallback||[];}};
 })();
 </script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='2874532ce0';
+window.__TFB='c1e1cb79a7';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
@@ -25295,6 +25296,25 @@ setTimeout(chk,20000);setInterval(chk,240000);document.addEventListener('visibil
     document.body.appendChild(o);paint();};
   F.save=async function(){if(!DR)return;var v={on:!!DR.on,roles:DR.roles,times:DR.times,by:(window.CU&&CU.name)||'',at:new Date().toISOString()};
     try{var r=await sbClient.from('app_settings').upsert({key:'fresh_remain_alert',value:JSON.stringify(v)},{onConflict:'key'});if(r&&r.error)throw r.error;CFG=norm(v,'19:50');F.close();try{showToast('&#x2699;&#xFE0F; 남은 인원 알림 설정 저장됨',true);}catch(e){}}catch(e){alert('저장 실패: '+((e&&e.message)||e));}};
+})();
+</script>
+
+<script>
+/* [s13] 공지 작성칸 붙여넣기 → 그림이 있으면 사진 첨부로 */
+(function(){
+  if(window._tfAnnPasteOn)return;window._tfAnnPasteOn=1;
+  document.addEventListener('paste',function(e){try{
+    var m=document.getElementById('ann-write-modal');if(!m||m.style.display==='none')return;
+    var t=e.target;if(!t||!m.contains(t))return;
+    var cd=e.clipboardData;if(!cd||!cd.items)return;var imgs=[];
+    for(var i=0;i<cd.items.length;i++){var it=cd.items[i];if(it.kind==='file'&&/^image\//.test(it.type)){var f=it.getAsFile();if(f)imgs.push(f);}}
+    if(!imgs.length)return;                       // 그림이 없으면 평소처럼 글자 붙여넣기
+    e.preventDefault();
+    imgs.forEach(function(f,i){var ext=(f.type.split('/')[1]||'png').replace('jpeg','jpg');var nf=f;try{nf=new File([f],'paste-'+Date.now()+'-'+i+'.'+ext,{type:f.type});}catch(_e){}_annPhotos.push(nf);});
+    if(typeof annRenderPreview==='function')annRenderPreview();
+    try{var p=document.getElementById('ann-fpreview');if(p&&p.scrollIntoView)p.scrollIntoView({block:'nearest'});}catch(_e){}
+    try{showToast('🖼️ 붙여넣은 내용을 보이는 그대로 사진 '+imgs.length+'장으로 첨부했어요',true);}catch(_e){}
+  }catch(err){}},true);
 })();
 </script>
 </body></html>
