@@ -1483,7 +1483,7 @@ function _tfAskMaster(after){
 /* 자동로그인 된 폰 → 저장된 정보로 출입증 받기 (받기 전까지 서버 요청은 잠깐 대기) */
 var _tfBindRetry=0;
 /* [v991] 앱 버전 보고: 누가 아직 예전 버전을 쓰는지 서버에서 확인 → 모두 새 버전일 때만 잠금을 다시 켬 */
-var TF_APPV='v1007';
+var TF_APPV='v1008';
 /* [v992] 화면 위 이름 아래 줄에 버전 표시 (예: 관리자 · v992) */
 setInterval(function(){try{var h=document.getElementById('har');if(h&&!document.getElementById('tf-ver-tag')){var t=document.createElement('span');t.id='tf-ver-tag';t.textContent=TF_APPV;t.style.cssText='display:inline-block;margin-left:5px;font-size:10px;font-weight:800;opacity:.55;vertical-align:middle;white-space:nowrap';h.appendChild(t);}}catch(e){}},1500);
 function _tfReportVer(){try{if(!window.CU||!CU.name||!sbClient)return;var k='appver:'+CU.name;var v=JSON.stringify({v:TF_APPV,at:new Date().toISOString(),bound:!!(_tfBindSt&&_tfBindSt.ok),role:CU.role||''});
@@ -3620,6 +3620,7 @@ async function openNotifCfg(feat){
   if(!(CU&&CU.role==='admin'))return;
   if(_notifTargets===null){try{await loadNotifTargets();}catch(e){}}
   var cfg=notifCfgOf(feat);var roles=cfg.roles||{};
+if(feat==='misdelivery'&&window.tfMdRp){try{await tfMdRp.cfg(true);}catch(_e){}}   /* [s11] */
   var label=NOTIF_LABEL[feat]||feat;var note=NOTIF_NOTE[feat]||'아래에서 체크한 역할에게 발송됩니다.';
   var on=(cfg.on!==false);
   var ROLES=['총괄','팀장','조장','기사'];
@@ -3627,13 +3628,13 @@ async function openNotifCfg(feat){
   var old=document.getElementById('notifcfg-pop');if(old)old.remove();
   var pop=document.createElement('div');pop.id='notifcfg-pop';pop.style.cssText='position:fixed;inset:0;z-index:10700;display:flex;flex-direction:column;justify-content:flex-end';
   pop.innerHTML='<div onclick="var p=document.getElementById(\'notifcfg-pop\');if(p)p.remove();" style="flex:1;background:rgba(0,0,0,.45)"></div>'+
-    '<div style="background:#fff;border-radius:22px 22px 0 0;max-height:86vh;display:flex;flex-direction:column;padding:16px 16px 26px">'+
+    '<div style="background:#fff;border-radius:22px 22px 0 0;max-height:86vh;display:flex;flex-direction:column;padding:16px 16px 26px;overflow-y:auto">'+
     '<div style="width:40px;height:4px;background:#e0e0e0;border-radius:2px;margin:0 auto 12px"></div>'+
     '<div style="font-size:16px;font-weight:900;color:#1565c0;text-align:center">🔔 '+label+' 알림 대상</div>'+
     '<div style="font-size:11.5px;color:#8090a0;text-align:center;margin:6px 10px 12px;line-height:1.6">'+note+'</div>'+
     '<label style="display:flex;align-items:center;gap:12px;padding:12px 10px;background:#eef5ff;border-radius:12px;margin-bottom:8px;cursor:pointer"><input type="checkbox" id="ntf-on" '+(on?'checked':'')+' style="width:20px;height:20px"><span style="flex:1;font-weight:900;color:#123a6b">이 탭 알림 사용</span></label>'+
     '<label style="display:flex;align-items:center;gap:12px;padding:11px 10px;background:#f6f8fc;border-radius:12px;margin-bottom:6px;cursor:pointer"><input type="checkbox" id="ntf-all" onchange="_ntfAll(this.checked)" style="width:20px;height:20px"><span style="flex:1;font-weight:800;color:#3a4a5a">전체 역할 선택</span></label>'+
-    '<div style="border:1px solid #eef2f6;border-radius:12px;overflow:hidden">'+rows+'</div>'+
+    '<div style="border:1px solid #eef2f6;border-radius:12px;overflow:hidden;flex-shrink:0">'+rows+'</div>'+((feat==='misdelivery'&&window.tfMdRp)?tfMdRp.cfgH():'')+
     '<button onclick="saveNotifCfg(\''+feat+'\')" style="margin-top:14px;width:100%;padding:15px;background:linear-gradient(135deg,#1565c0,#0d3e80);color:#fff;border:none;border-radius:13px;font-weight:900;font-size:15px">저장</button>'+
     '</div>';
   document.body.appendChild(pop);
@@ -3641,7 +3642,8 @@ async function openNotifCfg(feat){
 function _ntfAll(on){var p=document.getElementById('notifcfg-pop');if(!p)return;p.querySelectorAll('input[data-role]').forEach(function(cb){cb.checked=on;});}
 async function saveNotifCfg(feat){
   var p=document.getElementById('notifcfg-pop');if(!p)return;
-  var roles={};p.querySelectorAll('input[data-role]').forEach(function(cb){roles[cb.getAttribute('data-role')]=cb.checked;});
+  if(feat==='misdelivery'&&window.tfMdRp){if(!(await tfMdRp.cfgSave()))return;}   /* [s11] */
+var roles={};p.querySelectorAll('input[data-role]').forEach(function(cb){roles[cb.getAttribute('data-role')]=cb.checked;});
   var on=(document.getElementById('ntf-on')||{}).checked!==false;
   if(_notifTargets===null)_notifTargets={};if(!_notifTargets)_notifTargets={};
   _notifTargets[feat]={on:on,roles:roles};
@@ -18241,8 +18243,9 @@ function pbReassign(id){
   if(!nm||nm===cur)return;
   var db=(typeof getDB==='function')?getDB():{};
   if(!db[nm]){ if(!confirm('"'+nm+'" 은(는) 기사 명단에 없습니다.\n그래도 이 이름으로 넘길까요?'))return; }
-  var _el=document.getElementById('pb-rsn');var _prev=((_el?_el.value:(it.reason||''))||'').trim();var _d=new Date();var _note='( '+cur+' → '+nm+' 이관 - '+(_d.getMonth()+1)+'월'+_d.getDate()+'일 '+('0'+_d.getHours()).slice(-2)+':'+('0'+_d.getMinutes()).slice(-2)+' )';var _rsn=(_prev?_prev+String.fromCharCode(10):'')+_note;pbUpd(id,{driver_name:nm,status:'pending',reason:_rsn,reject_reason:'',approved_by:''});
-  try{if(typeof showToast==='function')showToast('🔀 '+cur+' → '+nm+' 재배정 · 소명 초기화(미작성)',true);}catch(e){}
+  var _el=document.getElementById('pb-rsn');var _prev=((_el?_el.value:(it.reason||''))||'').trim();var _d=new Date();var _note='( '+cur+' → '+nm+' 이관 - '+(_d.getMonth()+1)+'월'+_d.getDate()+'일 '+('0'+_d.getHours()).slice(-2)+':'+('0'+_d.getMinutes()).slice(-2)+' )';var _rsn=(_prev?_prev+String.fromCharCode(10):'')+_note;
+/* [s11] 기사 본인은 '남의 이름으로 바꾸는 저장'이 DB 보안규칙에 막혀 실패했음 → 본인 건인지 확인하는 DB 함수(pb_reassign)로 넘김 */
+(async function(){try{var r=await sbClient.rpc('pb_reassign',{p_id:id,p_to:nm,p_reason:_rsn});if(r&&r.error)throw r.error;Object.assign(it,{driver_name:nm,status:'pending',reason:_rsn,reject_reason:'',approved_by:''});try{if(typeof showToast==='function')showToast('🔀 '+cur+' → '+nm+' 재배정 · 소명 초기화(미작성)',true);}catch(e){}}catch(e){try{if(typeof showToast==='function')showToast('재배정 실패: '+((e&&e.message)||e),false);else alert('재배정 실패: '+((e&&e.message)||e));}catch(_e){}}pbCloseOv();pbRender();})();
 }
 function pbRevert(id){pbUpd(id,{status:'pending'});}
 function pbDownload(){
@@ -23931,6 +23934,7 @@ window.mdConvertToNotice=mdConvertToNotice;
       var q=L.filter(function(o){return o.status==='queued';}).sort(function(a,b){return String(a.appAt||a.accAt||a.at).localeCompare(String(b.appAt||b.accAt||b.at));})[0];
       if(q)log.push(await process(q));
       try{if(window.tfAutoLoss){var _al=await window.tfAutoLoss.tick();if(_al)log.push(_al);}}catch(_e){log.push('AL ERR '+(_e.message||_e));}
+try{if(window.tfMdRp){var _rp=await window.tfMdRp.tick();if(_rp)log.push(_rp);}}catch(_e){log.push('RP ERR '+(_e.message||_e));}   /* [s11] */
     }catch(e){log.push('ERR '+(e.message||e));}finally{BUSY=false;}
     return log.join(' | ')||'idle';};
   async function finish(o,st,msg,extra){o.status=st;o.res=Object.assign({msg:msg,at:new Date().toISOString()},extra||{});o.seen={};hist(o,st,'서버',msg);await put(o);
@@ -24595,15 +24599,15 @@ window.mdConvertToNotice=mdConvertToNotice;
   /* 목록용: 보이는 건들의 기록 한 번에 읽기 */
   M.loadFor=async function(cases){
     if(!(window.CU&&(CU.role==='admin'||CU.role==='leader'))||!cases||!cases.length||!window.sbClient)return;
-    var keys=[];cases.forEach(function(c){if(c&&c.id!=null){keys.push('mdn:'+c.id+':p','mdn:'+c.id+':d','mdn:'+c.id+':o');}});
+    var keys=[];cases.forEach(function(c){if(c&&c.id!=null){keys.push('mdn:'+c.id+':p','mdn:'+c.id+':d','mdn:'+c.id+':o','mdn:'+c.id+':r');}});
     var map={};
     for(var i=0;i<keys.length;i+=90){
       try{var r=await sbClient.from('app_settings').select('key,value').in('key',keys.slice(i,i+90));((r&&r.data)||[]).forEach(function(x){map[x.key]=pj(x.value);});}catch(e){}
     }
-    cases.forEach(function(c){if(!c||c.id==null)return;var o={p:map['mdn:'+c.id+':p']||null,d:map['mdn:'+c.id+':d']||null,o:map['mdn:'+c.id+':o']||null};c._mdn=(o.p||o.d||o.o)?o:null;});
+    cases.forEach(function(c){if(!c||c.id==null)return;var o={p:map['mdn:'+c.id+':p']||null,d:map['mdn:'+c.id+':d']||null,o:map['mdn:'+c.id+':o']||null,r:map['mdn:'+c.id+':r']||null};c._mdn=(o.p||o.d||o.o)?o:null;});
   };
   M.loadOne=async function(cid){
-    var keys=['mdn:'+cid+':p','mdn:'+cid+':d','mdn:'+cid+':o'],o={p:null,d:null,o:null};
+    var keys=['mdn:'+cid+':p','mdn:'+cid+':d','mdn:'+cid+':o','mdn:'+cid+':r'],o={p:null,d:null,o:null,r:null};
     try{var r=await sbClient.from('app_settings').select('key,value').in('key',keys);((r&&r.data)||[]).forEach(function(x){o[x.key.split(':')[2]]=pj(x.value);});}catch(e){}
     return o;
   };
@@ -24614,6 +24618,7 @@ window.mdConvertToNotice=mdConvertToNotice;
   M.chip=function(c,isAdmin,isLeader){
     if(!(isAdmin||isLeader))return '';var s=stOf(c&&c._mdn);if(!s)return '';
     var S={ok:['✅','확인','#1b5e20','#e8f5e9','#a5d6a7','기사가 열어서 확인함'],sent:['📲','푸시','#0d47a1','#e3f2fd','#90caf9','푸시 보냄 · 아직 안 봄'],q:['🌙','대기','#455a64','#eceff1','#b0bec5','금지시간 · 아침에 발송'],x:['✕','','#fff','#e53935','#e53935','알림이 안 감']}[s];
+try{var _rr=c._mdn&&c._mdn.r;if(s==='sent'&&_rr&&_rr.n>0)S=['🔁','재알림 '+_rr.n+'회','#e65100','#fff3e0','#ffb74d','안 열어봐서 다시 보냄 ('+_rr.n+'회)'];}catch(_e){}   /* [s11] */
     return '<span class="mdn-chip" title="'+S[5]+'" style="display:inline-flex;align-items:center;gap:1px;flex-shrink:0;white-space:nowrap;font-size:10px;font-weight:900;line-height:1.3;padding:2px 5px;border-radius:7px;color:'+S[2]+';background:'+S[3]+';border:1px solid '+S[4]+'">'+S[0]+(S[1]?'<span class="mdn-tx">'+S[1]+'</span>':'')+'</span>';
   };
   /* 기사 본인이 열었을 때 → 확인 기록(최초 1회만) */
@@ -24651,7 +24656,8 @@ window.mdConvertToNotice=mdConvertToNotice;
     if(p&&p.st==='queued')h+=step('🌙','금지시간 · 아침에 모아서 발송',p.at?hm(p.at):'',true,'#546e7a');
     else h+=step('📲',(p&&p.why==='dup'?'푸시 보냄 (오늘 먼저 보낸 미반납 알림)':'푸시 보냄')+(p&&p.by&&p.by!=='server'&&p.by!=='backfill'?' ('+esc(p.by)+')':''),p&&p.at?hm(p.at):'',!!p,'#1565c0');
     h+=step('📱',esc(c.driver_name||'기사')+' 폰에 도착',d&&d.at?hm(d.at):'아직',!!(d&&d.at),'#1565c0');
-    h+=step('✅','기사가 열어서 확인',o&&o.at?hm(o.at):'아직 안 봄',!!(o&&o.at),'#2e7d32');
+    try{var _r=m&&m.r;if(_r&&_r.n>0)h+=step('🔁','미확인 재알림 '+_r.n+'회'+(_r.max?' (최대 '+_r.max+'회)':''),(_r.times||[]).slice(-3).map(function(x){return hm(x).split(' ')[1];}).join(' · '),true,'#e65100');}catch(_e){}   /* [s11] */
+h+=step('✅','기사가 열어서 확인',o&&o.at?hm(o.at):'아직 안 봄',!!(o&&o.at),'#2e7d32');
     h+=step('💬','기사 답변',rep||'아직 없음',!!rep,'#6a1b9a');
     if(c.status==='pending'||c.status==='rejected')h+=resend;
     return h+'</div>';
@@ -24722,7 +24728,7 @@ window.mdConvertToNotice=mdConvertToNotice;
 })();
 </script>
 <script>/* [s03] 빈칸 수정 */</script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='2dcf0f69f2';
+window.__TFB='5aa32d0353';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
@@ -24887,6 +24893,75 @@ setTimeout(chk,20000);setInterval(chk,240000);document.addEventListener('visibil
   function start(){wrapDetail();X.load(true);setInterval(function(){wrapDetail();if(document.visibilityState!=='hidden')X.load();},60000);}
   if(document.readyState==='complete')setTimeout(start,2500);else window.addEventListener('load',function(){setTimeout(start,2500);});
   setTimeout(function(){wrapDetail();X.load();},9000);
+})();
+</script>
+
+<script>
+/* ══════ [s11] 인입 푸시 미확인 재알림 (tfMdRp) ══════
+설정: app_settings 'md_repush' {on,min,max,by,at}   (오배송 알림 설정 창 아래 칸)
+기록: app_settings 'mdn:<caseId>:r' {n,at,times:[iso],max,last}
+처리: 서버 처리기(tfSreq.workerTick, 1분마다) 안에서 tick() → 앱을 꺼도 동작
+대상: 미답변 + 기사 지정 + 첫 푸시 성공(mdn:p st=sent) + 기사가 아직 안 열어봄(mdn:o 없음) + 마지막 발송 후 min분 경과 + n<max
+제외: 푸시 금지시간, 이 탭 알림 꺼짐, 3일 지난 미응답 건, 같은 송장의 예전 건 */
+(function(){
+  if(window.tfMdRp)return;var R={};window.tfMdRp=R;var CFG=null,AT=0,BUSY=false;
+  var TT={'오배송':'🚨 오배송 처리 요청','미반납':'📋 미반납 알림','오회수':'🔄 오회수 알림','수기회수':'🔁 수기회수 요청','기타':'📩 기타 인입 알림'};
+  function pj(v){try{if(typeof v==='string')v=JSON.parse(v);if(typeof v==='string')v=JSON.parse(v);return v;}catch(e){return null;}}
+  function def(){return {on:false,min:30,max:5};}
+  function nm(x){try{if(typeof norm_name_js==='function')return norm_name_js(x);}catch(e){}return String(x||'').trim();}
+  R.cfg=async function(force){if(CFG&&!force&&Date.now()-AT<30000)return CFG;
+    try{var r=await sbClient.from('app_settings').select('value').eq('key','md_repush').maybeSingle();if(r&&r.error)throw r.error;CFG=Object.assign(def(),pj(r&&r.data&&r.data.value)||{});AT=Date.now();}catch(e){CFG=CFG||def();}
+    return CFG;};
+  R.cfgH=function(){var c=CFG||def();
+    return '<div style="border:1.5px solid #ffcc80;border-radius:12px;padding:10px 12px;margin-top:10px;background:#fffaf2">'+
+      '<div style="font-size:13.5px;font-weight:900;color:#e65100;margin-bottom:6px">🔁 미확인 재알림</div>'+
+      '<label style="display:flex;align-items:center;gap:10px;padding:2px 0 8px;cursor:pointer"><input type="checkbox" id="mdrp-on" '+(c.on?'checked':'')+' style="width:20px;height:20px"><span style="font-weight:800;color:#5d4037;font-size:14px">푸시를 안 열어보면 다시 보내기</span></label>'+
+      '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;font-weight:800;color:#5d4037"><input type="number" id="mdrp-min" inputmode="numeric" min="5" max="720" value="'+(+c.min||30)+'" style="width:68px;padding:8px 6px;border:1.5px solid #ffb74d;border-radius:9px;font-size:15px;font-weight:800;text-align:center"><span>분마다</span><span style="color:#bbb">·</span><span>최대</span><input type="number" id="mdrp-max" inputmode="numeric" min="1" max="20" value="'+(+c.max||5)+'" style="width:60px;padding:8px 6px;border:1.5px solid #ffb74d;border-radius:9px;font-size:15px;font-weight:800;text-align:center"><span>회</span></div>'+
+      '<div style="font-size:11.5px;color:#8d6e63;line-height:1.6;margin-top:8px">· 담당 기사가 그 건을 <b>열어서 확인하면 바로 멈춰요.</b><br>· 기사가 답변했거나 처리완료된 건도 멈춰요.<br>· 푸시 금지시간에는 보내지 않고, 금지시간이 끝나면 다시 이어져요.</div></div>';};
+  /* 알림 설정 창의 [저장] 때 같이 저장. 잘못된 값이면 false */
+  R.cfgSave=async function(){var a=document.getElementById('mdrp-on'),b=document.getElementById('mdrp-min'),c=document.getElementById('mdrp-max');if(!a||!b||!c)return true;
+    var mi=parseInt(b.value,10),mx=parseInt(c.value,10);
+    if(!(mi>=5&&mi<=720)){alert('재알림 간격은 5~720분 사이로 넣어 주세요.');b.focus();return false;}
+    if(!(mx>=1&&mx<=20)){alert('재알림 최대 횟수는 1~20 사이로 넣어 주세요.');c.focus();return false;}
+    var v={on:!!a.checked,min:mi,max:mx,by:(window.CU&&CU.name)||'',at:new Date().toISOString()};
+    try{var r=await sbClient.from('app_settings').upsert({key:'md_repush',value:JSON.stringify(v)},{onConflict:'key'});if(r&&r.error)throw r.error;CFG=v;AT=Date.now();return true;}
+    catch(e){alert('재알림 설정 저장 실패: '+((e&&e.message)||e));return false;}};
+  /* 지금 다시 보낼 건 고르기 (보내지는 않음) */
+  R.pick=async function(cfg){
+    var since=new Date(Date.now()-15*86400000).toISOString();
+    var r=await sbClient.from('misdelivery_cases').select('id,category,status,waybill_no,created_at,occurred_at,driver_name,route').eq('status','pending').not('driver_name','is',null).gte('created_at',since).limit(2000);
+    if(r&&r.error)throw new Error(r.error.message);
+    try{if(window.tfMdExt)await tfMdExt.load();}catch(e){}
+    var L=((r&&r.data)||[]).filter(function(c){if(!String(c.driver_name||'').trim())return false;try{if(typeof _mdNoAction==='function'&&_mdNoAction(c))return false;}catch(e){}return true;});
+    try{if(typeof _mdLatestOnly==='function')L=_mdLatestOnly(L);}catch(e){}
+    var keys=[];L.forEach(function(c){keys.push('mdn:'+c.id+':p','mdn:'+c.id+':o','mdn:'+c.id+':r');});var map={};
+    for(var i=0;i<keys.length;i+=90){var q=await sbClient.from('app_settings').select('key,value').in('key',keys.slice(i,i+90));if(q&&q.error)throw new Error(q.error.message);((q&&q.data)||[]).forEach(function(x){map[x.key]=pj(x.value);});}
+    var now=Date.now(),out=[];
+    L.forEach(function(c){var p=map['mdn:'+c.id+':p'],o=map['mdn:'+c.id+':o'],rr=map['mdn:'+c.id+':r']||null;
+      if(!p||p.st!=='sent'||!p.at)return;if(o&&o.at)return;if(p.d&&nm(p.d)!==nm(c.driver_name))return;
+      var n=(rr&&+rr.n)||0;if(n>=cfg.max)return;
+      var last=new Date(p.at).getTime();if(rr&&rr.at){var t2=new Date(rr.at).getTime();if(t2>last)last=t2;}
+      if(isNaN(last)||now-last<cfg.min*60000)return;
+      try{if(typeof pushGateAllows==='function'&&!pushGateAllows('misdelivery',c.driver_name))return;}catch(e){}
+      out.push({c:c,n:n,rr:rr});});
+    return out;};
+  R.tick=async function(){if(BUSY)return '';BUSY=true;var log=[];
+    try{var cfg=await R.cfg(true);if(!cfg||!cfg.on)return '';
+      try{if(typeof isQuietHour==='function'&&isQuietHour())return '';}catch(e){}
+      try{var nc=(typeof notifCfgOf==='function')?notifCfgOf('misdelivery'):null;if(nc&&nc.on===false)return '';}catch(e){}
+      var P=await R.pick(cfg);
+      for(var i=0;i<P.length&&i<15;i++){var c=P[i].c,n=P[i].n+1,rr=P[i].rr;var dn=String(c.driver_name||'').trim();if(!dn)continue;
+        var cat=c.category||'오배송';var body='[재알림 '+n+'회] '+(c.route?('['+c.route+'] '):'')+(c.waybill_no?('운송장 '+String(c.waybill_no).trim().split(/\s+/)[0]+' '):'')+'아직 확인 전이에요. 앱 인입 탭에서 확인해 주세요.';
+        var payload={title:TT[cat]||TT['오배송'],body:body.slice(0,200),driver_name:dn,data:{url:'/?tab=md',caseId:String(c.id),type:'misdelivery_new'}};
+        var sent=-1,ok=false,blocked=false;
+        try{var f=await fetch(SB_URL+'/functions/v1/send-push',{method:'POST',headers:{'Content-Type':'application/json','apikey':SB_KEY},body:JSON.stringify(payload)});ok=f.ok;try{var j=await f.json();sent=Number(j&&j.sent);if(j&&j.blocked)blocked=true;}catch(e){}}catch(e){ok=false;}
+        if(blocked){log.push('rp blocked');break;}
+        var iso=new Date().toISOString();
+        var rec={n:n,at:iso,times:((rr&&rr.times)||[]).concat([iso]).slice(-20),max:cfg.max,last:(ok&&sent>0)?'sent':(ok?'nosub':'err')};
+        try{await sbClient.from('app_settings').upsert({key:'mdn:'+c.id+':r',value:JSON.stringify(rec)},{onConflict:'key'});}catch(e){}
+        log.push('rp '+c.id+' #'+n+' '+rec.last);}
+    }catch(e){log.push('RP ERR '+(e.message||e));}finally{BUSY=false;}
+    return log.join(' | ');};
 })();
 </script>
 </body></html>
