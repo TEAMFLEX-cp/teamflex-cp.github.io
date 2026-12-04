@@ -123,7 +123,7 @@ img{max-width:100%}.seg{flex-wrap:wrap;max-width:100%}.card{overflow-wrap:break-
 </style>
 </head>
 <body>
-<div id="gate" class="gate"><div class="box" id="gbox"><div class="logo" style="margin:0 auto;width:48px;height:48px;font-size:22px">Q</div><h2>QUICKOPS</h2><p id="gmsg">불러오는 중…</p><a id="glink" class="hide" href="/">팀플 앱 열기</a></div></div>
+<div id="gate" class="gate"><div class="box" id="gbox"><div class="logo" style="margin:0 auto;width:48px;height:48px;font-size:22px">Q</div><h2>QUICKOPS</h2><p id="gmsg">불러오는 중…</p><a id="glink" class="hide" href="https://teamflex-cp.github.io/">팀플 앱 열기</a></div></div>
 <div id="app" class="app hide">
  <div class="scrim" onclick="navOpen(0)"></div>
  <aside class="side">
@@ -487,9 +487,11 @@ async function tfMgrSave(){var p={id:'',login_id:val('tm_id').toLowerCase(),name
 
 /* ── [r23] 업데이트 배포: 팀플 앱(원본) 버전 ↔ 업체 앱 버전 비교 + 배포 요청 기록 ── */
 var UPD=null;
+/* [r33] 퀵옵스가 전용 주소에 있어도 앱 버전은 앱이 있는 주소에서 확인 */
+var APP_ORIGIN=(location.hostname==='teamflex-cp.github.io')?'':'https://teamflex-cp.github.io';
 async function updLoad(){var o={tf:null,cos:{},req:null,log:[]};
- try{var t=await (await fetch('/index.html?x='+Date.now(),{cache:'no-store'})).text();var m=t.match(/TF_APPV='([^']+)'/);o.tf=m?m[1]:null;}catch(e){}
- await Promise.all((D.companies||[]).filter(function(c){return !c.is_owner&&c.status!=='applied';}).map(async function(c){try{var t=await (await fetch('/c/'+c.id+'/index.html?x='+Date.now(),{cache:'no-store'})).text();var m=t.match(/TF_CO_BUILD='([^']+)'/);o.cos[c.id]=m?m[1].split('/'):null;}catch(e){o.cos[c.id]=null;}}));
+ try{var t=await (await fetch(APP_ORIGIN+'/index.html?x='+Date.now(),{cache:'no-store'})).text();var m=t.match(/TF_APPV='([^']+)'/);o.tf=m?m[1]:null;}catch(e){}
+ await Promise.all((D.companies||[]).filter(function(c){return !c.is_owner&&c.status!=='applied';}).map(async function(c){try{var t=await (await fetch(APP_ORIGIN+'/c/'+c.id+'/index.html?x='+Date.now(),{cache:'no-store'})).text();var m=t.match(/TF_CO_BUILD='([^']+)'/);o.cos[c.id]=m?m[1].split('/'):null;}catch(e){o.cos[c.id]=null;}}));
  try{o.req=await coGet('qo_deploy_req');}catch(e){}try{o.log=(await coGet('qo_deploy_log'))||[];}catch(e){}
  UPD=o;if(VIEW==='upd')render();}
 function vUpd(){var h='<h1>업데이트 배포</h1><p class="subt">팀플 앱에서 먼저 시험하고 확인이 끝나면, 여기서 <b>모든 업체 앱에 같은 업데이트</b>를 배포해요. 업체마다 로고·이름·창고·설정은 그대로 두고 기능만 바뀌어요.</p>';
@@ -848,7 +850,7 @@ function vLog(){
  (D.audit||[]).forEach(function(a){var c=co(a.company_id);h+='<tr><td class="mono" style="white-space:nowrap">'+new Date(a.at).toLocaleString('ko-KR')+'</td><td>'+esc(a.actor)+'</td><td>'+esc(c?c.name:(a.company_id||'전체'))+'</td><td><b>'+esc(a.action)+'</b></td><td class="muted" style="max-width:520px;word-break:break-all">'+esc(a.detail)+'</td></tr>';});
  return h+'</tbody></table></div></div>';
 }
-/* [r32] */ if('serviceWorker' in navigator){try{navigator.serviceWorker.register('/quickops_sw.js',{scope:'/quickops'});}catch(e){}}
+/* [r33] */ if('serviceWorker' in navigator){try{navigator.serviceWorker.register('/quickops_sw.js',{scope:'/quickops'});}catch(e){}}
 /* ── [r28] 앱으로 설치: 크롬·엣지(PC·안드로이드)는 설치 창, 아이폰은 '홈 화면에 추가' 안내 ── */
 (function(){var dp=null;
  function ios(){return /iphone|ipad|ipod/i.test(navigator.userAgent);}
