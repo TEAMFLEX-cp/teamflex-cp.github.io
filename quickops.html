@@ -242,7 +242,7 @@ function render(){
  renderNav();
  document.getElementById('crumb').textContent=(curNav().find(function(n){return n[0]===VIEW;})||[])[2]||'';
  var me=(D.audit||[])[0];document.getElementById('meAt').textContent='데이터 '+new Date(D.now).toLocaleString('ko-KR');
- var f=MODE==='company'?({my:vMy,mconn:vMconn,mem:vMem,mpw:vMpw,mlog:vMlog,msetl:vMsetl,mtax:vMtax}[VIEW]||vMy):(MODE==='tf'?({dash:vDash,bill:vBill,mpw:vMpw}[VIEW]||vDash):{mpw:vMpw,acct:vAcct,dash:vDash,co:vCo,apply:vApply,feat:vFeat,share:vShare,conn:vConn,brand:vBrand,plan:vPlan,setl:vSetl,s3:vS3,upd:vUpd,log:vLog}[VIEW]||vDash);
+ var f=MODE==='company'?({my:vMy,mconn:vMconn,mem:vMem,mpw:vMpw,mlog:vMlog,msetl:vMsetl,mtax:vMtax,mlogin:vMlogin}[VIEW]||vMy):(MODE==='tf'?({dash:vDash,bill:vBill,mpw:vMpw}[VIEW]||vDash):{mpw:vMpw,acct:vAcct,dash:vDash,co:vCo,apply:vApply,feat:vFeat,share:vShare,conn:vConn,brand:vBrand,plan:vPlan,setl:vSetl,s3:vS3,upd:vUpd,log:vLog}[VIEW]||vDash);
  var y=document.querySelector('.main').scrollTop;
  document.getElementById('page').innerHTML=f();
  document.querySelector('.main').scrollTop=y;
@@ -474,14 +474,14 @@ function credCards(cn,edit,fn,cid,can){
  var h='<div class="grid g2">';
  KINDS.forEach(function(k){
   var x=cn.find(function(z){return z.kind===k[0];})||{};
-  if(cid&&can&&!can[k[0]]){h+='<div class="card" style="position:relative;overflow:hidden;min-height:230px"><h3>'+k[1]+'<span class="r">'+pill('unk','권한 없음')+'</span></h3><div style="filter:blur(6px);opacity:.45;pointer-events:none;user-select:none" aria-hidden="true">'+row('아이디','●●●●●●●●●●')+row('비밀번호','●●●●●●')+row('마지막 변경','●●●●. ●●. ●●.')+row('서버 로그인','●●●●●●')+'</div><div style="position:absolute;left:0;right:0;top:64px;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:0 16px"><div style="font-size:30px">🔒</div><b>볼 권한이 없는 계정이에요</b><small class="muted">대표가 [직원·직급]에서 허용하면 보여요.</small></div></div>';return;}
+  if(cid&&can&&!can[k[0]]){h+=lockCard(k[1]);return;}
   h+='<div class="card"><h3>'+k[1]+'<span class="r">'+connPill(x.status?x:null)+'</span></h3><p class="muted" style="margin:-6px 0 12px">'+k[2]+'</p>';
   if(edit){h+=fld('아이디','<input id="cid_'+k[0]+'" value="'+esc(x.account_id||'')+'" placeholder="'+k[3]+'" autocomplete="off">')+'<div style="height:10px"></div>'+
    fld('비밀번호 '+(x.has_secret?'<span class="pill ok" style="margin-left:6px">금고에 저장됨</span>':''),'<input id="cpw_'+k[0]+'" type="password" autocomplete="new-password" placeholder="'+(x.has_secret?'바꿀 때만 입력 (비워두면 그대로)':'비밀번호 입력')+'">')+
    '<div class="row" style="margin-top:12px"><button class="btn pri" onclick="'+fn+'(\''+k[0]+'\')">금고에 저장</button><small class="muted">마지막 변경 '+(x.updated_at?new Date(x.updated_at).toLocaleString('ko-KR'):'—')+'</small></div>';}
   else h+=row('아이디',esc(x.account_id||'—'))+row('비밀번호',x.has_secret?pill('ok','금고에 저장됨'):pill('unk','미입력'))+row('마지막 변경',x.updated_at?new Date(x.updated_at).toLocaleString('ko-KR'):'—');
-  if(k[0]==='teams'&&cid&&(!can||can.teams))h+=coLive(cid);   /* [r10] 서버 로그인 연동 */
-  if(k[0]==='meta'&&cid&&(!can||can.meta))h+=coLive(cid+'__meta');   /* [r12] 메타어드민 서버 로그인 */
+  if(k[0]==='teams'&&cid&&!can)h+=coLive(cid);   /* [r10] 서버 로그인 연동 */
+  if(k[0]==='meta'&&cid&&!can)h+=coLive(cid+'__meta');   /* [r12] 메타어드민 서버 로그인 */
   if(k[0]==='meta'&&!cid)h+='<div class="help" style="margin:12px 0 0">메타어드민은 로그인할 때 <b>2차 인증 번호</b>를 받아요. 서버가 로그인을 시작하면 이 화면에 “인증 번호 입력” 칸이 떠요 (새 감지 전환 단계에서 연결돼요).</div>';
   h+='</div>';
  });
@@ -592,16 +592,32 @@ function teamsGuide(){return '<div class="card" style="margin-top:14px"><h3>📘
  '<li>만들어진 계정(예: <span class="mono">name@회사.onmicrosoft.com</span>)으로 <b>캠프 팀즈 방에 초대</b>를 받아요 (쿠팡 캠프 담당자에게 요청).</li>'+
  '<li>그 <b>아이디·비밀번호를 위 칸에 넣고 “금고에 저장”</b>을 누르면 끝이에요. 연결 상태가 “연결 정상”이 되면 감지가 시작돼요.</li></ol>'+
  '<p class="muted" style="margin:10px 0 0">메타어드민은 쿠팡에서 받은 아이디·비밀번호를 넣으면 돼요 (추가 구매 없음). 로그인할 때 2차 인증 번호가 필요해요.</p></div>';}
-/* ── [r26] 직원별 권한: 팀즈 · 메타어드민 · 직원·직급 · 변경 기록 · 정산 · 세금계산서 (대표가 눌러서 부여) ── */
+/* ── [r27] 직원별 권한: 팀즈 · 메타어드민 · 직원·직급 · 변경 기록 · 정산 · 세금계산서 (대표가 눌러서 부여) ── */
 var PERMS=[['teams','팀즈'],['meta','메타어드민'],['mem','직원·직급'],['log','변경 기록'],['settle','정산'],['tax','세금계산서']];
 function myCan(k,me){me=me||ME;if(!me)return false;if(me.role==='owner')return true;var p=me.perms;if(!p)return me.role==='manager'&&(k==='teams'||k==='meta'||k==='mem'||k==='log');return !!p[k];}
 function okNo(v){return v?pill('ok','허용'):pill('unk','불가');}
+function lockCard(title){return '<div class="card" style="position:relative;overflow:hidden;min-height:230px"><h3>'+title+'<span class="r">'+pill('unk','권한 없음')+'</span></h3><div style="filter:blur(6px);opacity:.45;pointer-events:none;user-select:none" aria-hidden="true">'+row('아이디','●●●●●●●●●●')+row('비밀번호','●●●●●●')+row('마지막 변경','●●●●. ●●. ●●.')+row('서버 로그인','●●●●●●')+'</div><div style="position:absolute;left:0;right:0;top:64px;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:0 16px"><div style="font-size:30px">🔒</div><b>볼 권한이 없는 계정이에요</b><small class="muted">대표가 [직원·직급]에서 허용하면 보여요.</small></div></div>';}
 function vMconn(){
  var edit=ME.role!=='staff';var can={teams:myCan('teams'),meta:myCan('meta')};
  return '<h1>로그인 계정</h1><p class="subt">자동 감지에 쓸 <b>팀즈·메타어드민</b> 아이디와 비밀번호를 넣어주세요. 비밀번호는 <b>암호화 금고</b>에만 저장되고, 저장한 뒤에는 이 화면과 운영팀을 포함해 <b>누구에게도 다시 보이지 않아요</b>.</p>'+
-  '<div class="help">연결 상태가 <b>“로그인 필요”</b>이면 아래 <b>[로그인 시도]</b>를 누르세요. 서버가 대신 로그인하고, 인증 번호가 필요하면 <b>이 화면에 입력 칸</b>이 떠요.</div>'+
-  ((can.teams||can.meta)?(edit?'':'<div class="help warn">담당자는 아이디·비밀번호를 바꿀 수 없어요. 권한을 받은 계정의 <b>로그인 시도와 인증 번호 입력</b>은 할 수 있어요.</div>'):'<div class="help warn">볼 수 있는 로그인 계정이 없어요. 권한은 대표에게 요청해주세요.</div>')+
+  '<div class="help">여기는 <b>아이디·비밀번호를 넣는 곳</b>이에요. 로그인이 풀렸을 때 다시 로그인하는 것은 왼쪽 <a href="#mlogin"><b>🔓 로그인 시도</b></a> 메뉴에서 해요.</div>'+
+  ((can.teams||can.meta)?(edit?'':'<div class="help warn">담당자는 아이디·비밀번호를 바꿀 수 없어요.</div>'):'<div class="help warn">볼 수 있는 로그인 계정이 없어요. 권한은 대표에게 요청해주세요.</div>')+
   credCards(D.connections||[],edit,'saveMyCred',ME.company_id,can)+(can.teams?teamsGuide():'');
+}
+/* [r27] 로그인 시도 — 따로 떼어낸 메뉴: 상태 확인 · [로그인 시도] · 인증 번호 입력만 */
+function vMlogin(){
+ var can={teams:myCan('teams'),meta:myCan('meta')},cid=ME.company_id,cn=D.connections||[];
+ var h='<h1>로그인 시도</h1><p class="subt">감지가 멈췄거나 상태가 <b>“로그인 필요”</b>일 때 여기서 다시 로그인해요.</p>'+
+  '<div class="help"><b>① [로그인 시도]</b>를 누르면 서버가 대신 로그인해요 &nbsp;→&nbsp; <b>② 인증 번호</b>가 필요하면 그 자리에 입력 칸이 떠요 &nbsp;→&nbsp; <b>③ “서버 연결 정상”</b>이 되면 끝이에요.<br><small class="muted">인증 번호는 메일·문자·인증 앱으로 와요. 바로 받을 수 있을 때 눌러주세요.</small></div>';
+ if(!can.teams&&!can.meta)return h+'<div class="card"><p class="muted" style="margin:0">로그인 시도 권한이 없어요. 대표에게 요청해주세요.</p></div>';
+ h+='<div class="grid g2">';
+ KINDS.forEach(function(k){
+  if(!can[k[0]]){h+=lockCard(k[1]);return;}
+  var x=cn.filter(function(z){return z.kind===k[0];})[0]||{};
+  h+='<div class="card"><h3>'+k[1]+'<span class="r">'+connPill(x.status?x:null)+'</span></h3><p class="muted" style="margin:-6px 0 12px">'+k[2]+'</p>'+row('아이디',esc(x.account_id||'—'))+
+   (x.has_secret?coLive(k[0]==='meta'?cid+'__meta':cid):'<div class="help warn" style="margin:12px 0 0">아이디·비밀번호가 아직 저장되지 않았어요. 대표·관리자가 [로그인 계정]에서 먼저 넣어야 해요.</div>')+'</div>';
+ });
+ return h+'</div>';
 }
 async function saveMyCred(kind){var id=val('cid_'+kind),pw=document.getElementById('cpw_'+kind).value;
  if(!id&&!pw)return toast('아이디나 비밀번호를 넣어주세요',true);
@@ -643,7 +659,7 @@ function vMtax(){
  if(!myCan('tax'))return '<h1>세금계산서 발행</h1><div class="card"><p class="muted" style="margin:0">세금계산서 화면은 대표와, 대표가 허용한 사람만 볼 수 있어요.</p></div>';
  return '<h1>세금계산서 발행</h1><p class="subt">대표와, 대표가 [직원·직급]에서 허용한 사람만 이 메뉴가 보여요.</p><div class="card"><h3>세금계산서</h3><p class="muted" style="margin:0">세금계산서 발행 기능이 준비되면 이 자리에 열려요. (지금은 자리만 잡아둔 화면)</p></div>';
 }
-function myNav(){var o=[];CNAV.forEach(function(n){if(n[0]==='mem'){if(myCan('mem'))o.push(n);if(myCan('settle'))o.push(['msetl','🧾','정산']);if(myCan('tax'))o.push(['mtax','📑','세금계산서 발행']);}else if(n[0]==='mlog'){if(myCan('log'))o.push(n);}else o.push(n);});return o;}
+function myNav(){var o=[],lg=myCan('teams')||myCan('meta');CNAV.forEach(function(n){if(n[0]==='mconn'){if(lg)o.push(['mlogin','🔓','로그인 시도']);if(ME.role!=='staff')o.push(n);}else if(n[0]==='mem'){if(myCan('mem'))o.push(n);if(myCan('settle'))o.push(['msetl','🧾','정산']);if(myCan('tax'))o.push(['mtax','📑','세금계산서 발행']);}else if(n[0]==='mlog'){if(myCan('log'))o.push(n);}else o.push(n);});return o;}
 function vMpw(){
  var h='<h1>내 계정</h1><p class="subt">'+esc(ME.name)+' · <span class="mono">'+esc(ME.login_id)+'</span></p>';
  if(ME.must_change)h+='<div class="help warn"><b>운영팀이 비밀번호를 초기화했어요.</b> 받은 임시 비밀번호를 “지금 비밀번호”에 넣고 새 비밀번호로 바꿔주세요. 바꾸기 전에는 다른 화면을 쓸 수 없어요.</div>';
