@@ -27,7 +27,7 @@ h1{font-size:21px;margin:0 0 4px}.sub{color:#64748b;font-size:13.5px;margin:0 0 
     <button class="btn" id="b-install" style="font-size:19px;padding:20px;animation:pu 1s infinite" onclick="doInstall()">📲 여기를 눌러 설치</button></div>
 
   <div class="card" id="c-start"><p class="big">아래 버튼만 누르세요</p><p class="desc">누르면 폰 바탕화면에 <b>QUICKOPS 아이콘</b>이 생겨요.</p>
-    <button class="btn" style="font-size:19px;padding:20px" onclick="startInstall()">📲 설치하기</button></div>
+    <button class="btn" style="font-size:19px;padding:20px" onclick="tapInstall()">📲 설치하기</button></div>
 
   <div class="card" id="c-wait"><p class="big">⏳ 준비 중이에요</p><p class="desc"><b>이 화면을 그대로 두세요.</b><br>곧 설치 버튼이 나와요.</p>
     <div style="height:10px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin:0 0 8px"><div id="bar" style="height:100%;width:0;background:linear-gradient(90deg,#3b5bfd,#22b8f0);transition:width 1s linear"></div></div>
@@ -55,11 +55,14 @@ var dp=null,done=false;
 function show(id){['c-inapp','c-start','c-ready','c-wait','c-manual','c-ios','c-done'].forEach(function(c){document.getElementById(c).classList.toggle('on',c===id);});}
 function alone(){try{return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||!!navigator.standalone;}catch(e){return false;}}
 function manual(){var s=document.getElementById('manual-steps');clearInterval(window._mw);window._mw=setInterval(function(){if(dp&&!done){clearInterval(window._mw);show('c-ready');}},1000);
-  if(isAnd){s.innerHTML='<b>1.</b> 아래 버튼으로 QUICKOPS를 열어요<br><b>2.</b> 크롬 오른쪽 위 <b>⋮ 메뉴</b>를 눌러요<br><b>3.</b> <b>“앱 설치”</b> 또는 <b>“홈 화면에 추가”</b>를 눌러요';document.getElementById('b-apk').style.display='block';}
+  if(isAnd){s.innerHTML='<b>1.</b> 아래 버튼으로 QUICKOPS를 열어요<br><b>2.</b> 크롬 오른쪽 위 <b>⋮ 메뉴</b>를 눌러요<br><b>3.</b> <b>“앱 설치”</b> 또는 <b>“홈 화면에 추가”</b>를 눌러요';var k=document.getElementById('b-apk');k.style.display='block';k.className='btn';k.textContent='📲 설치파일로 설치하기';k.parentNode.insertBefore(k,k.parentNode.querySelector('.btn'));s.innerHTML='<b>이 폰에서는 바로 설치 창이 안 떠요.</b><br>아래 <b>설치파일로 설치하기</b>를 누르고, 받은 파일을 열어 <b>“설치”</b>를 눌러주세요.<br><span style="color:#64748b">(처음 한 번 “이 출처 허용”을 켜라는 안내가 나올 수 있어요)</span>';var o=k.parentNode.querySelector('a.btn[href="/quickops.html"]');if(o){o.className='btn sub2';o.textContent='설치 없이 그냥 열기';}}
   else s.innerHTML='<b>1.</b> 아래 버튼으로 QUICKOPS를 열어요<br><b>2.</b> 주소창 오른쪽의 <b>설치 아이콘(⊕)</b>을 눌러요<br><b>3.</b> <b>“설치”</b>를 눌러요<br><span style="color:#64748b">크롬·엣지에서 돼요. 이미 설치돼 있으면 아이콘이 안 보여요.</span>';
   show('c-manual');}
 function doInstall(){if(!dp){manual();return;}var b=document.getElementById('b-install');b.disabled=true;dp.prompt();dp.userChoice.then(function(r){dp=null;b.disabled=false;if(r&&r.outcome==='accepted'){done=true;show('c-done');}else show('c-ready');}).catch(function(){b.disabled=false;manual();});}
 var started=false,wt=null,sec=0,T0=Date.now();
+var INCH=/[?&]c=1/.test(location.search);
+function toChrome(){location.href='intent://teamflex-cp.github.io/quickops_install.html?c=1#Intent;scheme=https;package=com.android.chrome;end';}
+function tapInstall(){if(dp){doInstall();return;}if(isAnd&&!INCH){toChrome();setTimeout(function(){startInstall();},1500);return;}startInstall();}
 function startInstall(){started=true;if(dp){show('c-ready');return;}show('c-wait');sec=Math.min(30,Math.floor((Date.now()-T0)/1000));clearInterval(wt);
   wt=setInterval(function(){sec++;var b=document.getElementById('bar');if(b)b.style.width=Math.min(100,sec*100/35)+'%';var t=document.getElementById('wait-t');if(t)t.textContent='잠시만 기다려 주세요…';
     if(dp){clearInterval(wt);show('c-ready');return;}
@@ -69,8 +72,9 @@ window.addEventListener('appinstalled',function(){done=true;dp=null;show('c-done
 (function init(){
   if('serviceWorker' in navigator){try{navigator.serviceWorker.register('/quickops_sw.js',{scope:'/quickops'});}catch(e){}}
   if(alone()){location.replace('/quickops.html');return;}
-  if(inApp&&!isIOS){document.getElementById('b-chrome').href='intent://teamflex-cp.github.io/quickops_install.html#Intent;scheme=https;package=com.android.chrome;end';show('c-inapp');return;}
+  if(inApp&&!isIOS){document.getElementById('b-chrome').href='intent://teamflex-cp.github.io/quickops_install.html?c=1#Intent;scheme=https;package=com.android.chrome;end';show('c-inapp');return;}
   if(isIOS){if(!isSafari)document.getElementById('ios-note').textContent='※ 아이폰은 사파리(Safari)에서 열어야 “홈 화면에 추가”가 보여요. 이 주소를 사파리에 붙여 넣어 주세요.';show('c-ios');return;}
+  if(isAnd&&INCH){startInstall();return;}   /* 크롬으로 넘어온 뒤: 바로 준비 화면 */
   show('c-start');
 })();
 </script></body></html>
