@@ -561,7 +561,7 @@ function owner(cid){return (SU.accounts||[]).find(function(a){return a.company_i
 function vApply(){
  var ap=(D.companies||[]).filter(function(c){return c.status==='applied';});
  var h='<h1>가입 신청</h1><p class="subt">업체 대표·책임자가 QUICKOPS 화면에서 가입 신청을 하면 여기에 쌓여요. <b>승인</b>하면 신청한 아이디가 그 업체의 <b>대표 계정</b>이 되고, 그 뒤 직원 계정·직급은 업체가 직접 정해요.</p>';
- h+='<div class="help">업체에 보내줄 주소: <b class="mono">teamflex-cp.github.io/quickops.html</b> → “가입 신청” 탭</div>';
+ h+='<div class="help">업체에 보내줄 주소: <b class="mono">quickops-app.github.io</b> → “가입 신청” 탭</div>';
  if(!ap.length)h+='<div class="card"><p class="muted" style="margin:0">대기 중인 가입 신청이 없어요.</p></div>';
  ap.forEach(function(c){var p=prof(c.id),o=owner(c.id)||{};
   h+='<div class="card" style="margin-bottom:12px"><h3>'+esc(c.name)+' '+pill('warn','승인 대기')+'<span class="r">신청 '+(p.applied_at?new Date(p.applied_at).toLocaleString('ko-KR'):'')+'</span></h3><div class="grid g3">'+
@@ -813,7 +813,7 @@ function vLog(){
  (D.audit||[]).forEach(function(a){var c=co(a.company_id);h+='<tr><td class="mono" style="white-space:nowrap">'+new Date(a.at).toLocaleString('ko-KR')+'</td><td>'+esc(a.actor)+'</td><td>'+esc(c?c.name:(a.company_id||'전체'))+'</td><td><b>'+esc(a.action)+'</b></td><td class="muted" style="max-width:520px;word-break:break-all">'+esc(a.detail)+'</td></tr>';});
  return h+'</tbody></table></div></div>';
 }
-/* [r29] */ if('serviceWorker' in navigator){try{navigator.serviceWorker.register('/quickops_sw.js',{scope:'/quickops'});}catch(e){}}
+/* [r30] */ if('serviceWorker' in navigator){try{navigator.serviceWorker.register('/quickops_sw.js',{scope:'/quickops'});}catch(e){}}
 /* ── [r28] 앱으로 설치: 크롬·엣지(PC·안드로이드)는 설치 창, 아이폰은 '홈 화면에 추가' 안내 ── */
 (function(){var dp=null;
  function ios(){return /iphone|ipad|ipod/i.test(navigator.userAgent);}
