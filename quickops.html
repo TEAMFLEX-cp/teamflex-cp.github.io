@@ -813,6 +813,7 @@ function vLog(){
  (D.audit||[]).forEach(function(a){var c=co(a.company_id);h+='<tr><td class="mono" style="white-space:nowrap">'+new Date(a.at).toLocaleString('ko-KR')+'</td><td>'+esc(a.actor)+'</td><td>'+esc(c?c.name:(a.company_id||'전체'))+'</td><td><b>'+esc(a.action)+'</b></td><td class="muted" style="max-width:520px;word-break:break-all">'+esc(a.detail)+'</td></tr>';});
  return h+'</tbody></table></div></div>';
 }
+/* [r29] */ if('serviceWorker' in navigator){try{navigator.serviceWorker.register('/quickops_sw.js',{scope:'/quickops'});}catch(e){}}
 /* ── [r28] 앱으로 설치: 크롬·엣지(PC·안드로이드)는 설치 창, 아이폰은 '홈 화면에 추가' 안내 ── */
 (function(){var dp=null;
  function ios(){return /iphone|ipad|ipod/i.test(navigator.userAgent);}

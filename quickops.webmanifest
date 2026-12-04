@@ -4,7 +4,7 @@
  "short_name": "QUICKOPS",
  "description": "퀵플 자동화 관리 — 업체 로그인·직원 권한·관제",
  "start_url": "/quickops.html",
- "scope": "/quickops.html",
+ "scope": "/quickops",
  "display": "standalone",
  "background_color": "#0b1220",
  "theme_color": "#0f172a",
