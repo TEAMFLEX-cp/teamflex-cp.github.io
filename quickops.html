@@ -88,23 +88,54 @@ td{padding:10px;border-bottom:1px solid var(--line2);vertical-align:middle}tr:la
 .chk li{margin:6px 0}
 .hide{display:none!important}
 @media (max-width:980px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3,.g2{grid-template-columns:1fr}}
-.mout{display:none;background:#1e293b;color:#e2e8f0;border-color:#334155}
-@media (max-width:760px){.app{grid-template-columns:1fr;height:auto}.side{position:sticky;top:0;z-index:10;flex-direction:row;overflow-x:auto;padding:8px;gap:4px}
- .brand,.navh,.me{display:none}.mout{display:inline-block}.nav{display:flex;gap:4px}.nav a{white-space:nowrap;padding:7px 10px;margin:0}.bar{position:static;padding:0 16px}.page{padding:16px 16px 50px}.g4{grid-template-columns:1fr 1fr}}
+.hb{display:none;width:44px;height:44px;border:0;background:transparent;border-radius:10px;cursor:pointer;flex-shrink:0;place-content:center;gap:5px;margin-left:-6px}
+.hb i{display:block;width:22px;height:2.5px;border-radius:2px;background:var(--ink)}.hb:active{background:#eef2f7}
+.navx,.scrim{display:none}
+img{max-width:100%}.seg{flex-wrap:wrap;max-width:100%}.card{overflow-wrap:break-word}
+@media (max-width:1024px){
+ html,body{overflow-x:hidden}
+ body{font-size:14px}
+ .app{display:block;height:100vh;height:100dvh}
+ .main{height:100vh;height:100dvh;overflow-y:auto;overflow-x:hidden}
+ .side{position:fixed;top:0;left:0;bottom:0;width:min(300px,84vw);z-index:40;transform:translateX(-102%);transition:transform .22s ease;padding:16px 12px}
+ .app.navopen .side{transform:none;box-shadow:0 0 40px rgba(0,0,0,.35)}
+ .app.navopen .scrim{display:block;position:fixed;inset:0;background:rgba(2,6,23,.55);z-index:39}
+ .navx{display:grid;place-items:center;position:absolute;top:12px;right:10px;width:40px;height:40px;border:0;border-radius:10px;background:#151e31;color:#e2e8f0;font-size:17px;cursor:pointer}
+ .nav a{padding:13px 12px;font-size:15.5px;margin-bottom:2px}.nav .ic{width:22px}
+ .me{font-size:12.5px;padding-top:14px}.me b{font-size:14.5px}.me .btn{padding:10px 16px;font-size:14px;width:100%;margin-top:10px!important}
+ .hb{display:grid}
+ .bar{padding:0 12px;gap:8px}
+ .crumb{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+ .live{min-width:0;flex-shrink:0}.live .btn{padding:8px 12px;font-size:13px}
+ .page{padding:16px 14px 70px}
+ .btn{padding:9px 14px}.btn.sm{padding:7px 11px;font-size:13px}
+ .fld input,.fld select,input,select,textarea{font-size:16px}
+ td{padding:10px 8px;word-break:keep-all;max-width:280px}
+ .tw{-webkit-overflow-scrolling:touch}.tw table{width:max-content;min-width:100%}
+}
+@media (max-width:640px){
+ .cr0{display:none}#ltxt{display:none}
+ .g4{grid-template-columns:1fr 1fr}.g3,.g2{grid-template-columns:1fr}
+ h1{font-size:19px}.card{padding:14px}
+ .row>.fld{flex:1 1 100%}
+}
+@media (max-width:380px){.g4{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <div id="gate" class="gate"><div class="box" id="gbox"><div class="logo" style="margin:0 auto;width:48px;height:48px;font-size:22px">Q</div><h2>QUICKOPS</h2><p id="gmsg">불러오는 중…</p><a id="glink" class="hide" href="/">팀플 앱 열기</a></div></div>
 <div id="app" class="app hide">
+ <div class="scrim" onclick="navOpen(0)"></div>
  <aside class="side">
+  <button class="navx" type="button" aria-label="메뉴 닫기" onclick="navOpen(0)">✕</button>
   <div class="brand"><div class="logo">Q</div><div><b>QUICKOPS</b><small>퀵플 자동화 관리 시스템</small></div></div>
   <div class="navh">운영</div>
   <nav class="nav" id="nav"></nav>
   <div class="me"><b id="meName">관리자</b><br><span id="meAt">—</span><div id="meOut"></div></div>
  </aside>
  <main class="main">
-  <div class="bar"><div class="crumb">QUICKOPS / <b id="crumb">관제</b></div>
-   <div class="live"><span class="dot" id="ldot"></span><span id="ltxt">실시간 연결</span><button class="btn sm" onclick="load(true)">새로고침</button><button class="btn sm mout" onclick="if(confirm('로그아웃할까요?'))logout()">로그아웃</button></div></div>
+  <div class="bar"><button class="hb" type="button" aria-label="메뉴 열기" onclick="navOpen(1)"><i></i><i></i><i></i></button><div class="crumb"><span class="cr0">QUICKOPS / </span><b id="crumb">관제</b></div>
+   <div class="live"><span class="dot" id="ldot"></span><span id="ltxt">실시간 연결</span><button class="btn sm" onclick="load(true)">새로고침</button></div></div>
   <div class="page" id="page"></div>
  </main>
 </div>
@@ -246,6 +277,9 @@ async function load(force){
 }
 function alerts(){if(MODE==='company')return 0;var n=0;(D.companies||[]).forEach(function(c){if(c.status!=='active')return;by(D.connections,c.id).forEach(function(x){if(x.status!=='ok'&&x.status!=='none')n++;});});var p=pollerState();if(p.cls!=='ok')n++;var hb=ndHb();if(hb&&hb.age_s>120)n++;return n;}
 function renderNav(){var n=alerts(),na=MODE==='company'?0:(D.companies||[]).filter(function(c){return c.status==='applied';}).length;document.getElementById('nav').innerHTML=curNav().map(function(x){return '<a href="#'+x[0]+'" class="'+(x[0]===VIEW?'on':'')+'"><span class="ic">'+x[1]+'</span>'+x[2]+(x[0]==='dash'&&n?'<span class="cnt">'+n+'</span>':'')+(x[0]==='apply'&&na?'<span class="cnt w">'+na+'</span>':'')+'</a>';}).join('');}
+function navOpen(v){var a=document.getElementById('app');if(a)a.classList.toggle('navopen',!!v);}
+document.addEventListener('click',function(e){var t=e.target&&e.target.closest?e.target.closest('#nav a'):null;if(t)navOpen(0);});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')navOpen(0);});
 function render(){
  renderNav();
  document.getElementById('crumb').textContent=(curNav().find(function(n){return n[0]===VIEW;})||[])[2]||'';
@@ -814,7 +848,7 @@ function vLog(){
  (D.audit||[]).forEach(function(a){var c=co(a.company_id);h+='<tr><td class="mono" style="white-space:nowrap">'+new Date(a.at).toLocaleString('ko-KR')+'</td><td>'+esc(a.actor)+'</td><td>'+esc(c?c.name:(a.company_id||'전체'))+'</td><td><b>'+esc(a.action)+'</b></td><td class="muted" style="max-width:520px;word-break:break-all">'+esc(a.detail)+'</td></tr>';});
  return h+'</tbody></table></div></div>';
 }
-/* [r31] */ if('serviceWorker' in navigator){try{navigator.serviceWorker.register('/quickops_sw.js',{scope:'/quickops'});}catch(e){}}
+/* [r32] */ if('serviceWorker' in navigator){try{navigator.serviceWorker.register('/quickops_sw.js',{scope:'/quickops'});}catch(e){}}
 /* ── [r28] 앱으로 설치: 크롬·엣지(PC·안드로이드)는 설치 창, 아이폰은 '홈 화면에 추가' 안내 ── */
 (function(){var dp=null;
  function ios(){return /iphone|ipad|ipod/i.test(navigator.userAgent);}
