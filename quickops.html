@@ -111,7 +111,7 @@ var PAY={m:'월 결제',y:'카드 연 구독',c:'현금 1년'};
 var CNAV=[['my','🏠','우리 업체'],['mconn','🔐','로그인 계정'],['mem','👥','직원·직급'],['mpw','🔑','내 계정'],['mlog','📜','변경 기록']];
 var ROLE={owner:'대표·책임자',manager:'관리자',staff:'담당자'};
 var TNAV=[['dash','📊','관제'],['bill','💳','요금·결제'],['mpw','🔑','내 계정']];
-function curNav(){return MODE==='company'?(myCan('settle')?CNAV.slice(0,3).concat([['msetl','🧾','정산']],CNAV.slice(3)):CNAV):MODE==='tf'?TNAV:NAV;}
+function curNav(){return MODE==='company'?myNav():MODE==='tf'?TNAV:NAV;}
 var STAT={applied:['가입 신청','warn'],active:['운영 중','ok'],onboarding:['승인 · 운영 전','acc'],paused:['일시 중지','warn'],ended:['해지','unk']};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function won(n){return n==null?'—':Number(n).toLocaleString('ko-KR')+'원';}
@@ -242,7 +242,7 @@ function render(){
  renderNav();
  document.getElementById('crumb').textContent=(curNav().find(function(n){return n[0]===VIEW;})||[])[2]||'';
  var me=(D.audit||[])[0];document.getElementById('meAt').textContent='데이터 '+new Date(D.now).toLocaleString('ko-KR');
- var f=MODE==='company'?({my:vMy,mconn:vMconn,mem:vMem,mpw:vMpw,mlog:vMlog,msetl:vMsetl}[VIEW]||vMy):(MODE==='tf'?({dash:vDash,bill:vBill,mpw:vMpw}[VIEW]||vDash):{mpw:vMpw,acct:vAcct,dash:vDash,co:vCo,apply:vApply,feat:vFeat,share:vShare,conn:vConn,brand:vBrand,plan:vPlan,setl:vSetl,s3:vS3,upd:vUpd,log:vLog}[VIEW]||vDash);
+ var f=MODE==='company'?({my:vMy,mconn:vMconn,mem:vMem,mpw:vMpw,mlog:vMlog,msetl:vMsetl,mtax:vMtax}[VIEW]||vMy):(MODE==='tf'?({dash:vDash,bill:vBill,mpw:vMpw}[VIEW]||vDash):{mpw:vMpw,acct:vAcct,dash:vDash,co:vCo,apply:vApply,feat:vFeat,share:vShare,conn:vConn,brand:vBrand,plan:vPlan,setl:vSetl,s3:vS3,upd:vUpd,log:vLog}[VIEW]||vDash);
  var y=document.querySelector('.main').scrollTop;
  document.getElementById('page').innerHTML=f();
  document.querySelector('.main').scrollTop=y;
@@ -273,17 +273,17 @@ function vDash(){
   kpi('월 예상 구독료',won(mrr),'운영 중 업체 · VAT 별도 · 본사 포함')+'</div>';
  var due=cs.map(function(c){return {c:c,b:nextBill(c)};}).filter(function(x){return x.b&&x.b.left<=7;}).sort(function(a,b){return a.b.left-b.b.left;});
  if(due.length)h+='<div class="card" style="margin-bottom:14px;border-color:#fedf89;background:var(--warnbg)"><h3>💳 결제 예정 (7일 이내)<span class="r">업체 화면에도 매일 안내돼요</span></h3>'+due.map(function(x){return row('<b>'+esc(x.c.name)+'</b> · '+PAY[x.c.pay],'<span>'+x.b.label+' <span class="pill '+(x.b.left<=1?'bad':'warn')+'">'+dday(x.b.left)+'</span> · '+won(x.b.amount)+'</span>');}).join('')+'</div>';
- h+='<div class="card" style="margin-bottom:14px"><h3>업체별 상태<span class="r">업체 '+cs.length+'곳</span></h3><div class="tw"><table><thead><tr><th>업체</th><th>요금제</th><th>팀즈 감지</th><th>신선(메타)</th><th>팀즈 로그인</th><th>메타 로그인</th><th>새 감지(병행)</th><th>오늘 인입·요청·공지</th><th>정산</th></tr></thead><tbody>';
+ h+='<div class="card" style="margin-bottom:14px"><h3>업체별 상태<span class="r">업체 '+cs.length+'곳</span></h3><div class="tw"><table><thead><tr><th>업체</th><th>요금제</th><th>팀즈 로그인</th><th>팀즈 감지</th><th>메타 로그인</th><th>신선(메타)</th><th>새 감지(병행)</th><th>오늘 인입·요청·공지</th><th>정산</th></tr></thead><tbody>';
  cs.forEach(function(c){
   var own=c.is_owner,cn=by(D.connections,c.id),t=cn.find(function(x){return x.kind==='teams';}),m=cn.find(function(x){return x.kind==='meta';}),sl=by(D.settlement,c.id)[0];
   var st=STAT[c.status]||[c.status,'unk'];
   var hbc=ndHb(c.id),cst=own?null:coSt(c.id);
   h+='<tr><td><div class="st"><b>'+esc(c.name)+(own?' <span class="pill acc">본사</span>':'')+'</b><small>'+(c.region?esc(c.region)+' · ':'')+pill(st[1],st[0])+'</small></div></td>'+
    '<td>'+esc(plan(c.plan).name||c.plan)+'</td>'+
-   '<td>'+(own?'<div class="st">'+pill(pr.poller?'ok':ps.cls==='unk'?'unk':'bad',pr.poller?'작동 중':'확인 필요')+'<small>'+ago(ps.a)+'</small></div>':(cst?'<div class="st">'+coPill(cst,'ingest')+'<small>'+(cst.ingest&&cst.ingest.age!=null?ago(cst.ingest.age+cst._age):'')+'</small></div>':'<span class="muted">도입 후 표시</span>'))+'</td>'+
-   '<td>'+(own?'<div class="st">'+pill(pr.fresh?'ok':'bad',pr.fresh?'작동 중':'확인 필요')+'</div>':(cst?'<div class="st">'+coPill(cst,'fresh')+'</div>':'<span class="muted">—</span>'))+'</td>'+
    '<td><div class="st">'+(own&&pr.session!=null?pill(pr.session?'ok':'bad',pr.session?'로그인 유지':'로그인 필요'):connPill(t))+'<small>'+esc(t&&t.account_id||'')+'</small></div></td>'+
+   '<td>'+(own?'<div class="st">'+pill(pr.poller?'ok':ps.cls==='unk'?'unk':'bad',pr.poller?'작동 중':'확인 필요')+'<small>'+ago(ps.a)+'</small></div>':(cst?'<div class="st">'+coPill(cst,'ingest')+'<small>'+(cst.ingest&&cst.ingest.age!=null?ago(cst.ingest.age+cst._age):'')+'</small></div>':'<span class="muted">도입 후 표시</span>'))+'</td>'+
    '<td><div class="st">'+connPill(m)+'<small>'+esc(m&&m.account_id||'')+'</small></div></td>'+
+   '<td>'+(own?'<div class="st">'+pill(pr.fresh?'ok':'bad',pr.fresh?'작동 중':'확인 필요')+'</div>':(cst?'<div class="st">'+coPill(cst,'fresh')+'</div>':'<span class="muted">—</span>'))+'</td>'+
    '<td>'+(hbc?'<div class="st">'+pill(hbc.age_s<60&&hbc.info&&hbc.info.ok!==false?'ok':hbc.age_s<180?'warn':'bad',hbc.age_s<60?'작동 중':'신호 늦음')+'<small>'+ago(hbc.age_s)+' · 방 '+((hbc.info||{}).rooms||0)+'곳</small></div>':(cst?'<div class="st">'+coPill(cst,'watch')+'<small>방 '+((cst.watch||{}).rooms||0)+'곳</small></div>':'<span class="muted">—</span>'))+'</td>'+
    '<td>'+(own?(D.today.md==null?'—':D.today.md)+' · '+(D.today.rq==null?'—':D.today.rq)+' · '+(D.today.ann==null?'—':D.today.ann):(cst&&cst.today?[cst.today.md,cst.today.rq,cst.today.ann].map(function(v){return v==null?'—':v;}).join(' · '):'<span class="muted">—</span>'))+'</td>'+
    '<td>'+({builtin:'통합 정산',file:'결과 파일 연동',none:'미사용'}[(sl||{}).mode]||'—')+'</td></tr>';
@@ -474,14 +474,14 @@ function credCards(cn,edit,fn,cid,can){
  var h='<div class="grid g2">';
  KINDS.forEach(function(k){
   var x=cn.find(function(z){return z.kind===k[0];})||{};
+  if(cid&&can&&!can[k[0]]){h+='<div class="card" style="position:relative;overflow:hidden;min-height:230px"><h3>'+k[1]+'<span class="r">'+pill('unk','권한 없음')+'</span></h3><div style="filter:blur(6px);opacity:.45;pointer-events:none;user-select:none" aria-hidden="true">'+row('아이디','●●●●●●●●●●')+row('비밀번호','●●●●●●')+row('마지막 변경','●●●●. ●●. ●●.')+row('서버 로그인','●●●●●●')+'</div><div style="position:absolute;left:0;right:0;top:64px;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:0 16px"><div style="font-size:30px">🔒</div><b>볼 권한이 없는 계정이에요</b><small class="muted">대표가 [직원·직급]에서 허용하면 보여요.</small></div></div>';return;}
   h+='<div class="card"><h3>'+k[1]+'<span class="r">'+connPill(x.status?x:null)+'</span></h3><p class="muted" style="margin:-6px 0 12px">'+k[2]+'</p>';
   if(edit){h+=fld('아이디','<input id="cid_'+k[0]+'" value="'+esc(x.account_id||'')+'" placeholder="'+k[3]+'" autocomplete="off">')+'<div style="height:10px"></div>'+
    fld('비밀번호 '+(x.has_secret?'<span class="pill ok" style="margin-left:6px">금고에 저장됨</span>':''),'<input id="cpw_'+k[0]+'" type="password" autocomplete="new-password" placeholder="'+(x.has_secret?'바꿀 때만 입력 (비워두면 그대로)':'비밀번호 입력')+'">')+
    '<div class="row" style="margin-top:12px"><button class="btn pri" onclick="'+fn+'(\''+k[0]+'\')">금고에 저장</button><small class="muted">마지막 변경 '+(x.updated_at?new Date(x.updated_at).toLocaleString('ko-KR'):'—')+'</small></div>';}
   else h+=row('아이디',esc(x.account_id||'—'))+row('비밀번호',x.has_secret?pill('ok','금고에 저장됨'):pill('unk','미입력'))+row('마지막 변경',x.updated_at?new Date(x.updated_at).toLocaleString('ko-KR'):'—');
   if(k[0]==='teams'&&cid&&(!can||can.teams))h+=coLive(cid);   /* [r10] 서버 로그인 연동 */
-  if(k[0]==='meta'&&cid&&(!can||can.meta))h+=coLive(cid+'__meta');
-  if(cid&&can&&!can[k[0]])h+='<div class="help" style="margin:12px 0 0">🔒 이 계정의 <b>로그인 시도·인증 번호 입력</b>은 권한을 받은 사람만 할 수 있어요.</div>';   /* [r12] 메타어드민 서버 로그인 */
+  if(k[0]==='meta'&&cid&&(!can||can.meta))h+=coLive(cid+'__meta');   /* [r12] 메타어드민 서버 로그인 */
   if(k[0]==='meta'&&!cid)h+='<div class="help" style="margin:12px 0 0">메타어드민은 로그인할 때 <b>2차 인증 번호</b>를 받아요. 서버가 로그인을 시작하면 이 화면에 “인증 번호 입력” 칸이 떠요 (새 감지 전환 단계에서 연결돼요).</div>';
   h+='</div>';
  });
@@ -578,11 +578,11 @@ function vMy(){
  var c=D.company||{},cfg=D.cfg||{},ef=cfg.features||{},st=STAT[c.status]||[c.status,'unk'],pl=plan(c.plan);
  var live=cfg.live!==false,pf=live?ef:(cfg.planned||{}),on=(D.features||[]).filter(function(f){return pf[f.id];}),cn=D.connections||[];
  var h='<h1>'+esc(c.name)+'</h1><p class="subt">'+esc(ME.name)+'님 ('+esc(ROLE[ME.role]||'')+') · 요금제·기능 변경은 운영팀에 요청해주세요.</p>';
- h+='<div class="grid g4" style="margin-bottom:14px">'+kpi('상태',pill(st[1],st[0]),c.status==='onboarding'?'운영팀이 앱을 준비하고 있어요':'')+kpi('요금제',esc(pl.name||c.plan),'월 '+won(pl.price_month)+' · VAT 별도')+kpi(live?'사용 중인 기능':'운영 시작 후 기능',on.length+'개',live?'아래 목록 참고':'아직 꺼져 있어요')+kpi('감지 계정',cn.filter(function(x){return x.has_secret;}).length+' / 2','팀즈·메타어드민')+'</div>';
+ h+='<div class="grid g4" style="margin-bottom:14px">'+kpi('상태',pill(st[1],st[0]),c.status==='onboarding'?'운영팀이 앱을 준비하고 있어요':'')+kpi('요금제',esc(pl.name||c.plan),'월 '+won(pl.price_month)+' · VAT 별도')+kpi(live?'사용 중인 기능':'운영 시작 후 기능',on.length+'개',live?'아래 목록 참고':'아직 꺼져 있어요')+kpi('감지 계정',(cn.some(function(x){return x.locked;})?'—':cn.filter(function(x){return x.has_secret;}).length+' / 2'),'팀즈·메타어드민')+'</div>';
  var nb=nextBill(c);if(live&&nb&&nb.left<=7)h+='<div class="help warn" style="font-size:14px">💳 <b>다음 결제일은 '+nb.label+' ('+dday(nb.left)+')이에요.</b> 결제 금액 '+won(nb.amount)+' ('+PAY[c.pay]+', VAT 별도). 결제일까지 매일 알려드려요.</div>';
  if(!live)h+='<div class="help warn"><b>가입이 승인됐어요. 지금은 준비 단계예요.</b><br>로그인 계정(팀즈·메타어드민)과 직원 계정을 미리 넣어 두세요. <b>운영팀이 운영을 시작하면</b> 그때부터 기사 앱 기능·자동 감지가 켜지고 구독료가 청구돼요.</div>';
  h+='<div class="grid g2"><div class="card"><h3>'+(live?'사용 중인 기능':'운영 시작하면 켜질 기능')+'</h3>'+(on.length?on.map(function(f){return '<span class="pill ok" style="margin:0 6px 6px 0">'+esc(f.name)+'</span>';}).join(''):'<p class="muted">없음</p>')+'</div>';
- h+='<div class="card"><h3>감지 연결</h3>'+cn.map(function(x){return row(x.kind==='teams'?'Microsoft Teams':'쿠팡 메타어드민',connPill(x));}).join('')+(ME.role!=='staff'?'<div style="margin-top:10px"><a class="btn sm" href="#mconn">로그인 계정 넣기</a></div>':'')+'</div></div>';
+ h+='<div class="card"><h3>감지 연결</h3>'+cn.map(function(x){return row(x.kind==='teams'?'Microsoft Teams':'쿠팡 메타어드민',x.locked?pill('unk','권한 없음'):connPill(x));}).join('')+(ME.role!=='staff'?'<div style="margin-top:10px"><a class="btn sm" href="#mconn">로그인 계정 넣기</a></div>':'')+'</div></div>';
  return h;
 }
 function teamsGuide(){return '<div class="card" style="margin-top:14px"><h3>📘 팀즈 계정 준비 안내 (처음 한 번)</h3><ol style="margin:0;padding-left:20px;line-height:1.9">'+
@@ -592,53 +592,58 @@ function teamsGuide(){return '<div class="card" style="margin-top:14px"><h3>📘
  '<li>만들어진 계정(예: <span class="mono">name@회사.onmicrosoft.com</span>)으로 <b>캠프 팀즈 방에 초대</b>를 받아요 (쿠팡 캠프 담당자에게 요청).</li>'+
  '<li>그 <b>아이디·비밀번호를 위 칸에 넣고 “금고에 저장”</b>을 누르면 끝이에요. 연결 상태가 “연결 정상”이 되면 감지가 시작돼요.</li></ol>'+
  '<p class="muted" style="margin:10px 0 0">메타어드민은 쿠팡에서 받은 아이디·비밀번호를 넣으면 돼요 (추가 구매 없음). 로그인할 때 2차 인증 번호가 필요해요.</p></div>';}
-/* ── [r25] 직원별 권한: 팀즈 로그인 · 메타어드민 로그인 · 정산 ── */
-function myCan(k,me){me=me||ME;if(!me)return false;if(me.role==='owner')return true;var p=me.perms;if(!p)return me.role==='manager'&&k!=='settle';return !!p[k];}
-function permPills(m){if(m.role==='owner')return pill('acc','전체');var a=[];if(myCan('teams',m))a.push('<span class="pill ok" style="margin-right:4px"><i></i>팀즈</span>');if(myCan('meta',m))a.push('<span class="pill ok"><i></i>메타어드민</span>');return a.length?a.join(''):pill('unk','없음');}
+/* ── [r26] 직원별 권한: 팀즈 · 메타어드민 · 직원·직급 · 변경 기록 · 정산 · 세금계산서 (대표가 눌러서 부여) ── */
+var PERMS=[['teams','팀즈'],['meta','메타어드민'],['mem','직원·직급'],['log','변경 기록'],['settle','정산'],['tax','세금계산서']];
+function myCan(k,me){me=me||ME;if(!me)return false;if(me.role==='owner')return true;var p=me.perms;if(!p)return me.role==='manager'&&(k==='teams'||k==='meta'||k==='mem'||k==='log');return !!p[k];}
+function okNo(v){return v?pill('ok','허용'):pill('unk','불가');}
 function vMconn(){
- var edit=ME.role!=='staff';var can={teams:myCan('teams'),meta:myCan('meta')};var nm=[can.teams?'팀즈':'',can.meta?'메타어드민':''].filter(Boolean).join('·');
+ var edit=ME.role!=='staff';var can={teams:myCan('teams'),meta:myCan('meta')};
  return '<h1>로그인 계정</h1><p class="subt">자동 감지에 쓸 <b>팀즈·메타어드민</b> 아이디와 비밀번호를 넣어주세요. 비밀번호는 <b>암호화 금고</b>에만 저장되고, 저장한 뒤에는 이 화면과 운영팀을 포함해 <b>누구에게도 다시 보이지 않아요</b>.</p>'+
   '<div class="help">연결 상태가 <b>“로그인 필요”</b>이면 아래 <b>[로그인 시도]</b>를 누르세요. 서버가 대신 로그인하고, 인증 번호가 필요하면 <b>이 화면에 입력 칸</b>이 떠요.</div>'+
-  (edit?'':'<div class="help warn">담당자는 아이디·비밀번호를 바꿀 수 없어요. '+(nm?'대신 <b>'+nm+'</b>의 <b>로그인 시도와 인증 번호 입력</b>은 할 수 있어요(대표가 권한을 줌).':'상태만 볼 수 있어요. 로그인 권한은 대표에게 요청해주세요.')+'</div>')+credCards(D.connections||[],edit,'saveMyCred',ME.company_id,can)+teamsGuide();
+  ((can.teams||can.meta)?(edit?'':'<div class="help warn">담당자는 아이디·비밀번호를 바꿀 수 없어요. 권한을 받은 계정의 <b>로그인 시도와 인증 번호 입력</b>은 할 수 있어요.</div>'):'<div class="help warn">볼 수 있는 로그인 계정이 없어요. 권한은 대표에게 요청해주세요.</div>')+
+  credCards(D.connections||[],edit,'saveMyCred',ME.company_id,can)+(can.teams?teamsGuide():'');
 }
 async function saveMyCred(kind){var id=val('cid_'+kind),pw=document.getElementById('cpw_'+kind).value;
  if(!id&&!pw)return toast('아이디나 비밀번호를 넣어주세요',true);
  try{await rpc('qo_my_set_credential',{p_kind:kind,p_account:id,p_secret:pw||null});document.getElementById('cpw_'+kind).value='';toast(pw?'금고에 안전하게 저장했어요':'아이디를 저장했어요');await load(true);}catch(e){toast('저장 실패: '+e.message,true);}}
-var MEDIT=null;
+var MEDIT=null,MPERM=null;
+function permTog(k){if(!MPERM)return;MPERM[k]=!MPERM[k];var b=document.getElementById('mp_'+k);if(b){var on=MPERM[k];b.style.background=on?'#4f46e5':'#fff';b.style.color=on?'#fff':'#475569';b.style.borderColor=on?'#4f46e5':'#cbd5e1';b.querySelector('i').textContent=on?'✓ 허용':'불가';}}
 function vMem(){
- var h='<h1>직원·직급</h1><p class="subt">QUICKOPS를 함께 쓸 직원 계정을 만들고 직급과 권한을 정해요.</p>'+
-  '<div class="card" style="margin-bottom:14px"><div class="tw"><table><thead><tr><th>직급</th><th>직원 계정 관리</th><th>아이디·비밀번호 저장</th><th>로그인 시도·인증 번호 입력</th><th>정산</th></tr></thead><tbody>'+
-  '<tr><td>'+pill('acc','대표·책임자')+'</td><td>✅</td><td>✅</td><td>✅ 팀즈·메타어드민</td><td>✅ 항상</td></tr>'+
-  '<tr><td>'+pill('ok','관리자')+'</td><td>—</td><td>✅</td><td>대표가 정함 <small class="muted">(기본: 둘 다)</small></td><td>대표가 지정한 사람만</td></tr>'+
-  '<tr><td>'+pill('unk','담당자')+'</td><td>—</td><td>—</td><td>대표가 정함 <small class="muted">(기본: 없음)</small></td><td>대표가 지정한 사람만</td></tr>'+
-  '</tbody></table></div><p class="muted" style="margin:10px 0 0">기사 앱 안의 팀장·조장 지정은 업체 앱이 열리면 앱 관리자 화면에서 해요.</p></div>';
- if(ME.role==='staff')return h+'<div class="card"><p class="muted" style="margin:0">담당자는 직원 목록을 볼 수 없어요.</p></div>';
- h+='<div class="card" style="margin-bottom:14px"><h3>계정 '+(D.members||[]).length+'개'+(ME.role==='owner'?'<span class="r"><button class="btn sm pri" onclick="MEDIT=\'\';render()">+ 직원 추가</button></span>':'')+'</h3><div class="tw"><table><thead><tr><th>이름</th><th>아이디</th><th>직급</th><th>직책</th><th>로그인 관리</th><th>정산</th><th>상태</th><th>마지막 로그인</th><th></th></tr></thead><tbody>';
- (D.members||[]).forEach(function(m){h+='<tr><td><b>'+esc(m.name)+'</b></td><td class="mono">'+esc(m.login_id)+'</td><td>'+pill(m.role==='owner'?'acc':m.role==='manager'?'ok':'unk',ROLE[m.role])+'</td><td>'+esc(m.title||'')+'</td><td>'+permPills(m)+'</td><td>'+(myCan('settle',m)?pill('acc','허용'):pill('unk','불가'))+'</td><td>'+(m.status==='active'?pill('ok','사용'):pill('unk','중지'))+'</td><td class="muted">'+(m.last_login?new Date(m.last_login).toLocaleString('ko-KR'):'—')+'</td><td>'+(ME.role==='owner'&&m.role!=='owner'?'<button class="btn sm" onclick="MEDIT=\''+m.id+'\';render()">수정</button>':'')+'</td></tr>';});
+ if(!myCan('mem'))return '<h1>직원·직급</h1><div class="card"><p class="muted" style="margin:0">이 화면은 대표와, 대표가 허용한 사람만 볼 수 있어요.</p></div>';
+ var own=ME.role==='owner';
+ var h='<h1>직원·직급</h1><p class="subt">QUICKOPS를 함께 쓸 직원 계정을 만들고, <b>무엇을 볼 수 있는지</b> 사람마다 정해요.</p>'+
+  '<div class="help"><b>대표·책임자</b>는 모든 메뉴를 항상 볼 수 있어요. 그 외에는 <b>대표가 허용한 것만</b> 보여요 — 허용하지 않은 메뉴는 아예 보이지 않고, 허용하지 않은 로그인 계정은 가려져요.<br>직원 계정을 만들고 고치는 것은 대표만 할 수 있어요. 기사 앱 안의 팀장·조장 지정은 앱 관리자 화면에서 해요.</div>';
+ h+='<div class="card" style="margin-bottom:14px"><h3>계정 '+(D.members||[]).length+'개'+(own?'<span class="r"><button class="btn sm pri" onclick="MEDIT=\'\';MPERM=null;render()">+ 직원 추가</button></span>':'')+'</h3><div class="tw"><table><thead><tr><th>이름</th><th>아이디</th><th>직급</th><th>직책</th>'+PERMS.map(function(p){return '<th>'+p[1]+'</th>';}).join('')+'<th>상태</th><th>마지막 로그인</th><th></th></tr></thead><tbody>';
+ (D.members||[]).forEach(function(m){h+='<tr><td><b>'+esc(m.name)+'</b></td><td class="mono">'+esc(m.login_id)+'</td><td>'+pill(m.role==='owner'?'acc':m.role==='manager'?'ok':'unk',ROLE[m.role])+'</td><td>'+esc(m.title||'')+'</td>'+PERMS.map(function(p){return '<td>'+okNo(myCan(p[0],m))+'</td>';}).join('')+'<td>'+(m.status==='active'?pill('ok','사용'):pill('unk','중지'))+'</td><td class="muted">'+(m.last_login?new Date(m.last_login).toLocaleString('ko-KR'):'—')+'</td><td>'+(own&&m.role!=='owner'?'<button class="btn sm" onclick="MEDIT=\''+m.id+'\';MPERM=null;render()">수정</button>':'')+'</td></tr>';});
  h+='</tbody></table></div></div>';
- if(MEDIT!==null&&ME.role==='owner'){var m=MEDIT?(D.members||[]).find(function(x){return x.id===MEDIT;}):{role:'staff',status:'active'};
-  var lt=myCan('teams',m),lm=myCan('meta',m),lv=lt&&lm?'both':lt?'teams':lm?'meta':'none';
+ if(MEDIT!==null&&own){var m=MEDIT?(D.members||[]).find(function(x){return x.id===MEDIT;}):{role:'staff',status:'active',perms:{}};
+  if(!MPERM){MPERM={};PERMS.forEach(function(p){MPERM[p[0]]=MEDIT?myCan(p[0],m):false;});}
   h+='<div class="card"><h3>'+(MEDIT?esc(m.name)+' 수정':'직원 추가')+'</h3><div class="grid g3">'+
    fld('아이디','<input id="m_id" value="'+esc(m.login_id||'')+'"'+(MEDIT?' disabled':' placeholder="영문 소문자·숫자 4자 이상"')+'>')+fld('이름','<input id="m_name" value="'+esc(m.name||'')+'">')+fld('직책','<input id="m_title" value="'+esc(m.title||'')+'" placeholder="예: 실장">')+
    fld('연락처','<input id="m_phone" value="'+esc(m.phone||'')+'">')+fld('직급','<select id="m_role"><option value="manager"'+(m.role==='manager'?' selected':'')+'>관리자</option><option value="staff"'+(m.role==='staff'?' selected':'')+'>담당자</option></select>')+
    fld('상태','<select id="m_st"><option value="active"'+(m.status==='active'?' selected':'')+'>사용</option><option value="disabled"'+(m.status==='disabled'?' selected':'')+'>사용 중지</option></select>')+
-   fld('로그인 관리 권한 <small class="muted">(로그인 시도·인증 번호 입력)</small>','<select id="m_plog"><option value="none"'+(lv==='none'?' selected':'')+'>없음 (상태만 보기)</option><option value="teams"'+(lv==='teams'?' selected':'')+'>팀즈만</option><option value="meta"'+(lv==='meta'?' selected':'')+'>메타어드민만</option><option value="both"'+(lv==='both'?' selected':'')+'>팀즈 + 메타어드민 둘 다</option></select>')+
-   fld('정산 시스템','<label style="display:flex;gap:8px;align-items:center;height:38px"><input type="checkbox" id="m_pset" '+(myCan('settle',m)?'checked':'')+' style="width:18px;height:18px"> 이 사람에게 정산 화면 허용</label>')+
    fld(MEDIT?'비밀번호 재설정 (바꿀 때만)':'처음 비밀번호','<input id="m_pw" type="password" autocomplete="new-password" placeholder="8자 이상">')+'</div>'+
-   '<div class="help" style="margin:12px 0 0">정산 화면은 <b>대표와, 대표가 여기서 허용한 사람만</b> 볼 수 있어요. 직급이 관리자여도 허용하지 않으면 메뉴 자체가 보이지 않아요.</div>'+
-   '<div class="row" style="margin-top:14px"><button class="btn pri" onclick="saveMem()">저장</button><button class="btn" onclick="MEDIT=null;render()">닫기</button><small class="muted">처음 비밀번호는 직원에게 직접 전달하고, 직원이 로그인 후 “내 비밀번호”에서 바꾸게 해주세요.</small></div></div>';}
+   '<div style="margin-top:14px"><label style="font-weight:700;display:block;margin-bottom:8px">볼 수 있는 것 <small class="muted">— 눌러서 허용/불가를 바꿔요</small></label><div style="display:flex;gap:8px;flex-wrap:wrap">'+
+   PERMS.map(function(p){var on=MPERM[p[0]];return '<button type="button" id="mp_'+p[0]+'" onclick="permTog(\''+p[0]+'\')" style="font:inherit;font-weight:800;padding:10px 14px;border-radius:10px;cursor:pointer;border:1.5px solid '+(on?'#4f46e5':'#cbd5e1')+';background:'+(on?'#4f46e5':'#fff')+';color:'+(on?'#fff':'#475569')+'">'+p[1]+' <i style="font-style:normal;font-weight:600;font-size:12px;margin-left:4px;opacity:.9">'+(on?'✓ 허용':'불가')+'</i></button>';}).join('')+'</div>'+
+   '<div class="help" style="margin:12px 0 0"><b>팀즈·메타어드민</b>: 그 로그인 계정 카드를 보고 [로그인 시도]·인증 번호 입력을 할 수 있어요 (아이디·비밀번호 저장은 대표·관리자만).<br><b>직원·직급 · 변경 기록 · 정산 · 세금계산서</b>: 허용한 사람에게만 메뉴가 보여요.</div></div>'+
+   '<div class="row" style="margin-top:14px"><button class="btn pri" onclick="saveMem()">저장</button><button class="btn" onclick="MEDIT=null;MPERM=null;render()">닫기</button><small class="muted">처음 비밀번호는 직원에게 직접 전달하고, 직원이 로그인 후 “내 비밀번호”에서 바꾸게 해주세요.</small></div></div>';}
  return h;
 }
-async function saveMem(){var lg=val('m_plog');var p={id:MEDIT||'',login_id:val('m_id').toLowerCase(),name:val('m_name'),title:val('m_title'),phone:val('m_phone'),role:val('m_role'),status:val('m_st'),password:document.getElementById('m_pw').value,
-  perms:{teams:lg==='teams'||lg==='both',meta:lg==='meta'||lg==='both',settle:!!document.getElementById('m_pset').checked}};
+async function saveMem(){var pm={};PERMS.forEach(function(p){pm[p[0]]=!!(MPERM&&MPERM[p[0]]);});
+ var p={id:MEDIT||'',login_id:val('m_id').toLowerCase(),name:val('m_name'),title:val('m_title'),phone:val('m_phone'),role:val('m_role'),status:val('m_st'),password:document.getElementById('m_pw').value,perms:pm};
  if(!MEDIT&&!/^[a-z0-9][a-z0-9_.-]{3,29}$/.test(p.login_id))return toast('아이디는 영문 소문자·숫자 4~30자예요',true);
  if(!MEDIT&&p.password.length<8)return toast('처음 비밀번호는 8자 이상이에요',true);
  if(p.password&&p.password.length<8)return toast('비밀번호는 8자 이상이에요',true);
- try{await rpc('qo_my_member_save',{p:p});toast('저장했어요');MEDIT=null;await load(true);}catch(e){toast('저장 실패: '+e.message,true);}}
+ try{await rpc('qo_my_member_save',{p:p});toast('저장했어요');MEDIT=null;MPERM=null;await load(true);}catch(e){toast('저장 실패: '+e.message,true);}}
 function vMsetl(){
  if(!myCan('settle'))return '<h1>정산</h1><div class="card"><p class="muted" style="margin:0">정산 화면은 대표와, 대표가 허용한 사람만 볼 수 있어요.</p></div>';
  return '<h1>정산</h1><p class="subt">대표와, 대표가 [직원·직급]에서 허용한 사람만 이 메뉴가 보여요.</p><div class="card"><h3>정산 시스템</h3><p class="muted" style="margin:0">정산 연동이 준비되면 이 자리에 열려요. (지금은 자리만 잡아둔 화면)</p></div>';
 }
+function vMtax(){
+ if(!myCan('tax'))return '<h1>세금계산서 발행</h1><div class="card"><p class="muted" style="margin:0">세금계산서 화면은 대표와, 대표가 허용한 사람만 볼 수 있어요.</p></div>';
+ return '<h1>세금계산서 발행</h1><p class="subt">대표와, 대표가 [직원·직급]에서 허용한 사람만 이 메뉴가 보여요.</p><div class="card"><h3>세금계산서</h3><p class="muted" style="margin:0">세금계산서 발행 기능이 준비되면 이 자리에 열려요. (지금은 자리만 잡아둔 화면)</p></div>';
+}
+function myNav(){var o=[];CNAV.forEach(function(n){if(n[0]==='mem'){if(myCan('mem'))o.push(n);if(myCan('settle'))o.push(['msetl','🧾','정산']);if(myCan('tax'))o.push(['mtax','📑','세금계산서 발행']);}else if(n[0]==='mlog'){if(myCan('log'))o.push(n);}else o.push(n);});return o;}
 function vMpw(){
  var h='<h1>내 계정</h1><p class="subt">'+esc(ME.name)+' · <span class="mono">'+esc(ME.login_id)+'</span></p>';
  if(ME.must_change)h+='<div class="help warn"><b>운영팀이 비밀번호를 초기화했어요.</b> 받은 임시 비밀번호를 “지금 비밀번호”에 넣고 새 비밀번호로 바꿔주세요. 바꾸기 전에는 다른 화면을 쓸 수 없어요.</div>';
@@ -700,7 +705,7 @@ function vAcct(){
  return h+'</tbody></table></div></div>';
 }
 
-function vMlog(){var h='<h1>변경 기록</h1><p class="subt">우리 업체에서 일어난 로그인·변경 기록이에요. (비밀번호는 기록되지 않아요)</p><div class="card"><div class="tw"><table><thead><tr><th>시각</th><th>누가</th><th>무엇을</th><th>내용</th></tr></thead><tbody>';
+function vMlog(){if(!myCan('log'))return '<h1>변경 기록</h1><div class="card"><p class="muted" style="margin:0">이 화면은 대표와, 대표가 허용한 사람만 볼 수 있어요.</p></div>';var h='<h1>변경 기록</h1><p class="subt">우리 업체에서 일어난 로그인·변경 기록이에요. (비밀번호는 기록되지 않아요)</p><div class="card"><div class="tw"><table><thead><tr><th>시각</th><th>누가</th><th>무엇을</th><th>내용</th></tr></thead><tbody>';
  (D.audit||[]).forEach(function(a){h+='<tr><td class="mono" style="white-space:nowrap">'+new Date(a.at).toLocaleString('ko-KR')+'</td><td>'+esc(a.actor)+'</td><td><b>'+esc(a.action)+'</b></td><td class="muted" style="word-break:break-all">'+esc(a.detail)+'</td></tr>';});
  return h+'</tbody></table></div></div>';}
 
