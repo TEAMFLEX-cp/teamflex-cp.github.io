@@ -1484,7 +1484,7 @@ function _tfAskMaster(after){
 /* 자동로그인 된 폰 → 저장된 정보로 출입증 받기 (받기 전까지 서버 요청은 잠깐 대기) */
 var _tfBindRetry=0;
 /* [v991] 앱 버전 보고: 누가 아직 예전 버전을 쓰는지 서버에서 확인 → 모두 새 버전일 때만 잠금을 다시 켬 */
-var TF_APPV='v1012';
+var TF_APPV='v1013';
 /* [v992] 화면 위 이름 아래 줄에 버전 표시 (예: 관리자 · v992) */
 setInterval(function(){try{var h=document.getElementById('har');if(h&&!document.getElementById('tf-ver-tag')){var t=document.createElement('span');t.id='tf-ver-tag';t.textContent=TF_APPV;t.style.cssText='display:inline-block;margin-left:5px;font-size:10px;font-weight:800;opacity:.55;vertical-align:middle;white-space:nowrap';h.appendChild(t);}}catch(e){}},1500);
 function _tfReportVer(){try{if(!window.CU||!CU.name||!sbClient)return;var k='appver:'+CU.name;var v=JSON.stringify({v:TF_APPV,at:new Date().toISOString(),bound:!!(_tfBindSt&&_tfBindSt.ok),role:CU.role||''});
@@ -15184,8 +15184,21 @@ function _renderFrKwList(){
         kw+'<button onclick="deleteFrKw('+i+')" style="background:none;border:none;color:#2e7d32;font-size:12px;cursor:pointer;padding:0 2px;line-height:1">&#x2715;</button></span>';
     }).join('')+'</div>';
 }
+/* [s16] 2회전 특정 시간(시간대+키워드) 설정 — app_settings fresh_trigger_timed */
+window.tfFrTimed=(function(){var L=[];
+ function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+ async function load(){try{if(!sbClient)return;var r=await sbClient.from('app_settings').select('value').eq('key','fresh_trigger_timed').maybeSingle();var v=r&&r.data&&r.data.value;if(typeof v==='string'){try{v=JSON.parse(v);}catch(e){v=null;}}L=Array.isArray(v)?v.filter(function(x){return x&&x.f&&x.t&&x.k;}):[];}catch(e){}}
+ async function save(){if(!sbClient)return;var r=await sbClient.from('app_settings').upsert({key:'fresh_trigger_timed',value:JSON.stringify(L)},{onConflict:'key'});if(r&&r.error)throw r.error;}
+ function draw(){var el=document.getElementById('kw-fresh-timed');if(!el)return;el.innerHTML=L.length?L.map(function(x,i){return '<span style="display:flex;align-items:center;justify-content:space-between;gap:6px;background:#fff8e1;color:#b26a00;padding:5px 10px;border-radius:12px;font-size:12px;border:1px solid #ffd77a"><span>&#x23F0; <b>'+esc(x.f)+' ~ '+esc(x.t)+'</b> &nbsp;-&nbsp; '+esc(x.k)+'</span><button onclick="tfFrTimed.del('+i+')" style="background:none;border:none;color:#b26a00;font-size:12px;cursor:pointer;padding:0 2px;line-height:1">&#x2715;</button></span>';}).join(''):'<span style="font-size:12px;color:#aaa">설정 없음</span>';}
+ async function add(){var f=(document.getElementById('frt-f')||{}).value||'',t=(document.getElementById('frt-t')||{}).value||'',ki=document.getElementById('frt-k'),k=ki?ki.value.trim():'';
+  if(!/^\d{2}:\d{2}$/.test(f)||!/^\d{2}:\d{2}$/.test(t)){showToast('시간을 입력하세요',false);return;}if(f>=t){showToast('끝 시간이 시작보다 늦어야 해요',false);return;}if(!k){showToast('키워드를 입력하세요',false);return;}
+  if(L.some(function(x){return x.f===f&&x.t===t&&x.k===k;})){showToast('이미 있는 설정',false);return;}
+  L.push({f:f,t:t,k:k});try{await save();}catch(e){L.pop();showToast('저장 오류',false);return;}if(ki)ki.value='';draw();showToast('✅ 2회전 특정 시간 추가: '+f+'~'+t+' - '+k,true);}
+ async function del(i){var x=L[i];if(!x)return;L.splice(i,1);try{await save();}catch(e){L.splice(i,0,x);showToast('저장 오류',false);return;}draw();showToast('🗑 삭제: '+x.f+'~'+x.t+' - '+x.k,true);}
+ return {load:load,draw:draw,add:add,del:del,list:function(){return L.slice();}};})();
 async function openFrKwPopup(){
   await _loadFrKw();_renderFrKwList();
+  try{await tfFrTimed.load();tfFrTimed.draw();}catch(e){}   /* [s16] */
   var el=document.getElementById('fr-kw-popup');if(el)el.style.display='flex';
 }
 function closeFrKwPopup(){var el=document.getElementById('fr-kw-popup');if(el)el.style.display='none';}
@@ -20418,6 +20431,12 @@ function pgFresh(){
     '<input id="kw-fresh-input" type="text" placeholder="예: 2회전 예상" style="flex:1;padding:8px;border:1px solid #ccc;border-radius:6px;font-size:13px" onkeydown="if(event.key===\'Enter\')saveFrKeyword()">'+
     '<button onclick="saveFrKeyword()" style="padding:8px 14px;background:#2e7d32;color:#fff;border:none;border-radius:6px;font-size:13px;cursor:pointer">추가</button>'+
     '</div>'+
+    '<div style="margin-top:16px;border-top:1px dashed #cfd8dc;padding-top:14px">'+   /* [s16] */
+    '<div style="font-size:14px;font-weight:700;color:#b26a00">&#x23F0; 2회전 특정 시간</div>'+
+    '<div style="font-size:11px;color:#9e9e9e;margin:6px 0 10px">1·2회전을 같은 양식으로 올리는 캠프용 — <b>이 시간 안에</b> 올라온 글에 키워드가 있으면 2회전 수량으로 봅니다.</div>'+
+    '<div id="kw-fresh-timed" style="margin-bottom:10px;min-height:28px;display:flex;flex-direction:column;gap:6px"></div>'+
+    '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input id="frt-f" type="time" value="11:30" style="padding:8px;border:1px solid #ccc;border-radius:6px;font-size:13px;width:124px"><span>~</span><input id="frt-t" type="time" value="13:00" style="padding:8px;border:1px solid #ccc;border-radius:6px;font-size:13px;width:124px"><input id="frt-k" type="text" placeholder="키워드 (예: 수량 공유)" style="padding:8px;border:1px solid #ccc;border-radius:6px;font-size:13px;flex:1;min-width:120px"><button onclick="tfFrTimed.add()" style="padding:8px 14px;background:#b26a00;color:#fff;border:none;border-radius:6px;font-size:13px;cursor:pointer">추가</button></div>'+
+    '</div>'+
     '</div>'+
     '</div>':'';
   var frTimePopupHtml=isAdmin?'<div id="fr-time-popup" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:10100;align-items:center;justify-content:center"><div style="background:#fff;border-radius:16px;padding:20px;width:92%;max-width:420px;box-shadow:0 8px 32px rgba(0,0,0,0.25)"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><span style="font-size:15px;font-weight:700;color:#1565c0">&#x23F0; 신선 체크 시간 설정</span><button onclick="closeFrTimePopup()" style="background:none;border:none;font-size:22px;cursor:pointer;color:#757575;line-height:1">&#x2715;</button></div><div style="font-size:11px;color:#9e9e9e;margin-bottom:10px">해당 시간에 앱 데이터를 새로 갱신합니다. 기사 폰 알림 없이 화면만 업데이트됩니다.</div><div id="fr-time-list" style="margin-bottom:10px;min-height:32px;display:flex;flex-wrap:wrap;gap:4px"></div><div style="display:flex;gap:8px"><input id="fr-time-input" type="text" placeholder="예: 19:55" style="flex:1;padding:8px;border:1px solid #ccc;border-radius:6px;font-size:13px" onkeydown="if(event.key===\'Enter\')addFrTime()"><button onclick="addFrTime()" style="padding:8px 14px;background:#1565c0;color:#fff;border:none;border-radius:6px;font-size:13px;cursor:pointer">추가</button></div></div></div>':'';
@@ -24730,7 +24749,7 @@ h+=step('✅','기사가 열어서 확인',o&&o.at?hm(o.at):'아직 안 봄',!!(
 })();
 </script>
 <script>/* [s03] 빈칸 수정 */</script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='d8dc932e29';
+window.__TFB='0f518936dd';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
