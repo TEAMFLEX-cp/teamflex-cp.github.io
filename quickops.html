@@ -1356,5 +1356,36 @@ RZ.dlBind=function(L){var st=null;
  L.addEventListener('wheel',function(e){if(!RZ.map)return;e.preventDefault();RZ.map.setLevel(RZ.map.getLevel()+(e.deltaY>0?1:-1));},{passive:false});};
 })();
 </script>
+<script>/* [r59] 라우트 지도: 태블릿·PC(터치 화면·트랙패드)도 두 손가락 확대/축소 — 손가락 가운데 기준, 움직이는 동안 부드럽게 커지고 손을 떼면 가장 가까운 지도 단계로 맞춤 (휴대폰과 같은 방식)
+   ※ 카카오 지도는 단계(2배)마다만 지도 그림이 있어 반 단계로 멈추면 지도가 하얗게 비어요(실험 확인) → 멈추는 위치는 정수 단계 */
+(function(){
+function el(){return document.getElementById('rzmap');}
+function clampL(n){return Math.max(1,Math.min(14,n));}
+RZ.zoomAt=function(n,px,py,a){var m=RZ.map,K=kakao.maps;if(!m)return;n=clampL(Math.round(n));var P=m.getProjection();a=a||P.coordsFromContainerPoint(new K.Point(px,py));if(n!==m.getLevel())m.setLevel(n,{animate:false});P=m.getProjection();var q=P.containerPointFromCoords(a),e=el();m.setCenter(P.coordsFromContainerPoint(new K.Point(e.clientWidth/2+q.x-px,e.clientHeight/2+q.y-py)));};
+function bind(host){if(!host||host.__r59)return;host.__r59=1;
+ var T=null,raf=0,last=null;
+ function pts(e){var r=el().getBoundingClientRect(),a=e.touches[0],b=e.touches[1];return {x:(a.clientX+b.clientX)/2-r.left,y:(a.clientY+b.clientY)/2-r.top,d:Math.max(10,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))};}
+ function paint(){var e=el();if(!T||!last||!e)return;var s=last.d/T.d;e.style.transformOrigin=T.x+'px '+T.y+'px';e.style.transform='translate('+(last.x-T.x)+'px,'+(last.y-T.y)+'px) scale('+s+')';}
+ function finish(){var e=el();if(!T)return;var t=T;T=null;cancelAnimationFrame(raf);if(e){e.style.transform='';e.style.transformOrigin='';}if(!last||!RZ.map)return;
+  var z=Math.log2(last.d/t.d);if(Math.abs(z)<0.15&&Math.hypot(last.x-t.x,last.y-t.y)<4)return;RZ.zoomAt(t.L-z,last.x,last.y,t.a);if(RZ.fr)RZ.frameDraw(false);}
+ host.addEventListener('touchstart',function(e){if(e.touches.length<2||!RZ.map)return;e.preventDefault();e.stopPropagation();var p=pts(e);last=p;T={d:p.d,x:p.x,y:p.y,L:RZ.map.getLevel(),a:RZ.map.getProjection().coordsFromContainerPoint(new kakao.maps.Point(p.x,p.y))};},{capture:true,passive:false});
+ host.addEventListener('touchmove',function(e){if(!T)return;e.preventDefault();e.stopPropagation();if(e.touches.length<2)return;last=pts(e);cancelAnimationFrame(raf);raf=requestAnimationFrame(paint);},{capture:true,passive:false});
+ host.addEventListener('touchend',function(e){if(T&&e.touches.length<2)finish();},true);
+ host.addEventListener('touchcancel',function(){finish();},true);
+ /* 범위 그리기 중 두 번째 손가락이 오면 그리던 네모는 원래대로 */
+ var ptr={},saved=null,pz=false;
+ host.addEventListener('pointerdown',function(e){if(e.pointerType!=='touch')return;var n=Object.keys(ptr).length;if(!n)saved=RZ.fr&&RZ.fr.rect?Object.assign({},RZ.fr.rect):null;ptr[e.pointerId]=1;if(n>=1){if(!pz){pz=true;var L=document.getElementById('rzdl');if(L&&RZ.fr&&RZ.fr.mode==='draw'){RZ.fr.rect=saved;L.dispatchEvent(new PointerEvent('pointercancel'));}}e.stopPropagation();}},true);
+ host.addEventListener('pointermove',function(e){if(pz&&e.pointerType==='touch')e.stopPropagation();},true);
+ function pu(e){if(e.pointerType!=='touch')return;delete ptr[e.pointerId];if(pz){e.stopPropagation();if(!Object.keys(ptr).length)pz=false;}}
+ host.addEventListener('pointerup',pu,true);host.addEventListener('pointercancel',pu,true);
+ /* 휠·트랙패드(두 손가락 벌리기=ctrl+휠): 한 번에 한 단계씩, 마우스 위치 기준, 너무 빨리 넘어가지 않게 */
+ var acc=0,tw=0;
+ host.addEventListener('wheel',function(e){if(!RZ.map)return;e.preventDefault();e.stopPropagation();var r=el().getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,dy=e.deltaY*(e.deltaMode===1?33:1)*(e.ctrlKey?4:1);acc+=dy;var now=Date.now();if(Math.abs(acc)<80||now-tw<180)return;var s=acc>0?1:-1;acc=0;tw=now;RZ.zoomAt(RZ.map.getLevel()+s,x,y);if(RZ.fr)RZ.frameDraw(false);},{capture:true,passive:false});
+ host.addEventListener('gesturestart',function(e){e.preventDefault();},{passive:false});host.addEventListener('gesturechange',function(e){e.preventDefault();},{passive:false});
+}
+RZ._bind59=bind;
+var _mount=RZ.mount;RZ.mount=function(){var r=_mount.apply(RZ,arguments);var e=el();if(e)bind(e.parentNode);return r;};
+})();
+</script>
 </body>
 </html>
