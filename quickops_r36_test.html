@@ -1361,7 +1361,9 @@ RZ.dlBind=function(L){var st=null;
 var STEP=0.5;
 function el(){return document.getElementById('rzmap');}
 function clampL(n){return Math.max(1,Math.min(14,n));}
-RZ.zoom=function(d){if(!RZ.map)return;var n=clampL(Math.round((RZ.map.getLevel()+d*STEP)/STEP)*STEP);RZ.map.setLevel(n,{animate:true});};
+/* ＋/－: 반 단계씩, 부드럽게(카카오 자체 애니메이션은 반 단계를 못 해서 직접) · 빠르게 여러 번 눌러도 이어서 */
+RZ.zoom=function(d){if(!RZ.map)return;var base=RZ._zto!=null?RZ._zto:RZ.map.getLevel(),to=clampL(Math.round((base+d*STEP)/STEP)*STEP);if(to===base)return;RZ._zto=to;var from=RZ.map.getLevel(),t0=0,D=200,e=el(),cx=e.clientWidth/2,cy=e.clientHeight/2;cancelAnimationFrame(RZ._zr);
+ (function f(t){if(!t0)t0=t;var k=Math.min(1,(t-t0)/D);k=1-Math.pow(1-k,3);RZ.zoomAt(from+(to-from)*k,cx,cy);if(k<1)RZ._zr=requestAnimationFrame(f);else{RZ._zto=null;if(RZ.fr)RZ.frameDraw(false);}})(0);setTimeout(function(){if(RZ._zto===to){cancelAnimationFrame(RZ._zr);RZ.zoomAt(to,cx,cy);RZ._zto=null;}},D+400);};
 RZ.zoomAt=function(n,px,py,a){var m=RZ.map,K=kakao.maps;if(!m)return;n=clampL(n);var P=m.getProjection();a=a||P.coordsFromContainerPoint(new K.Point(px,py));m.setLevel(n,{animate:false});P=m.getProjection();var q=P.containerPointFromCoords(a),e=el();m.setCenter(P.coordsFromContainerPoint(new K.Point(e.clientWidth/2+q.x-px,e.clientHeight/2+q.y-py)));};
 function bind(host){if(!host||host.__r59)return;host.__r59=1;
  /* 두 손가락: 지도 자체 처리·페이지 확대를 막고 직접 확대 (손가락 가운데 기준) */
