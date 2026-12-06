@@ -1368,7 +1368,7 @@ function bind(host){if(!host||host.__r59)return;host.__r59=1;
  function paint(){var e=el();if(!T||!last||!e)return;var s=last.d/T.d;e.style.transformOrigin=T.x+'px '+T.y+'px';e.style.transform='translate('+(last.x-T.x)+'px,'+(last.y-T.y)+'px) scale('+s+')';}
  function finish(){var e=el();if(!T)return;var t=T;T=null;cancelAnimationFrame(raf);if(e){e.style.transform='';e.style.transformOrigin='';}if(!last||!RZ.map)return;
   var z=Math.log2(last.d/t.d);if(Math.abs(z)<0.15&&Math.hypot(last.x-t.x,last.y-t.y)<4)return;RZ.zoomAt(t.L-z,last.x,last.y,t.a);if(RZ.fr)RZ.frameDraw(false);}
- host.addEventListener('touchstart',function(e){if(e.touches.length<2||!RZ.map)return;e.preventDefault();e.stopPropagation();var p=pts(e);last=p;T={d:p.d,x:p.x,y:p.y,L:RZ.map.getLevel(),a:RZ.map.getProjection().coordsFromContainerPoint(new kakao.maps.Point(p.x,p.y))};},{capture:true,passive:false});
+ host.addEventListener('touchstart',function(e){if(e.touches.length<2||!RZ.map)return;e.preventDefault();e.stopPropagation();D=null;var p=pts(e);last=p;T={d:p.d,x:p.x,y:p.y,L:RZ.map.getLevel(),a:RZ.map.getProjection().coordsFromContainerPoint(new kakao.maps.Point(p.x,p.y))};},{capture:true,passive:false});
  host.addEventListener('touchmove',function(e){if(!T)return;e.preventDefault();e.stopPropagation();if(e.touches.length<2)return;last=pts(e);cancelAnimationFrame(raf);raf=requestAnimationFrame(paint);},{capture:true,passive:false});
  host.addEventListener('touchend',function(e){if(T&&e.touches.length<2)finish();},true);
  host.addEventListener('touchcancel',function(){finish();},true);
@@ -1378,6 +1378,15 @@ function bind(host){if(!host||host.__r59)return;host.__r59=1;
  function drawing(){return RZ.fr&&RZ.fr.mode==='draw'&&document.getElementById('rzdl');}
  host.addEventListener('pointerdown',function(e){if(e.pointerType!=='touch'||!drawing())return;if(e.isPrimary){saved=RZ.fr.rect?Object.assign({},RZ.fr.rect):null;return;}RZ.fr.rect=saved;document.getElementById('rzdl').dispatchEvent(new PointerEvent('pointercancel'));e.stopPropagation();},true);
  host.addEventListener('pointermove',function(e){if(T&&e.pointerType==='touch')e.stopPropagation();},true);   /* 두 손가락 확대 중 움직임만 막음(지도가 같이 확대하지 않게) · 누름·뗌은 그대로 전달 */
+ /* [r60] 한 손가락 끌기: 태블릿이 'PC 화면 모드'면 카카오 지도가 손가락 끌기를 아예 못 받음(마우스만 받음) → 그때만 직접 이동.
+    첫 끌기에서 지도가 스스로 움직이는지 한 번 보고 정함(휴대폰처럼 카카오가 직접 하면 손대지 않음) */
+ var D=null;
+ host.addEventListener('touchstart',function(e){if(e.touches.length!==1||!RZ.map||T||drawing()||RZ.edit){D=null;return;}var r=el().getBoundingClientRect(),t=e.touches[0];D={x:t.clientX,y:t.clientY,lx:t.clientX,ly:t.clientY,c:RZ.map.getCenter(),w:r.width,h:r.height};},true);
+ host.addEventListener('touchmove',function(e){if(!D||T||e.touches.length!==1||RZ._kt===true)return;var t=e.touches[0],dx=t.clientX-D.x,dy=t.clientY-D.y;
+  if(RZ._kt==null){e.preventDefault();if(!D.probe&&Math.hypot(dx,dy)>12){D.probe=1;var c0=D.c,dd=D;setTimeout(function(){var c=RZ.map&&RZ.map.getCenter();if(!c)return;RZ._kt=!(Math.abs(c.getLat()-c0.getLat())<1e-9&&Math.abs(c.getLng()-c0.getLng())<1e-9);if(!RZ._kt&&dd===D){move(D.lx-D.x,D.ly-D.y,D.x,D.y);}},90);}D.lx=t.clientX;D.ly=t.clientY;return;}
+  e.preventDefault();e.stopPropagation();move(t.clientX-D.lx,t.clientY-D.ly);D.lx=t.clientX;D.ly=t.clientY;},{capture:true,passive:false});
+ function move(dx,dy){var K=kakao.maps,P=RZ.map.getProjection();RZ.map.setCenter(P.coordsFromContainerPoint(new K.Point(D.w/2-dx,D.h/2-dy)));}
+ host.addEventListener('touchend',function(e){if(!e.touches.length)D=null;},true);
  /* 휠·트랙패드(두 손가락 벌리기=ctrl+휠): 한 번에 한 단계씩, 마우스 위치 기준, 너무 빨리 넘어가지 않게 */
  var acc=0,tw=0;
  host.addEventListener('wheel',function(e){if(!RZ.map)return;e.preventDefault();e.stopPropagation();var r=el().getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,dy=e.deltaY*(e.deltaMode===1?33:1)*(e.ctrlKey?4:1);acc+=dy;var now=Date.now();if(Math.abs(acc)<80||now-tw<180)return;var s=acc>0?1:-1;acc=0;tw=now;RZ.zoomAt(RZ.map.getLevel()+s,x,y);if(RZ.fr)RZ.frameDraw(false);},{capture:true,passive:false});
