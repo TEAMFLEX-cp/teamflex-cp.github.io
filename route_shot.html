@@ -1,0 +1,23 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>라우트 구역</title>
+<style>html,body{margin:0;height:100%;font-family:"Noto Sans KR","Malgun Gothic",sans-serif}#m{position:absolute;inset:0}
+.cap{position:absolute;left:24px;top:24px;z-index:5;background:#fff;border-radius:18px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:16px 20px;max-width:62%}
+.cap .co{font-size:22px;color:#64748b;font-weight:700}.cap .c{font-size:54px;font-weight:900;line-height:1.1}.cap .m{font-size:24px;color:#334155;white-space:pre-wrap;margin-top:6px;line-height:1.4}
+.lb{color:#fff;font-weight:900;font-size:30px;padding:4px 14px;border-radius:12px;box-shadow:0 3px 10px rgba(0,0,0,.3)}</style></head>
+<body><div id="m"></div><div class="cap" id="cap"></div>
+<script>
+/* [r37] 서버가 사진으로 찍는 화면: 주소 뒤 #데이터 (구역 이름·색·설명·꼭짓점) → 카카오맵에 그 구역만 크게 */
+var J={};try{var h=location.hash.slice(1).replace(/-/g,'+').replace(/_/g,'/');J=JSON.parse(decodeURIComponent(escape(atob(h))));}catch(e){document.body.innerHTML='bad';}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+document.getElementById('cap').innerHTML=(J.n?'<div class="co">'+esc(J.n)+'</div>':'')+'<div class="c" style="color:'+esc(J.col||'#3b5bfd')+'">'+esc(J.c||'')+'</div>'+(J.m?'<div class="m">'+esc(J.m)+'</div>':'');
+var s=document.createElement('script');s.src='https://dapi.kakao.com/v2/maps/sdk.js?appkey=44dfca7e04fbeab03c032fdfda264910&autoload=false';
+s.onload=function(){kakao.maps.load(function(){var K=kakao.maps,pts=(J.p||[]).map(function(p){return new K.LatLng(p[0],p[1]);});
+ var map=new K.Map(document.getElementById('m'),{center:pts[0]||new K.LatLng(37.5665,126.978),level:4});
+ var b=new K.LatLngBounds();pts.forEach(function(p){b.extend(p);});
+ var capH=document.getElementById('cap').offsetHeight+60;map.setBounds(b,capH,80,80,80);
+ new K.Polygon({map:map,path:pts,strokeWeight:6,strokeColor:J.col||'#3b5bfd',strokeOpacity:1,fillColor:J.col||'#3b5bfd',fillOpacity:.2});
+ var la=0,lo=0;(J.p||[]).forEach(function(p){la+=p[0];lo+=p[1];});var el=document.createElement('div');el.className='lb';el.style.background=J.col||'#3b5bfd';el.textContent=J.c||'';
+ new K.CustomOverlay({map:map,position:new K.LatLng(la/pts.length,lo/pts.length),content:el,yAnchor:.5});
+ var done=false;K.event.addListener(map,'tilesloaded',function(){if(!done){done=true;setTimeout(function(){window.__ready=true;},900);}});
+ setTimeout(function(){window.__ready=true;},9000);});};
+s.onerror=function(){window.__ready='err';};document.head.appendChild(s);
+</script></body></html>
