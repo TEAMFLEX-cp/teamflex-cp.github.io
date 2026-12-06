@@ -9,6 +9,7 @@
 .bi .rt{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;align-content:center;gap:12px;max-height:150px;overflow:hidden}
 .bi .rt span{border:1.5px solid rgba(233,207,155,.7);border-radius:6px;padding:.4em .66em;font:700 30px Inter,sans-serif;display:flex;align-items:center;gap:.4em;white-space:nowrap;line-height:1}
 .bi .rt i{width:.47em;height:.47em;border-radius:50%;display:inline-block}
+.bi .qt{flex:none;border-left:2px solid rgba(233,207,155,.55);padding-left:28px;text-align:left;white-space:nowrap}.bi .qt .ql{font:700 17px "Noto Sans KR",sans-serif;letter-spacing:4px;color:#e9cf9b;margin-bottom:6px}.bi .qt .qv{font:800 48px Inter,sans-serif;color:#fff;line-height:1}.bi .qt .qv small{font:700 26px "Noto Sans KR",sans-serif;margin-left:4px;color:#f1e3c4}.bi .qt .qv em{font-style:normal;color:#e9cf9b;margin:0 .12em;font-weight:600}
 .memo{position:absolute;left:0;bottom:0;z-index:5;transform-origin:bottom left;background:rgba(255,255,255,.95);border-left:6px solid #b8925a;border-radius:0 10px 10px 0;box-shadow:0 6px 22px rgba(11,23,54,.25);padding:14px 20px;max-width:620px;color:#0b1736}
 .memo .r{font-size:21px;line-height:1.45;white-space:pre-wrap;font-weight:700}.memo b{font:700 21px Inter,sans-serif;margin-right:8px}
 .lb{color:#fff;font-weight:900;font-size:28px;padding:3px 12px;border-radius:12px;box-shadow:0 3px 10px rgba(0,0,0,.3);white-space:nowrap}</style></head>
@@ -23,10 +24,13 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){retur
 var BH=+J.b||Math.round(190/KK),W=Math.round(window.innerWidth*KK);
 var band=document.getElementById('band');band.style.height=BH+'px';document.getElementById('m').style.top=BH+'px';
 var d=new Date(Date.now()+9*3600e3),ds=d.getUTCFullYear()+'.'+String(d.getUTCMonth()+1).padStart(2,'0')+'.'+String(d.getUTCDate()).padStart(2,'0');
-band.innerHTML='<div class="bi" style="width:'+W+'px;transform:scale('+(BH/190)+')"><div class="l"><div class="sub">ROUTE MAP · '+ds+'</div><div class="co">'+esc(J.n||'')+'</div></div><div class="rt">'+Z.map(function(z){return '<span><i style="background:'+esc(z.col)+'"></i>'+esc(z.c)+'</span>';}).join('')+'</div></div>';
+var nf=function(x){return String(x).replace(/\B(?=(\d{3})+(?!\d))/g,',');},qa=+J.qa||0,qb=+J.qb||0;   /* [r45] 평균 수량(선택) */
+var qtH=qa?'<div class="qt"><div class="ql">평균 수량</div><div class="qv">'+nf(qa)+(qb>qa?'<em>~</em>'+nf(qb):'')+'<small>건</small></div></div>':'';
+band.innerHTML='<div class="bi" style="width:'+W+'px;transform:scale('+(BH/190)+')"><div class="l"><div class="sub">ROUTE MAP · '+ds+'</div><div class="co">'+esc(J.n||'')+'</div></div><div class="rt">'+Z.map(function(z){return '<span><i style="background:'+esc(z.col)+'"></i>'+esc(z.c)+'</span>';}).join('')+'</div>'+qtH+'</div>';
 band.firstChild.style.width=Math.round(window.innerWidth*190/BH)+'px';
 function fitBand(){var bi=band.firstChild,WW=bi.offsetWidth,co=bi.querySelector('.co'),rt=bi.querySelector('.rt'),f=54;co.style.fontSize='';while(co.offsetWidth>WW*0.42&&f>28){f-=2;co.style.fontSize=f+'px';co.style.letterSpacing=(f/10)+'px';}
- rt.style.maxWidth=(WW-112-30-co.offsetWidth)+'px';var g=30;while((rt.scrollHeight>150||rt.scrollWidth>rt.clientWidth+1)&&g>14){g-=2;rt.querySelectorAll('span').forEach(function(x){x.style.fontSize=g+'px';});}}
+ var qt=bi.querySelector('.qt');rt.style.maxWidth=(WW-112-30-co.offsetWidth-(qt?qt.offsetWidth+30:0))+'px';var g=30,sp=rt.querySelectorAll('span'),mr=sp.length<=4?1:(sp.length<=10?2:3);function rows(){var t={};sp.forEach(function(x){t[x.offsetTop]=1;});return Object.keys(t).length;}
+ function setg(){sp.forEach(function(x){x.style.fontSize=g+'px';});}setg();while(rows()>mr&&g>20){g-=2;setg();}while((rt.scrollHeight>150||rt.scrollWidth>rt.clientWidth+1)&&g>14){g-=2;setg();}}
 fitBand();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitBand);
 var mm=Z.filter(function(z){return z.m;}),memo=document.getElementById('memo');
 if(mm.length){memo.style.display='block';memo.innerHTML=Z.length===1?'<div class="r">'+esc(String(Z[0].m).split('\n').slice(0,6).join('\n'))+'</div>':mm.slice(0,6).map(function(z){return '<div class="r"><b style="color:'+esc(z.col)+'">'+esc(z.c)+'</b>'+esc(String(z.m).split('\n')[0].slice(0,26))+'</div>';}).join('');
