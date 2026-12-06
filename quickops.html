@@ -144,8 +144,8 @@ img{max-width:100%}.seg{flex-wrap:wrap;max-width:100%}.card{overflow-wrap:break-
 'use strict';
 var SB_URL='https://czpinyfirgvkhdfnvkls.supabase.co', SB_KEY='sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN';
 var sb=null, D=null, VIEW='dash', SELCO=null, LAST=0, TIMER=null, MODE=null, ME=null, SU={profiles:[],accounts:[]};
-var NAV=[['dash','📊','관제'],['co','🏢','업체 관리'],['apply','📝','가입 신청'],['feat','🧩','기능 설정'],['share','🔗','업체별 공유'],['conn','🔐','로그인 계정'],['brand','🎨','로고·아이콘'],['plan','💳','요금제'],['setl','🧾','정산 연동'],['s3','🛰️','새 감지 전환'],['upd','🚀','업데이트 배포'],['acct','👤','계정 관리'],['log','📜','변경 기록'],['mpw','🔑','내 계정']];
-var GRP={nav:'앱 하단 탭',sub:'탭 안의 세부 기능',home:'홈 화면 기능',adm:'관리자 메뉴'};
+var NAV=[['dash','📊','관제'],['co','🏢','업체 관리'],['apply','📝','가입 신청'],['feat','🧩','기능 설정'],['route','🗺️','라우트 지도'],['share','🔗','업체별 공유'],['conn','🔐','로그인 계정'],['brand','🎨','로고·아이콘'],['plan','💳','요금제'],['setl','🧾','정산 연동'],['s3','🛰️','새 감지 전환'],['upd','🚀','업데이트 배포'],['acct','👤','계정 관리'],['log','📜','변경 기록'],['mpw','🔑','내 계정']];
+var GRP={nav:'앱 하단 탭',sub:'탭 안의 세부 기능',home:'홈 화면 기능',adm:'관리자 메뉴',qo:'퀵옵스 기능 (기사 앱에는 안 보임)'};
 var PAY={m:'월 결제',y:'카드 연 구독',c:'현금 1년'};
 var CNAV=[['my','🏠','우리 업체'],['mconn','🔐','로그인 계정'],['mem','👥','직원·직급'],['mpw','🔑','내 계정'],['mlog','📜','변경 기록']];
 var ROLE={owner:'대표·책임자',manager:'관리자',staff:'담당자'};
@@ -281,10 +281,12 @@ function navOpen(v){var a=document.getElementById('app');if(a)a.classList.toggle
 document.addEventListener('click',function(e){var t=e.target&&e.target.closest?e.target.closest('#nav a'):null;if(t){navOpen(0);if(typeof DET!=='undefined'&&DET){DET=null;if(t.getAttribute('href')==='#dash'&&VIEW==='dash')render();}}});
 document.addEventListener('keydown',function(e){if(e.key==='Escape')navOpen(0);});
 function render(){
+ PERMS=PERMS_ALL.filter(function(p){return p[0]!=='route'||rzOn();});
  renderNav();
+ if((VIEW==='mroute'||VIEW==='route')&&RZ.keep()){document.getElementById('crumb').textContent='라우트 지도';return;}   /* [r36] 20초 새로고침 때 지도를 다시 그리지 않음 */
  document.getElementById('crumb').textContent=(curNav().find(function(n){return n[0]===VIEW;})||[])[2]||'';
  var me=(D.audit||[])[0];document.getElementById('meAt').textContent='데이터 '+new Date(D.now).toLocaleString('ko-KR');
- var f=MODE==='company'?({my:vMy,mconn:vMconn,mem:vMem,mpw:vMpw,mlog:vMlog,msetl:vMsetl,mtax:vMtax,mlogin:vMlogin}[VIEW]||vMy):(MODE==='tf'?({dash:vDash,bill:vBill,mpw:vMpw}[VIEW]||vDash):{mpw:vMpw,acct:vAcct,dash:vDash,co:vCo,apply:vApply,feat:vFeat,share:vShare,conn:vConn,brand:vBrand,plan:vPlan,setl:vSetl,s3:vS3,upd:vUpd,log:vLog}[VIEW]||vDash);
+ var f=MODE==='company'?({my:vMy,mconn:vMconn,mem:vMem,mpw:vMpw,mlog:vMlog,msetl:vMsetl,mtax:vMtax,mlogin:vMlogin,mroute:vMroute}[VIEW]||vMy):(MODE==='tf'?({dash:vDash,bill:vBill,mpw:vMpw}[VIEW]||vDash):{mpw:vMpw,acct:vAcct,dash:vDash,route:vRoute,co:vCo,apply:vApply,feat:vFeat,share:vShare,conn:vConn,brand:vBrand,plan:vPlan,setl:vSetl,s3:vS3,upd:vUpd,log:vLog}[VIEW]||vDash);
  var y=document.querySelector('.main').scrollTop;
  document.getElementById('page').innerHTML=lgAlert()+f();
  document.querySelector('.main').scrollTop=y;
@@ -304,6 +306,98 @@ function lgAlert(){try{
  if(!L.length||VIEW==='dash')return '';
  return '<div class="lgal">🔴 <div><b>로그인이 풀린 업체가 있어요</b><small>'+esc(L.join(' · '))+' — 관제에서 [🔔 로그인 확인 요청]을 보낼 수 있어요.</small></div><a href="#dash">관제로 가기</a></div>';
 }catch(e){return '';}}
+
+/* ── [r36] 🗺️ 라우트 지도 (구인공고용) — 카카오맵 위에 업체별 라우트 구역 그리기. 저장 = quickops.route_zones (qo_route_zones / qo_route_zone_save / qo_route_zone_delete) ── */
+var KAKAO_JS_KEY='44dfca7e04fbeab03c032fdfda264910';
+var RZC=['#3b5bfd','#ef4444','#10b981','#f59e0b','#8b5cf6','#ec4899','#0ea5e9','#84cc16','#64748b','#b45309'];
+function rzOn(){return MODE==='company'?!!(D&&D.cfg&&D.cfg.features&&D.cfg.features.qo_route):MODE!=='tf';}
+var RZ={co:null,map:null,zones:[],sel:null,draw:null,edit:null,shown:[],tmp:[],can:false,busy:false,
+ sdk:function(){if(window.kakao&&kakao.maps&&kakao.maps.LatLng)return Promise.resolve();if(RZ._p)return RZ._p;
+  RZ._p=new Promise(function(ok,no){var s=document.createElement('script');s.src='https://dapi.kakao.com/v2/maps/sdk.js?appkey='+KAKAO_JS_KEY+'&autoload=false&libraries=services';s.onload=function(){try{kakao.maps.load(ok);}catch(e){no(e);}};s.onerror=function(){RZ._p=null;no(new Error('카카오 지도를 불러오지 못했어요'));};document.head.appendChild(s);});return RZ._p;},
+ keep:function(){var c=MODE==='company'?ME.company_id:SELCO;return !!(RZ.map&&RZ.co===c&&document.getElementById('rzmap')&&document.getElementById('rzmap').firstChild);},
+ html:function(co,can){RZ.can=!!can;
+  return '<style>.rzw{display:flex;gap:0;background:#fff;border:1px solid var(--line,#e2e8f0);border-radius:14px;overflow:hidden;height:calc(100vh - 230px);min-height:460px}'+
+   '.rzm{flex:1;position:relative;min-width:0}#rzmap{position:absolute;inset:0}.rzs{width:330px;border-left:1px solid #e2e8f0;overflow:auto;padding:14px;flex:none}'+
+   '.rzban{position:absolute;left:10px;right:66px;top:10px;z-index:5;background:#0f172a;color:#fff;border-radius:12px;padding:10px 12px;display:none;font-size:13.5px}.rzban.on{display:block}'+
+   '.rzban .r2{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.rzban button{border:0;border-radius:8px;padding:8px 12px;font-weight:700;background:#334155;color:#fff;cursor:pointer}.rzban button.p{background:#4f46e5}'+
+   '.rzz{position:absolute;right:10px;top:10px;z-index:5;display:flex;flex-direction:column;gap:6px}.rzz button{width:44px;height:44px;border-radius:12px;border:0;background:#fff;font-size:22px;font-weight:800;box-shadow:0 2px 8px rgba(0,0,0,.2);cursor:pointer}'+
+   '.rzq{position:absolute;left:10px;bottom:10px;z-index:5;display:flex;gap:6px;width:min(360px,calc(100% - 20px))}.rzq input{flex:1;border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;font:inherit;box-shadow:0 2px 8px rgba(0,0,0,.12)}.rzq button{border:0;border-radius:10px;padding:8px 12px;background:#0f172a;color:#fff;font-weight:700;cursor:pointer}'+
+   '.rzit{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:1px solid #e2e8f0;border-radius:12px;background:#fff;padding:10px;margin-bottom:8px;cursor:pointer;font:inherit}.rzit.on{border-color:#4f46e5;box-shadow:0 0 0 2px rgba(79,70,229,.15)}'+
+   '.rzit i{width:14px;height:14px;border-radius:4px;flex:none}.rzit small{display:block;color:#64748b;font-size:12px}.rzlb{color:#fff;font-weight:800;font-size:12px;padding:2px 7px;border-radius:7px;box-shadow:0 2px 6px rgba(0,0,0,.25);white-space:nowrap;cursor:pointer}'+
+   '.rzs label{display:block;font-size:13px;font-weight:700;margin:10px 0 4px}.rzs input,.rzs textarea{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:10px;padding:9px;font:inherit;font-size:15px}.rzs textarea{min-height:90px}'+
+   '.rzc{display:flex;gap:6px;flex-wrap:wrap}.rzc button{width:28px;height:28px;border-radius:8px;border:3px solid transparent;cursor:pointer}.rzc button.on{border-color:#0f172a}'+
+   '.rzb{display:block;width:100%;border:0;border-radius:10px;padding:11px;font-weight:800;background:#4f46e5;color:#fff;margin:8px 0;cursor:pointer;font:inherit;font-weight:800}.rzb.g{background:#f1f5f9;color:#0f172a}.rzb.r{background:#fee2e2;color:#b91c1c}'+
+   '@media(max-width:900px){.rzw{flex-direction:column;height:auto}.rzm{height:56vh;min-height:360px;flex:none}.rzs{width:auto;border-left:0;border-top:1px solid #e2e8f0}}</style>'+
+   '<div class="rzw"><div class="rzm"><div id="rzmap"></div><div class="rzban" id="rzban"></div><div class="rzz"><button onclick="RZ.zoom(-1)" aria-label="확대">+</button><button onclick="RZ.zoom(1)" aria-label="축소">−</button></div>'+
+   '<div class="rzq"><input id="rzq" placeholder="지역·주소·아파트 이름으로 찾기" onkeydown="if(event.key===\'Enter\')RZ.find()"><button onclick="RZ.find()">찾기</button></div></div><div class="rzs" id="rzside"><p class="muted">지도를 불러오는 중…</p></div></div>';},
+ mount:function(){var c=MODE==='company'?ME.company_id:SELCO;var el=document.getElementById('rzmap');if(!el)return;
+  RZ.sdk().then(function(){var K=kakao.maps;RZ.co=c;RZ.sel=null;RZ.draw=null;RZ.edit=null;RZ.shown=[];RZ.tmp=[];
+   RZ.map=new K.Map(el,{center:new K.LatLng(37.5665,126.978),level:7});
+   K.event.addListener(RZ.map,'click',function(e){if(RZ.draw){RZ.draw.push([e.latLng.getLat(),e.latLng.getLng()]);RZ.pv();}});
+   window.addEventListener('resize',function(){if(RZ.map)RZ.map.relayout();});
+   return RZ.load(true);}).catch(function(e){var s=document.getElementById('rzside');if(s)s.innerHTML='<div class="help warn">'+esc(e.message||e)+'</div>';});},
+ load:function(fit){return rpc('qo_route_zones',{p_company:MODE==='company'?null:RZ.co}).then(function(r){RZ.zones=(r&&r.zones)||[];RZ.paint();RZ.side();
+   if(fit&&RZ.zones.length){var b=new kakao.maps.LatLngBounds();RZ.zones.forEach(function(z){z.polygon.forEach(function(p){b.extend(new kakao.maps.LatLng(p[0],p[1]));});});RZ.map.setBounds(b,40,40,40,40);}
+  }).catch(function(e){var s=document.getElementById('rzside');if(s)s.innerHTML='<div class="help warn">'+esc(e.message)+'</div>';});},
+ LL:function(p){return new kakao.maps.LatLng(p[0],p[1]);},
+ ctr:function(pts){var a=0,b=0;pts.forEach(function(p){a+=p[0];b+=p[1];});return new kakao.maps.LatLng(a/pts.length,b/pts.length);},
+ zoom:function(d){if(RZ.map)RZ.map.setLevel(RZ.map.getLevel()+d,{animate:true});},
+ find:function(){var q=(document.getElementById('rzq')||{}).value||'';if(!q.trim()||!RZ.map)return;
+  new kakao.maps.services.Places().keywordSearch(q,function(d,st){if(st===kakao.maps.services.Status.OK&&d[0]){RZ.map.setLevel(4);RZ.map.setCenter(new kakao.maps.LatLng(+d[0].y,+d[0].x));}else{
+   new kakao.maps.services.Geocoder().addressSearch(q,function(a,s2){if(s2===kakao.maps.services.Status.OK&&a[0]){RZ.map.setLevel(4);RZ.map.setCenter(new kakao.maps.LatLng(+a[0].y,+a[0].x));}else toast('찾는 곳이 없어요',true);});}});},
+ paint:function(){var K=kakao.maps;RZ.shown.forEach(function(o){o.setMap(null);});RZ.shown=[];
+  RZ.zones.forEach(function(z){if(RZ.edit&&RZ.edit.id===z.id)return;var on=RZ.sel===z.id;
+   var pg=new K.Polygon({map:RZ.map,path:z.polygon.map(RZ.LL),strokeWeight:on?4:3,strokeColor:z.color,strokeOpacity:1,fillColor:z.color,fillOpacity:on?.25:.14});
+   K.event.addListener(pg,'click',function(){if(!RZ.draw&&!RZ.edit){RZ.sel=z.id;RZ.paint();RZ.side();}});
+   var el=document.createElement('div');el.className='rzlb';el.style.background=z.color;el.textContent=z.code;el.onclick=function(){if(!RZ.draw&&!RZ.edit){RZ.sel=z.id;RZ.paint();RZ.side();}};
+   RZ.shown.push(pg,new K.CustomOverlay({map:RZ.map,position:RZ.ctr(z.polygon),content:el,yAnchor:.5,clickable:true}));});},
+ side:function(){var s=document.getElementById('rzside');if(!s)return;var z=RZ.zones.find(function(x){return x.id===RZ.sel;});
+  if(z){var h='<button class="rzb g" onclick="RZ.sel=null;RZ.paint();RZ.side()">← 구역 목록</button>';
+   if(!RZ.can){s.innerHTML=h+'<h3 style="margin:6px 0">'+esc(z.code)+'</h3><div class="help">'+esc(z.memo||'설명 없음').replace(/\n/g,'<br>')+'</div>';return;}
+   s.innerHTML=h+'<b>구역 정보</b><label>라우트 이름</label><input id="rzf_c" maxlength="30" value="'+esc(z.code)+'"><label>색상</label><div class="rzc">'+RZC.map(function(c){return '<button type="button" data-c="'+c+'" class="'+(c===z.color?'on':'')+'" style="background:'+c+'"></button>';}).join('')+'</div>'+
+    '<label>구역 설명 (구인공고용 · 동네·아파트·특이사항)</label><textarea id="rzf_m" maxlength="1000">'+esc(z.memo||'')+'</textarea>'+
+    '<button class="rzb" onclick="RZ.save(\''+z.id+'\')">저장</button><button class="rzb g" onclick="RZ.startEdit(\''+z.id+'\')">경계 수정 (점 끌어서 옮기기)</button><button class="rzb r" id="rzdel" onclick="RZ.del(\''+z.id+'\',this)">구역 삭제</button>'+
+    '<p class="muted" style="font-size:12px">마지막 수정: '+esc(z.updated_by||'')+' · '+(z.updated_at?new Date(z.updated_at).toLocaleString('ko-KR'):'')+'</p>';
+   RZ._col=z.color;s.querySelectorAll('.rzc button').forEach(function(b){b.onclick=function(){RZ._col=b.dataset.c;s.querySelectorAll('.rzc button').forEach(function(x){x.classList.toggle('on',x===b);});};});return;}
+  s.innerHTML='<b style="font-size:16px">라우트 구역 '+RZ.zones.length+'개</b><p class="muted" style="margin:2px 0 0;font-size:12.5px">구인공고 때 보여줄 라우트 구역이에요. 구역을 누르면 이름·색·설명을 바꿀 수 있어요.</p>'+
+   (RZ.can?'<button class="rzb" onclick="RZ.startDraw()">＋ 새 구역 그리기</button>':'')+
+   (RZ.zones.length?RZ.zones.map(function(x){return '<button class="rzit" onclick="RZ.pick(\''+x.id+'\')"><i style="background:'+x.color+'"></i><div><b>'+esc(x.code)+'</b><small>'+esc((x.memo||'').split('\n')[0].slice(0,32))+'</small></div></button>';}).join(''):'<p class="muted">아직 구역이 없어요. 아래 검색으로 동네를 찾은 뒤 [＋ 새 구역 그리기]를 눌러 보세요.</p>');},
+ pick:function(id){RZ.sel=id;var z=RZ.zones.find(function(x){return x.id===id;});if(z){var b=new kakao.maps.LatLngBounds();z.polygon.forEach(function(p){b.extend(RZ.LL(p));});RZ.map.setBounds(b,50,50,50,50);}RZ.paint();RZ.side();},
+ startDraw:function(){RZ.sel=null;RZ.draw=[];RZ.paint();RZ.side();RZ.pv();},
+ startEdit:function(id){var z=RZ.zones.find(function(x){return x.id===id;});RZ.edit={id:id,code:z.code,color:z.color,pts:z.polygon.map(function(p){return p.slice();}),orig:z.polygon.map(function(p){return p.slice();})};RZ.paint();RZ.pv();},
+ pv:function(){var K=kakao.maps;RZ.tmp.forEach(function(o){o.setMap(null);});RZ.tmp=[];var pts=RZ.draw||RZ.edit.pts,col=RZ.edit?RZ.edit.color:'#4f46e5';
+  if(pts.length>1)RZ.tmp.push(new K.Polygon({map:RZ.map,path:pts.map(RZ.LL),strokeWeight:3,strokeColor:col,strokeStyle:RZ.draw?'dash':'solid',fillColor:col,fillOpacity:.15}));
+  var img=new K.MarkerImage('data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22"><circle cx="11" cy="11" r="8" fill="#fff" stroke="'+col+'" stroke-width="3"/></svg>'),new K.Size(22,22),{offset:new K.Point(11,11)});
+  pts.forEach(function(p,i){var m=new K.Marker({map:RZ.map,position:RZ.LL(p),image:img,draggable:true});K.event.addListener(m,'dragend',function(){var q=m.getPosition();pts[i]=[q.getLat(),q.getLng()];RZ.pv();});RZ.tmp.push(m);});
+  var b=document.getElementById('rzban');b.classList.add('on');var n=pts.length;
+  b.innerHTML=(RZ.draw?'<b>구역 그리기</b> · 지도에서 구역 모서리를 차례로 누르세요 (지금 '+n+'개, 3개 이상)':'<b>'+esc(RZ.edit.code)+' 경계 수정</b> · 하얀 점을 끌어서 옮기세요')+
+   '<div class="r2"><button onclick="RZ.undo()">'+(RZ.draw?'되돌리기':'처음대로')+'</button><button onclick="RZ.cancel()">취소</button><button class="p" onclick="RZ.done()"'+(RZ.draw&&n<3?' disabled style="opacity:.5"':'')+'>완료</button></div>';},
+ undo:function(){if(RZ.draw)RZ.draw.pop();else RZ.edit.pts=RZ.edit.orig.map(function(p){return p.slice();});RZ.pv();},
+ cancel:function(){RZ.draw=null;RZ.edit=null;RZ.endTmp();RZ.paint();RZ.side();},
+ endTmp:function(){RZ.tmp.forEach(function(o){o.setMap(null);});RZ.tmp=[];var b=document.getElementById('rzban');if(b)b.classList.remove('on');},
+ done:function(){if(RZ.draw){if(RZ.draw.length<3)return;var pts=RZ.draw;RZ.draw=null;RZ.endTmp();RZ.newForm(pts);return;}
+  var e=RZ.edit,z=RZ.zones.find(function(x){return x.id===e.id;});RZ.edit=null;RZ.endTmp();RZ.put({id:z.id,code:z.code,color:z.color,memo:z.memo,polygon:e.pts},'경계를 고쳤어요');},
+ newForm:function(pts){var s=document.getElementById('rzside');RZ._new=pts;RZ._col=RZC[RZ.zones.length%RZC.length];
+  RZ.tmp.push(new kakao.maps.Polygon({map:RZ.map,path:pts.map(RZ.LL),strokeWeight:3,strokeColor:'#4f46e5',strokeStyle:'dash',fillColor:'#4f46e5',fillOpacity:.15}));
+  s.innerHTML='<b>새 구역 저장</b><label>라우트 이름</label><input id="rzf_c" maxlength="30" placeholder="예: 853A"><label>구역 설명 (구인공고용)</label><textarea id="rzf_m" maxlength="1000" placeholder="예: 망원2동 · 아파트 위주 · 엘리베이터 있음"></textarea>'+
+   '<button class="rzb" onclick="RZ.saveNew()">구역 저장</button><button class="rzb g" onclick="RZ._new=null;RZ.endTmp();RZ.side()">취소</button>';setTimeout(function(){var i=document.getElementById('rzf_c');if(i)i.focus();},50);},
+ saveNew:function(){var c=(document.getElementById('rzf_c').value||'').trim();if(!c)return toast('라우트 이름을 적어주세요',true);
+  RZ.put({code:c,color:RZ._col,memo:document.getElementById('rzf_m').value,polygon:RZ._new},c+' 구역을 만들었어요',function(id){RZ._new=null;RZ.endTmp();RZ.sel=id;});},
+ save:function(id){var z=RZ.zones.find(function(x){return x.id===id;});var c=(document.getElementById('rzf_c').value||'').trim();if(!c)return toast('라우트 이름을 적어주세요',true);
+  RZ.put({id:id,code:c,color:RZ._col||z.color,memo:document.getElementById('rzf_m').value,polygon:z.polygon},'저장했어요');},
+ put:function(p,msg,after){if(RZ.busy)return;RZ.busy=true;if(MODE!=='company')p.company=RZ.co;
+  rpc('qo_route_zone_save',{p:p}).then(function(id){toast(msg);if(after)after(id);return RZ.load(false);}).catch(function(e){toast('저장 실패: '+e.message,true);RZ.paint();RZ.side();}).then(function(){RZ.busy=false;});},
+ del:function(id,btn){if(!btn.dataset.ok){btn.dataset.ok=1;btn.textContent='한 번 더 누르면 삭제돼요';return;}
+  rpc('qo_route_zone_delete',{p_id:id,p_company:MODE==='company'?null:RZ.co}).then(function(){toast('구역을 지웠어요');RZ.sel=null;return RZ.load(false);}).catch(function(e){toast('삭제 실패: '+e.message,true);});}
+};
+function vRoute(){var c=co(SELCO);if(!c)return '<h1>라우트 지도</h1><p class="subt">업체를 먼저 추가해주세요.</p>';
+ var on=c.cfg&&c.cfg.features&&c.cfg.features.qo_route;
+ setTimeout(RZ.mount,0);
+ return '<h1>라우트 지도</h1><p class="subt">구인공고 때 쓰는 라우트 구역이에요. 대표님은 모든 업체 지도를 보고 고칠 수 있어요(업체 화면에는 <b>운영지원</b>으로 표시).</p>'+coTabs()+
+  (on?'':'<div class="help warn"><b>'+esc(c.name)+'</b>은(는) 아직 라우트 지도가 꺼져 있어요 — 업체 대표 화면에는 안 보여요. <a href="#feat">기능 설정</a>에서 켜면 대표가 바로 쓸 수 있어요.</div>')+RZ.html(SELCO,true);}
+function vMroute(){if(!rzOn()||!myCan('route'))return '<h1>라우트 지도</h1><div class="card"><p class="muted" style="margin:0">이 화면은 대표와, 대표가 허용한 사람만 볼 수 있어요.</p></div>';
+ setTimeout(RZ.mount,0);
+ return '<h1>라우트 지도</h1><p class="subt">구인공고 때 보여줄 우리 라우트 구역을 지도 위에 그려요. 동네를 찾고 → [＋ 새 구역 그리기] → 모서리를 차례로 누르면 돼요.</p>'+RZ.html(ME.company_id,true);}
 
 /* ── 상태 판단 ── */
 function pollerState(){var p=null;try{p=typeof D.poller==='string'?JSON.parse(D.poller):D.poller;}catch(e){}
@@ -727,7 +821,7 @@ function teamsGuide(){return '<div class="card" style="margin-top:14px"><h3>📘
  '<li>그 <b>아이디·비밀번호를 위 칸에 넣고 “금고에 저장”</b>을 누르면 끝이에요. 연결 상태가 “연결 정상”이 되면 감지가 시작돼요.</li></ol>'+
  '<p class="muted" style="margin:10px 0 0">메타어드민은 쿠팡에서 받은 아이디·비밀번호를 넣으면 돼요 (추가 구매 없음). 로그인할 때 2차 인증 번호가 필요해요.</p></div>';}
 /* ── [r27] 직원별 권한: 팀즈 · 메타어드민 · 직원·직급 · 변경 기록 · 정산 · 세금계산서 (대표가 눌러서 부여) ── */
-var PERMS=[['teams','팀즈'],['meta','메타어드민'],['mem','직원·직급'],['log','변경 기록'],['settle','정산'],['tax','세금계산서']];
+var PERMS_ALL=[['teams','팀즈'],['meta','메타어드민'],['mem','직원·직급'],['log','변경 기록'],['settle','정산'],['tax','세금계산서'],['route','라우트 지도']],PERMS=PERMS_ALL;   /* [r36] 라우트 지도 권한 — 그 업체에 켜졌을 때만 보임 */
 function myCan(k,me){me=me||ME;if(!me)return false;if(me.role==='owner')return true;var p=me.perms;if(!p)return me.role==='manager'&&(k==='teams'||k==='meta'||k==='mem'||k==='log');return !!p[k];}
 function okNo(v){return v?pill('ok','허용'):pill('unk','불가');}
 function lockCard(title){return '<div class="card" style="position:relative;overflow:hidden;min-height:230px"><h3>'+title+'<span class="r">'+pill('unk','권한 없음')+'</span></h3><div style="filter:blur(6px);opacity:.45;pointer-events:none;user-select:none" aria-hidden="true">'+row('아이디','●●●●●●●●●●')+row('비밀번호','●●●●●●')+row('마지막 변경','●●●●. ●●. ●●.')+row('서버 로그인','●●●●●●')+'</div><div style="position:absolute;left:0;right:0;top:64px;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:0 16px"><div style="font-size:30px">🔒</div><b>볼 권한이 없는 계정이에요</b><small class="muted">대표가 [직원·직급]에서 허용하면 보여요.</small></div></div>';}
@@ -779,7 +873,7 @@ function vMem(){
    '<div class="row" style="margin-top:14px"><button class="btn pri" onclick="saveMem()">저장</button><button class="btn" onclick="MEDIT=null;MPERM=null;render()">닫기</button><small class="muted">처음 비밀번호는 직원에게 직접 전달하고, 직원이 로그인 후 “내 비밀번호”에서 바꾸게 해주세요.</small></div></div>';}
  return h;
 }
-async function saveMem(){var pm={};PERMS.forEach(function(p){pm[p[0]]=!!(MPERM&&MPERM[p[0]]);});
+async function saveMem(){var pm=Object.assign({},(MEDIT&&((D.members||[]).find(function(x){return x.id===MEDIT;})||{}).perms)||{});PERMS.forEach(function(p){pm[p[0]]=!!(MPERM&&MPERM[p[0]]);});
  var p={id:MEDIT||'',login_id:val('m_id').toLowerCase(),name:val('m_name'),title:val('m_title'),phone:val('m_phone'),role:val('m_role'),status:val('m_st'),password:document.getElementById('m_pw').value,perms:pm};
  if(!MEDIT&&!/^[a-z0-9][a-z0-9_.-]{3,29}$/.test(p.login_id))return toast('아이디는 영문 소문자·숫자 4~30자예요',true);
  if(!MEDIT&&p.password.length<8)return toast('처음 비밀번호는 8자 이상이에요',true);
@@ -793,7 +887,7 @@ function vMtax(){
  if(!myCan('tax'))return '<h1>세금계산서 발행</h1><div class="card"><p class="muted" style="margin:0">세금계산서 화면은 대표와, 대표가 허용한 사람만 볼 수 있어요.</p></div>';
  return '<h1>세금계산서 발행</h1><p class="subt">대표와, 대표가 [직원·직급]에서 허용한 사람만 이 메뉴가 보여요.</p><div class="card"><h3>세금계산서</h3><p class="muted" style="margin:0">세금계산서 발행 기능이 준비되면 이 자리에 열려요. (지금은 자리만 잡아둔 화면)</p></div>';
 }
-function myNav(){var o=[],lg=myCan('teams')||myCan('meta');CNAV.forEach(function(n){if(n[0]==='mconn'){if(lg)o.push(['mlogin','🔓','로그인 시도']);if(ME.role!=='staff')o.push(n);}else if(n[0]==='mem'){if(myCan('mem'))o.push(n);if(myCan('settle'))o.push(['msetl','🧾','정산']);if(myCan('tax'))o.push(['mtax','📑','세금계산서 발행']);}else if(n[0]==='mlog'){if(myCan('log'))o.push(n);}else o.push(n);});return o;}
+function myNav(){var o=[],lg=myCan('teams')||myCan('meta');CNAV.forEach(function(n){if(n[0]==='mconn'){if(lg)o.push(['mlogin','🔓','로그인 시도']);if(ME.role!=='staff')o.push(n);}else if(n[0]==='mem'){if(myCan('mem'))o.push(n);if(myCan('settle'))o.push(['msetl','🧾','정산']);if(myCan('tax'))o.push(['mtax','📑','세금계산서 발행']);}else if(n[0]==='mlog'){if(myCan('log'))o.push(n);}else o.push(n);});if(rzOn()&&myCan('route'))o.splice(1,0,['mroute','🗺️','라우트 지도']);return o;}
 function vMpw(){
  var h='<h1>내 계정</h1><p class="subt">'+esc(ME.name)+' · <span class="mono">'+esc(ME.login_id)+'</span></p>';
  if(ME.must_change)h+='<div class="help warn"><b>운영팀이 비밀번호를 초기화했어요.</b> 받은 임시 비밀번호를 “지금 비밀번호”에 넣고 새 비밀번호로 바꿔주세요. 바꾸기 전에는 다른 화면을 쓸 수 없어요.</div>';
