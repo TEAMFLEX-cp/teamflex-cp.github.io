@@ -8,22 +8,23 @@
 .lb{color:#fff;font-weight:900;font-size:28px;padding:3px 12px;border-radius:12px;box-shadow:0 3px 10px rgba(0,0,0,.3);white-space:nowrap}</style></head>
 <body><div id="m"></div><div class="cap" id="cap"></div>
 <script>
-/* [r39] 떨어진 조각도 한 라우트 · [r38] 서버가 찍는 화면: 고른 라우트들만 각자 색으로 · 왼쪽 위에 색 안내(라우트 이름·설명 첫 줄) */
+/* [r43] 대표님이 맞춘 영역(J.v) 그대로 · [r39] 떨어진 조각도 한 라우트 · [r38] 서버가 찍는 화면: 고른 라우트들만 각자 색으로 · 왼쪽 위에 색 안내(라우트 이름·설명 첫 줄) */
 var J={};try{var h=location.hash.slice(1).replace(/-/g,'+').replace(/_/g,'/');J=JSON.parse(decodeURIComponent(escape(atob(h))));}catch(e){document.body.innerHTML='bad';}
+var V=J.v||null,KK=V?(+V.k||1):1;
 var Z=J.z||(J.c?[{c:J.c,col:J.col,m:J.m,p:J.p}]:[]);
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 var cap=document.getElementById('cap');
 if(Z.length===1){cap.className='cap one';cap.innerHTML=(J.n?'<div class="co">'+esc(J.n)+'</div>':'')+'<div class="c" style="color:'+esc(Z[0].col)+'">'+esc(Z[0].c)+'</div>'+(Z[0].m?'<div class="m">'+esc(Z[0].m)+'</div>':'');}
 else cap.innerHTML=(J.n?'<div class="co">'+esc(J.n)+'</div>':'')+Z.map(function(z){return '<div class="r"><i class="sw" style="background:'+esc(z.col)+'"></i><div><div class="c">'+esc(z.c)+'</div>'+(z.m?'<div class="m">'+esc(String(z.m).split('\n')[0].slice(0,26))+'</div>':'')+'</div></div>';}).join('');
+if(KK>1){cap.style.transformOrigin='top left';cap.style.transform='scale('+(1/KK)+')';cap.style.left=(22/KK)+'px';cap.style.top=(22/KK)+'px';}
 var s=document.createElement('script');s.src='https://dapi.kakao.com/v2/maps/sdk.js?appkey=44dfca7e04fbeab03c032fdfda264910&autoload=false';
 s.onload=function(){kakao.maps.load(function(){var K=kakao.maps,b=new K.LatLngBounds(),first=null;
  function rings(pg){return (pg&&pg[0]&&Array.isArray(pg[0][0]))?pg:[pg||[]];}
  Z.forEach(function(z){z.rs=rings(z.p).map(function(r){return r.map(function(p){var q=new K.LatLng(p[0],p[1]);b.extend(q);if(!first)first=q;return q;});});z.big=rings(z.p).slice().sort(function(a,c){return c.length-a.length;})[0]||[];});
- var map=new K.Map(document.getElementById('m'),{center:first||new K.LatLng(37.5665,126.978),level:4});
- var cw=cap.offsetWidth,ch=cap.offsetHeight,tall=ch>window.innerHeight*0.45;
- map.setBounds(b,tall?60:ch+50,60,60,tall?cw+50:60);
- Z.forEach(function(z){z.rs.forEach(function(ll){if(ll.length)new K.Polygon({map:map,path:ll,strokeWeight:6,strokeColor:z.col,strokeOpacity:1,fillColor:z.col,fillOpacity:.22});});
-  z.rs.forEach(function(ll,k){if(!ll.length)return;var la=0,lo=0;ll.forEach(function(q){la+=q.getLat();lo+=q.getLng();});var el=document.createElement('div');el.className='lb';el.style.background=z.col;el.textContent=z.c;if(z.rs.length>1&&rings(z.p)[k]!==z.big){el.style.fontSize='20px';el.style.opacity='.9';}
+ var map=new K.Map(document.getElementById('m'),{center:V?new K.LatLng(V.lat,V.lng):(first||new K.LatLng(37.5665,126.978)),level:V?V.level:4});
+ if(!V){var cw=cap.offsetWidth,ch=cap.offsetHeight,tall=ch>window.innerHeight*0.45;map.setBounds(b,tall?60:ch+50,60,60,tall?cw+50:60);}
+ Z.forEach(function(z){z.rs.forEach(function(ll){if(ll.length)new K.Polygon({map:map,path:ll,strokeWeight:Math.max(3,6/KK),strokeColor:z.col,strokeOpacity:1,fillColor:z.col,fillOpacity:.22});});
+  z.rs.forEach(function(ll,k){if(!ll.length)return;var la=0,lo=0;ll.forEach(function(q){la+=q.getLat();lo+=q.getLng();});var el=document.createElement('div');el.className='lb';el.style.background=z.col;el.textContent=z.c;if(KK>1){el.style.fontSize=(28/KK)+'px';el.style.padding=(3/KK)+'px '+(12/KK)+'px';el.style.borderRadius=(12/KK)+'px';}if(z.rs.length>1&&rings(z.p)[k]!==z.big){el.style.fontSize=(20/KK)+'px';el.style.opacity='.9';}
    new K.CustomOverlay({map:map,position:new K.LatLng(la/ll.length,lo/ll.length),content:el,yAnchor:.5});});});
  var done=false;K.event.addListener(map,'tilesloaded',function(){if(!done){done=true;setTimeout(function(){window.__ready=true;},900);}});
  setTimeout(function(){window.__ready=true;},9000);});};
