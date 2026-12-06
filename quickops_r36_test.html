@@ -1262,5 +1262,64 @@ function vLog(){
 
 boot();
 </script>
+<script>/* [r50] 라우트 사진: 지도 위에서 드래그로 범위를 직접 그려서 저장 (화면 그대로·저장 크기는 비율별로 같게)
+   - 사진 틀 중에도 라우트 체크/해제 가능 (예전엔 막혀서 다른 메뉴 갔다 와야 했음) */
+(function(){
+var OUT={f:0,p:[4,5,1080,'세로'],s:[1,1,1080,'정사각'],l:[4,3,1440,'가로']};
+RZ.FR.f=[4,3,1440,'자유'];
+function W(){var F=RZ.fr;if(F.r!=='f')return RZ.FR[F.r][2];var R=F.rect;if(!R)return 1440;var w=R.w>=R.h?1440:Math.round(1440*R.w/R.h);return Math.max(600,Math.min(2000,w));}
+RZ.outW=W;
+var _paint=RZ.paint;
+RZ.paint=function(){_paint.apply(RZ,arguments);if(RZ.fr&&!RZ._syncing){var a=RZ.chk.join(','),b=(RZ.fr.ids||[]).join(',');if(a!==b){RZ.fr.ids=RZ.chk.slice();RZ._syncing=1;try{if(!RZ.fr.ids.length)RZ.frameEnd();else RZ.frameDraw(false);}finally{RZ._syncing=0;}}}};
+RZ.toggle=function(id){if(RZ.draw||RZ.edit)return;var i=RZ.chk.indexOf(id);if(i<0)RZ.chk.push(id);else RZ.chk.splice(i,1);RZ.paint();RZ.side();if(RZ.chk.length&&!RZ.fr)RZ.fitSel();};
+RZ.bz=function(){if(RZ.edit||RZ.draw){toast('하던 것을 먼저 지도 위 [완료] 또는 [취소] 해주세요',true);return true;}return false;};
+RZ.shot=function(ids){ids=(ids||[]).filter(function(id){return RZ.zones.some(function(z){return z.id===id;});});if(!ids.length||RZ._shooting||RZ.bz())return;
+ if(RZ.fr)RZ.frameEnd();RZ.chk=ids.slice();RZ.paint();RZ.side();RZ.fitSel();
+ RZ.fr={ids:ids,r:(RZ._fr_r&&OUT.hasOwnProperty(RZ._fr_r)?RZ._fr_r:'l'),mode:'draw',rect:null};RZ.qload();RZ.frameDraw(false);};
+RZ.frameBox=function(){if(RZ.fr&&RZ.fr.r==='f')RZ.FR.f[2]=W();var el=document.getElementById('rzmap'),mw=el.clientWidth,mh=el.clientHeight,R=RZ.fr&&RZ.fr.rect;if(!R)return {mw:mw,mh:mh,l:0,t:0,w:0,h:0,bh:0};var w=Math.round(R.w),h=Math.round(R.h);return {mw:mw,mh:mh,l:Math.round(R.l),t:Math.round(R.t),w:w,h:h,bh:Math.round(w*190/W())};};
+RZ.topY=function(){var b=document.getElementById('rzban');return (b&&b.classList.contains('on')?b.offsetTop+b.offsetHeight:0)+8;};
+RZ.frameMask=function(f){var host=document.getElementById('rzmap').parentNode,o=document.getElementById('rzfr');if(!o){o=document.createElement('div');o.id='rzfr';o.style.cssText='position:absolute;inset:0;z-index:3;pointer-events:none';host.appendChild(o);}
+ var L=document.getElementById('rzdl');if(!L){L=document.createElement('div');L.id='rzdl';L.style.cssText='position:absolute;inset:0;z-index:2;touch-action:none;cursor:crosshair';host.appendChild(L);RZ.dlBind(L);}
+ L.style.pointerEvents=RZ.fr&&RZ.fr.mode==='draw'?'auto':'none';
+ if(!RZ.fr||!RZ.fr.rect){o.innerHTML=RZ.fr&&RZ.fr.mode==='draw'?'<div style="position:absolute;left:50%;top:'+(RZ.topY()+40)+'px;transform:translateX(-50%);background:rgba(15,23,42,.88);color:#fff;border-radius:12px;padding:10px 16px;font-weight:800;font-size:14px;white-space:nowrap">✍️ 사진으로 남길 범위를 지도 위에서 드래그하세요</div>':'';return;}
+ var m='background:rgba(15,23,42,.45);position:absolute;',T=Math.max(0,f.t-f.bh-4);
+ o.innerHTML='<div style="'+m+'left:0;top:0;right:0;height:'+T+'px"></div><div style="'+m+'left:0;top:'+(f.t+f.h)+'px;right:0;bottom:0"></div><div style="'+m+'left:0;top:'+T+'px;width:'+f.l+'px;height:'+(f.t+f.h-T)+'px"></div><div style="'+m+'left:'+(f.l+f.w)+'px;top:'+T+'px;right:0;height:'+(f.t+f.h-T)+'px"></div>'+
+  '<div id="rzbp" style="position:absolute;left:'+f.l+'px;top:'+T+'px;width:'+f.w+'px;height:'+f.bh+'px;overflow:hidden;border-radius:4px 4px 0 0"></div>'+
+  '<div style="position:absolute;left:'+f.l+'px;top:'+f.t+'px;width:'+f.w+'px;height:'+f.h+'px;border:3px solid #fff;box-shadow:0 0 0 1px #0f172a;border-radius:4px;box-sizing:border-box"></div>'+
+  '<div style="position:absolute;left:'+(f.l+f.w-8)+'px;top:'+(f.t+f.h+6)+'px;transform:translateX(-100%);background:rgba(15,23,42,.85);color:#fff;font-size:11.5px;font-weight:700;border-radius:6px;padding:2px 7px;white-space:nowrap">저장 '+W()+'×'+Math.round(W()*f.h/f.w)+' + 위 띠</div>';
+ RZ.bandDraw();};
+RZ.dlBind=function(L){var st=null;
+ function pt(e){var r=L.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top,mw:r.width,mh:r.height};}
+ L.addEventListener('pointerdown',function(e){if(!RZ.fr||RZ.fr.mode!=='draw')return;var p=pt(e);if(p.y<RZ.topY())return;st=p;L.setPointerCapture(e.pointerId);e.preventDefault();});
+ L.addEventListener('pointermove',function(e){if(!st)return;var p=pt(e),F=RZ.fr,top=RZ.topY(),x=Math.max(0,Math.min(p.mw,p.x)),y=Math.max(top,Math.min(p.mh,p.y)),dx=x-st.x,dy=y-st.y,w=Math.abs(dx),h=Math.abs(dy);
+  if(F.r!=='f'){var R=RZ.FR[F.r],k=R[0]/R[1];if(w/k>=h)h=w/k;else w=h*k;}
+  var l=dx<0?st.x-w:st.x,t=dy<0?st.y-h:st.y;if(l<0){w+=l;l=0;}if(t<top){h-=top-t;t=top;}if(l+w>p.mw)w=p.mw-l;if(t+h>p.mh)h=p.mh-t;
+  if(F.r!=='f'){var R2=RZ.FR[F.r],k2=R2[0]/R2[1];if(w/k2>h)w=h*k2;else h=w/k2;if(dx<0)l=st.x-w;if(dy<0)t=st.y-h;}
+  F.rect={l:l,t:t,w:Math.max(1,w),h:Math.max(1,h)};RZ.frameMask(RZ.frameBox());});
+ function up(){if(!st)return;st=null;var R=RZ.fr&&RZ.fr.rect;if(R&&(R.w<60||R.h<60)){RZ.fr.rect=null;toast('범위가 너무 작아요 — 조금 더 크게 드래그해 주세요',true);}RZ.frameDraw(false);}
+ L.addEventListener('pointerup',up);L.addEventListener('pointercancel',up);
+ L.addEventListener('wheel',function(e){if(!RZ.map)return;e.preventDefault();RZ.map.setLevel(RZ.map.getLevel()+(e.deltaY>0?1:-1));},{passive:false});};
+RZ.frameMode=function(m){if(!RZ.fr)return;RZ.fr.mode=m;RZ.frameDraw(false);};
+RZ.frameRatio=function(r){if(!RZ.fr)return;RZ._fr_r=RZ.fr.r=r;var R=RZ.fr.rect;if(R&&r!=='f'){var k=RZ.FR[r][0]/RZ.FR[r][1],cx=R.l+R.w/2,cy=R.t+R.h/2,a=Math.sqrt(R.w*R.h),w=a*Math.sqrt(k),h=a/Math.sqrt(k);RZ.fr.rect={l:cx-w/2,t:cy-h/2,w:w,h:h};}RZ.frameDraw(false);};
+RZ.frameFit=function(){RZ.fitSel();};
+RZ.frameDraw=function(){if(!RZ.fr)return;var b=document.getElementById('rzban');b.classList.add('on');var F=RZ.fr,qd=RZ.qd&&RZ.qd.r?RZ.qd:null,sm=(document.getElementById('rzmap')||{}).clientWidth<=600;
+ var on=' style="background:#fff;color:#0f172a"',ip='type="number" inputmode="numeric" min="1" max="99999" style="width:'+(sm?62:86)+'px;padding:6px 8px;border-radius:8px;border:0;font-size:15px"',sel='style="padding:6px;border-radius:8px;border:0;font-size:14px;font-weight:700"';
+ var h=(sm?'':'<b>📷 사진 범위 정하기</b> · <b>✍️ 범위 그리기</b>에서 지도 위를 드래그 · 지도를 옮기려면 <b>✋ 지도 움직이기</b> (＋− 확대는 언제든) · 오른쪽 목록에서 라우트를 체크·해제해도 돼요')+
+  '<div class="r2"'+(sm?' style="margin-top:0"':'')+'>'+['f','p','s','l'].map(function(k){return '<button onclick="RZ.frameRatio(\''+k+'\')"'+(F.r===k?on:'')+'>'+RZ.FR[k][3]+'</button>';}).join('')+
+  '<button onclick="RZ.frameMode(\'draw\')"'+(F.mode==='draw'?on:'')+'>✍️ 범위 그리기</button><button onclick="RZ.frameMode(\'move\')"'+(F.mode==='move'?on:'')+'>✋ 지도 움직이기</button>'+
+  '<button onclick="RZ.frameEnd()">취소</button><button class="p" onclick="RZ.frameGo()"'+(F.rect?'':' style="opacity:.45"')+'>📷 이 범위로 저장</button></div>'+
+  '<div class="r2" style="align-items:center"><b style="color:#e9cf9b">평균 수량</b>'+(sm?'<select '+sel+' onchange="RZ.qmode(this.value)">'+[['none','넣지 않음'],['range','○ ~ ○건'],['one','○건'],['auto','앱 수량 자동']].map(function(m){return '<option value="'+m[0]+'"'+(F.qm===m[0]?' selected':'')+(m[0]==='auto'&&!qd?' disabled':'')+'>'+m[1]+'</option>';}).join('')+'</select>':
+   [['none','넣지 않음'],['range','○ ~ ○건'],['one','○건'],['auto','앱 수량 자동']].map(function(m){return '<button onclick="RZ.qmode(\''+m[0]+'\')"'+(F.qm===m[0]?on:(m[0]==='auto'&&!qd?' style="opacity:.45"':''))+'>'+m[1]+'</button>';}).join(''));
+ if(F.qm==='range')h+='<input '+ip+' placeholder="120" value="'+esc(F.qa||'')+'" oninput="RZ.fr.qa=this.value;RZ.qsave();RZ.bandDraw()"> ~ <input '+ip+' placeholder="150" value="'+esc(F.qb||'')+'" oninput="RZ.fr.qb=this.value;RZ.qsave();RZ.bandDraw()"> 건';
+ if(F.qm==='one')h+='<input '+ip+' placeholder="500" value="'+esc(F.q1||'')+'" oninput="RZ.fr.q1=this.value;RZ.qsave();RZ.bandDraw()"> 건';
+ if(F.qm==='auto'&&qd){var A=RZ.qsum(F.ids,F.bs);h+='<select '+sel+' onchange="RZ.fr.bs=this.value;RZ.qsave();RZ.frameDraw()"><option value="m"'+(F.bs!=='a'?' selected':'')+'>최근 달 '+RZ.ym(qd.base)+'</option><option value="a"'+(F.bs==='a'?' selected':'')+'>올해 평균</option></select><b style="color:#fde68a">= '+A.tot.toLocaleString()+'건</b>'+(A.miss.length?' <span style="color:#fca5a5;font-size:12px">자료 없음 '+esc(A.miss.join(','))+'</span>':'');}
+ h+='</div>';b.innerHTML=h;RZ.frameMask(RZ.frameBox());};
+RZ.frameGo=function(){if(!RZ.fr)return;if(!RZ.fr.rect)return toast('먼저 지도 위에서 사진 범위를 드래그해 주세요',true);var q=RZ.qval();if(q&&q.err)return toast(q.err,true);
+ var f=RZ.frameBox(),Wo=W();if(Wo/f.w>8)return toast('범위가 너무 작아요 — 지도를 ＋로 확대한 뒤 다시 그려주세요',true);
+ var c=RZ.map.getProjection().coordsFromContainerPoint(new kakao.maps.Point(f.l+f.w/2,f.t+f.h/2));
+ var v={lat:+c.getLat().toFixed(7),lng:+c.getLng().toFixed(7),level:RZ.map.getLevel(),w:f.w,h:f.h,W:Wo};if(q){v.qa=q.a;if(q.b)v.qb=q.b;if(q.s)v.qs=q.s;}var ids=RZ.fr.ids.slice();RZ.frameEnd();RZ.shotGo(ids,v);};
+var _end=RZ.frameEnd;RZ.frameEnd=function(){_end.apply(RZ,arguments);var L=document.getElementById('rzdl');if(L)L.remove();};
+})();
+</script>
 </body>
 </html>
