@@ -396,18 +396,30 @@ var RZ={chk:[],SC:['#2563eb','#dc2626','#16a34a','#f59e0b','#9333ea','#db2777','
   RZ.busy=true;var co=MODE==='company'?null:RZ.co,p={id:z.id,code:z.code,color:z.color,memo:memo,polygon:RZ.pack(rs)};if(co)p.company=co;
   rpc('qo_route_zone_save',{p:p}).then(function(){return same.reduce(function(pr,x){return pr.then(function(){return rpc('qo_route_zone_delete',{p_id:x.id,p_company:co});});},Promise.resolve());})
    .then(function(){RZ.chk=RZ.chk.filter(function(c){return !same.some(function(x){return x.id===c;});});toast(z.code+' 하나로 합쳤어요');return RZ.load(false);}).catch(function(e){toast('합치기 실패: '+e.message,true);return RZ.load(false);}).then(function(){RZ.busy=false;});},
- startEdit:function(id){if(RZ.bz())return;setTimeout(function(){RZ.side();},0);var z=RZ.zones.find(function(x){return x.id===id;});var rs=RZ.R(z.polygon);RZ.edit={id:id,code:z.code,color:z.color,rings:rs.map(function(r){return r.map(function(p){return p.slice();});}),orig:rs.map(function(r){return r.map(function(p){return p.slice();});})};RZ.paint();RZ.pv();},
- pv:function(){var K=kakao.maps;RZ.tmp.forEach(function(o){o.setMap(null);});RZ.tmp=[];var col=RZ.edit?RZ.edit.color:'#4f46e5';
-  var img=new K.MarkerImage('data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22"><circle cx="11" cy="11" r="8" fill="#fff" stroke="'+col+'" stroke-width="3"/></svg>'),new K.Size(22,22),{offset:new K.Point(11,11)});
-  function ring(pts,dash,drag){if(pts.length>1)RZ.tmp.push(new K.Polygon({map:RZ.map,path:pts.map(RZ.LL),strokeWeight:3,strokeColor:col,strokeStyle:dash?'dash':'solid',fillColor:col,fillOpacity:.15}));
-   if(drag)pts.forEach(function(p,i){var m=new K.Marker({map:RZ.map,position:RZ.LL(p),image:img,draggable:true});K.event.addListener(m,'dragend',function(){var q=m.getPosition();pts[i]=[q.getLat(),q.getLng()];RZ.pv();});RZ.tmp.push(m);});}
-  if(RZ.draw){(RZ._new||[]).forEach(function(r){ring(r,false,false);});ring(RZ.draw,true,true);}else RZ.edit.rings.forEach(function(r){ring(r,false,true);});
+ startEdit:function(id){if(RZ.bz())return;RZ.vsel=null;setTimeout(function(){RZ.side();},0);var z=RZ.zones.find(function(x){return x.id===id;});var rs=RZ.R(z.polygon);RZ.edit={id:id,code:z.code,color:z.color,rings:rs.map(function(r){return r.map(function(p){return p.slice();});}),orig:rs.map(function(r){return r.map(function(p){return p.slice();});})};RZ.paint();RZ.pv();},
+ pv:function(){var K=kakao.maps;RZ.tmp.forEach(function(o){o.setMap(null);});RZ.tmp=[];var col=RZ.edit?RZ.edit.color:'#4f46e5';   /* [r42] 점 추가·지우기 */
+  function svg(r,fill,stroke,sw,plus){return new K.MarkerImage('data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+(r*2+6)+'" height="'+(r*2+6)+'"><circle cx="'+(r+3)+'" cy="'+(r+3)+'" r="'+r+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+'"/>'+(plus?'<path d="M'+(r+3-4)+' '+(r+3)+'h8M'+(r+3)+' '+(r+3-4)+'v8" stroke="'+stroke+'" stroke-width="2"/>':'')+'</svg>'),new K.Size(r*2+6,r*2+6),{offset:new K.Point(r+3,r+3)});}
+  var img=svg(8,'#fff',col,3),imgSel=svg(10,'#ef4444','#fff',3),imgMid=svg(7,'rgba(255,255,255,.85)',col,1.5,true);
+  function ring(pts,dash,drag,ri){if(pts.length>1)RZ.tmp.push(new K.Polygon({map:RZ.map,path:pts.map(RZ.LL),strokeWeight:3,strokeColor:col,strokeStyle:dash?'dash':'solid',fillColor:col,fillOpacity:.15}));
+   if(!drag)return;
+   if(RZ.edit&&pts.length>=3)pts.forEach(function(p,i){var q=pts[(i+1)%pts.length],mp=[(p[0]+q[0])/2,(p[1]+q[1])/2];
+     var m=new K.Marker({map:RZ.map,position:RZ.LL(mp),image:imgMid,draggable:true,zIndex:4});
+     function add(){var g=m.getPosition();pts.splice(i+1,0,[g.getLat(),g.getLng()]);RZ.vsel=null;RZ.pv();}
+     K.event.addListener(m,'click',add);K.event.addListener(m,'dragend',add);RZ.tmp.push(m);});
+   pts.forEach(function(p,i){var sel=RZ.edit&&RZ.vsel&&RZ.vsel[0]===ri&&RZ.vsel[1]===i;var m=new K.Marker({map:RZ.map,position:RZ.LL(p),image:sel?imgSel:img,draggable:true,zIndex:5});
+    K.event.addListener(m,'dragend',function(){var q=m.getPosition();pts[i]=[q.getLat(),q.getLng()];RZ.pv();});
+    if(RZ.edit)K.event.addListener(m,'click',function(){RZ.vsel=sel?null:[ri,i];RZ.pv();});RZ.tmp.push(m);});}
+  if(RZ.draw){(RZ._new||[]).forEach(function(r){ring(r,false,false);});ring(RZ.draw,true,true,-1);}else RZ.edit.rings.forEach(function(r,ri){ring(r,false,true,ri);});
   var b=document.getElementById('rzban');b.classList.add('on');var n=RZ.draw?RZ.draw.length:0,more=RZ.draw&&(RZ.addTo||(RZ._new&&RZ._new.length));
   var az=RZ.addTo&&RZ.zones.find(function(x){return x.id===RZ.addTo;});
-  b.innerHTML=(RZ.draw?'<b>'+(more?(az?esc(az.code)+' — 떨어진 부분 더 그리기':'떨어진 부분 더 그리기'):'구역 그리기')+'</b> · 지도에서 모서리를 차례로 누르세요 (지금 '+n+'개, 3개 이상)':'<b>'+esc(RZ.edit.code)+' 경계 수정</b> · 하얀 점을 끌어서 옮기세요'+(RZ.edit.rings.length>1?' (조각 '+RZ.edit.rings.length+'개)':''))+
-   '<div class="r2"><button onclick="RZ.undo()">'+(RZ.draw?'되돌리기':'처음대로')+'</button><button onclick="RZ.cancel()">취소</button><button class="p" onclick="RZ.done()"'+(RZ.draw&&n<3?' disabled style="opacity:.5"':'')+'>완료</button></div>';},
- undo:function(){if(RZ.draw)RZ.draw.pop();else RZ.edit.rings=RZ.edit.orig.map(function(r){return r.map(function(p){return p.slice();});});RZ.pv();},
- cancel:function(){var back=RZ.draw&&RZ._new&&RZ._new.length;RZ.draw=null;RZ.edit=null;RZ.addTo=null;RZ.endTmp();if(back){RZ.newForm();return;}RZ._new=null;RZ.paint();RZ.side();},
+  var vs=RZ.edit&&RZ.vsel&&RZ.edit.rings[RZ.vsel[0]],canDel=vs&&vs.length>3;
+  b.innerHTML=(RZ.draw?'<b>'+(more?(az?esc(az.code)+' — 떨어진 부분 더 그리기':'떨어진 부분 더 그리기'):'구역 그리기')+'</b> · 지도에서 모서리를 차례로 누르세요 (지금 '+n+'개, 3개 이상)':
+    '<b>'+esc(RZ.edit.code)+' 경계 수정</b> · 하얀 점 끌기 = 옮기기 · <b>＋ 점</b> 누르기·끌기 = 점 추가 · 점 누르기 = 고르기'+(RZ.edit.rings.length>1?' (조각 '+RZ.edit.rings.length+'개)':''))+
+   '<div class="r2"><button onclick="RZ.undo()">'+(RZ.draw?'되돌리기':'처음대로')+'</button>'+(RZ.edit?'<button onclick="RZ.delV()"'+(canDel?' style="background:#dc2626"':' disabled style="opacity:.45"')+'>선택한 점 지우기</button>':'')+'<button onclick="RZ.cancel()">취소</button><button class="p" onclick="RZ.done()"'+(RZ.draw&&n<3?' disabled style="opacity:.5"':'')+'>완료</button></div>'+
+   (RZ.edit&&vs&&!canDel?'<div style="font-size:12px;opacity:.8;margin-top:4px">조각마다 점은 3개 이상이어야 해서 더 못 지워요</div>':'');},
+ delV:function(){var v=RZ.vsel;if(!RZ.edit||!v)return;var r=RZ.edit.rings[v[0]];if(!r||r.length<=3)return;r.splice(v[1],1);RZ.vsel=null;RZ.pv();},
+ undo:function(){RZ.vsel=null;if(RZ.draw)RZ.draw.pop();else RZ.edit.rings=RZ.edit.orig.map(function(r){return r.map(function(p){return p.slice();});});RZ.pv();},
+ cancel:function(){RZ.vsel=null;var back=RZ.draw&&RZ._new&&RZ._new.length;RZ.draw=null;RZ.edit=null;RZ.addTo=null;RZ.endTmp();if(back){RZ.newForm();return;}RZ._new=null;RZ.paint();RZ.side();},
  endTmp:function(){RZ.tmp.forEach(function(o){o.setMap(null);});RZ.tmp=[];var b=document.getElementById('rzban');if(b)b.classList.remove('on');},
  done:function(){if(RZ.draw){if(RZ.draw.length<3)return;var pts=RZ.draw;RZ.draw=null;RZ.endTmp();
    if(RZ.addTo){var z=RZ.zones.find(function(x){return x.id===RZ.addTo;});RZ.addTo=null;var rs=RZ.R(z.polygon).concat([pts]);RZ.put({id:z.id,code:z.code,color:z.color,memo:z.memo,polygon:RZ.pack(rs)},z.code+'에 떨어진 부분을 더했어요');return;}
