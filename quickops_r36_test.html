@@ -313,7 +313,7 @@ var KAKAO_JS_KEY='44dfca7e04fbeab03c032fdfda264910';
 var RZC=['#3b5bfd','#ef4444','#10b981','#f59e0b','#8b5cf6','#ec4899','#0ea5e9','#84cc16','#64748b','#b45309'];
 function rzOn(){return MODE==='company'?!!(D&&D.cfg&&D.cfg.features&&D.cfg.features.qo_route):MODE!=='tf';}
 var RZ={chk:[],SC:['#2563eb','#dc2626','#16a34a','#f59e0b','#9333ea','#db2777','#0891b2','#65a30d','#ea580c','#475569'],co:null,map:null,zones:[],sel:null,draw:null,edit:null,shown:[],tmp:[],can:false,busy:false,
- bz:function(){if(RZ.edit||RZ.draw){toast('하던 것을 먼저 지도 위 [완료] 또는 [취소] 해주세요',true);return true;}return false;},   /* [r41] */
+ bz:function(){if(RZ.fr){toast('사진 영역 맞추기를 먼저 [저장] 또는 [취소] 해주세요',true);return true;}if(RZ.edit||RZ.draw){toast('하던 것을 먼저 지도 위 [완료] 또는 [취소] 해주세요',true);return true;}return false;},   /* [r41] */
  sdk:function(){if(window.kakao&&kakao.maps&&kakao.maps.LatLng)return Promise.resolve();if(RZ._p)return RZ._p;
   RZ._p=new Promise(function(ok,no){var s=document.createElement('script');s.src='https://dapi.kakao.com/v2/maps/sdk.js?appkey='+KAKAO_JS_KEY+'&autoload=false&libraries=services';s.onload=function(){try{kakao.maps.load(ok);}catch(e){no(e);}};s.onerror=function(){RZ._p=null;no(new Error('카카오 지도를 불러오지 못했어요'));};document.head.appendChild(s);});return RZ._p;},
  keep:function(){var c=MODE==='company'?ME.company_id:SELCO;return !!(RZ.map&&RZ.co===c&&document.getElementById('rzmap')&&document.getElementById('rzmap').firstChild);},
@@ -332,8 +332,8 @@ var RZ={chk:[],SC:['#2563eb','#dc2626','#16a34a','#f59e0b','#9333ea','#db2777','
    '@media(max-width:900px){.rzw{flex-direction:column}.rzm{flex:none;height:62%}.rzs{width:auto;flex:1;border-left:0;border-top:1px solid #e2e8f0;padding:10px 12px}}'+'@media(max-width:600px){.page.pfull{padding:8px 8px 6px}.rzw{border-radius:10px}.rzz button{width:40px;height:40px}}'+'.rzov{position:fixed;inset:0;z-index:100300;background:rgba(15,23,42,.72);display:flex;align-items:center;justify-content:center;padding:14px}.rzov .bx{background:#fff;border-radius:16px;padding:14px;max-width:min(520px,100%);max-height:100%;overflow:auto;text-align:center}.rzov img{max-width:100%;max-height:62vh;border-radius:10px;border:1px solid #e2e8f0;display:block;margin:0 auto 10px}</style>'+
    '<div class="rzw"><div class="rzm"><div id="rzmap"></div><div class="rzban" id="rzban"></div><div class="rzz"><button onclick="RZ.zoom(-1)" aria-label="확대">+</button><button onclick="RZ.zoom(1)" aria-label="축소">−</button></div>'+
    '<div class="rzq"><input id="rzq" placeholder="지역·주소·아파트 이름으로 찾기" onkeydown="if(event.key===\'Enter\')RZ.find()"><button onclick="RZ.find()">찾기</button></div></div><div class="rzs" id="rzside"><p class="muted">지도를 불러오는 중…</p></div></div>';},
- fit:function(){var w=document.querySelector('.rzw');if(!w)return;var top=w.getBoundingClientRect().top;var h=Math.max(window.innerWidth<=900?520:420,Math.floor(window.innerHeight-top-(window.innerWidth<=600?8:14)));w.style.height=h+'px';if(RZ.map)RZ.map.relayout();},
- mount:function(){var c=MODE==='company'?ME.company_id:SELCO;var el=document.getElementById('rzmap');if(!el)return;if(RZ.co!==c)RZ.chk=[];RZ.fit();if(!RZ._rs){RZ._rs=1;window.addEventListener('resize',function(){clearTimeout(RZ._rt);RZ._rt=setTimeout(RZ.fit,120);});}
+ fit:function(){var w=document.querySelector('.rzw');if(!w)return;var top=w.getBoundingClientRect().top;var h=Math.max(window.innerWidth<=900?520:420,Math.floor(window.innerHeight-top-(window.innerWidth<=600?8:14)));w.style.height=h+'px';if(RZ.map)RZ.map.relayout();if(RZ.fr)RZ.frameDraw(false);},
+ mount:function(){var c=MODE==='company'?ME.company_id:SELCO;var el=document.getElementById('rzmap');if(!el)return;RZ.fr=null;if(RZ.co!==c)RZ.chk=[];RZ.fit();if(!RZ._rs){RZ._rs=1;window.addEventListener('resize',function(){clearTimeout(RZ._rt);RZ._rt=setTimeout(RZ.fit,120);});}
   RZ.sdk().then(function(){var K=kakao.maps;RZ.co=c;RZ.sel=null;RZ.draw=null;RZ.edit=null;RZ.shown=[];RZ.tmp=[];
    RZ.map=new K.Map(el,{center:new K.LatLng(37.5665,126.978),level:7});
    K.event.addListener(RZ.map,'click',function(e){if(RZ.draw){RZ.draw.push([e.latLng.getLat(),e.latLng.getLng()]);RZ.pv();}});
@@ -353,7 +353,7 @@ var RZ={chk:[],SC:['#2563eb','#dc2626','#16a34a','#f59e0b','#9333ea','#db2777','
   new kakao.maps.services.Places().keywordSearch(q,function(d,st){if(st===kakao.maps.services.Status.OK&&d[0]){RZ.map.setLevel(4);RZ.map.setCenter(new kakao.maps.LatLng(+d[0].y,+d[0].x));}else{
    new kakao.maps.services.Geocoder().addressSearch(q,function(a,s2){if(s2===kakao.maps.services.Status.OK&&a[0]){RZ.map.setLevel(4);RZ.map.setCenter(new kakao.maps.LatLng(+a[0].y,+a[0].x));}else toast('찾는 곳이 없어요',true);});}});},
  scol:function(id){var i=RZ.chk.indexOf(id);return i<0?null:RZ.SC[i%RZ.SC.length];},
- toggle:function(id){if(RZ.draw||RZ.edit)return;var i=RZ.chk.indexOf(id);if(i<0)RZ.chk.push(id);else RZ.chk.splice(i,1);RZ.paint();RZ.side();},
+ toggle:function(id){if(RZ.draw||RZ.edit||RZ.fr)return;var i=RZ.chk.indexOf(id);if(i<0)RZ.chk.push(id);else RZ.chk.splice(i,1);RZ.paint();RZ.side();},
  paint:function(){var K=kakao.maps;RZ.shown.forEach(function(o){o.setMap(null);});RZ.shown=[];var any=RZ.chk.length>0;   /* [r38] 고른 것만 진하게 */
   RZ.zones.forEach(function(z){if(RZ.edit&&RZ.edit.id===z.id)return;var sc=RZ.scol(z.id),on=!!sc||RZ.sel===z.id,dim=any&&!sc;var col=sc||(dim?'#94a3b8':z.color);
    RZ.R(z.polygon).forEach(function(ring){var pg=new K.Polygon({map:RZ.map,path:ring.map(RZ.LL),strokeWeight:sc?5:(dim?2:3),strokeColor:col,strokeOpacity:dim?.7:1,strokeStyle:dim?'shortdash':'solid',fillColor:col,fillOpacity:sc?.28:(dim?.04:.14),zIndex:sc?3:1});
@@ -436,15 +436,36 @@ var RZ={chk:[],SC:['#2563eb','#dc2626','#16a34a','#f59e0b','#9333ea','#db2777','
   RZ.put({id:id,code:c,color:RZ._col||z.color,memo:document.getElementById('rzf_m').value,polygon:z.polygon},'저장했어요');},
  put:function(p,msg,after){if(RZ.busy)return;RZ.busy=true;if(MODE!=='company')p.company=RZ.co;
   rpc('qo_route_zone_save',{p:p}).then(function(id){toast(msg);if(after)after(id);return RZ.load(false);}).catch(function(e){toast('저장 실패: '+e.message,true);RZ.paint();RZ.side();}).then(function(){RZ.busy=false;});},
- shot:function(ids){ids=(ids||[]).filter(function(id){return RZ.zones.some(function(z){return z.id===id;});});if(!ids.length||RZ._shooting)return;RZ._shooting=1;   /* [r38] 고른 라우트 여러 개를 한 장으로 */
+ shot:function(ids){ids=(ids||[]).filter(function(id){return RZ.zones.some(function(z){return z.id===id;});});if(!ids.length||RZ._shooting||RZ.bz())return;   /* [r43] 먼저 사진 틀 맞추기 */
+  RZ.fr={ids:ids,r:(RZ._fr_r||'p')};RZ.frameDraw(true);},
+ FR:{p:[4,5,1080,'세로'],s:[1,1,1080,'정사각'],l:[4,3,1440,'가로']},
+ frameBox:function(){var el=document.getElementById('rzmap');var mw=el.clientWidth,mh=el.clientHeight,b=document.getElementById('rzban');var top=(b&&b.classList.contains('on')?b.offsetTop+b.offsetHeight:10)+10,side=window.innerWidth<=600?10:20,bot=14;
+  var R=RZ.FR[RZ.fr.r],aw=mw-side*2,ah=mh-top-bot,fw=aw,fh=fw*R[1]/R[0];if(fh>ah){fh=ah;fw=fh*R[0]/R[1];}
+  return {mw:mw,mh:mh,l:Math.round((mw-fw)/2),t:Math.round(top+(ah-fh)/2),w:Math.round(fw),h:Math.round(fh)};},
+ frameDraw:function(fit){if(!RZ.fr)return;var zs=RZ.fr.ids.map(function(id){return RZ.zones.find(function(z){return z.id===id;});}).filter(Boolean);
+  var b=document.getElementById('rzban');b.classList.add('on');
+  b.innerHTML='<b>📷 사진 영역 맞추기</b> · 지도를 움직이고 ＋/− 로 크기를 맞추세요. <b>네모 안이 그대로 사진</b>이 돼요'+
+   '<div class="r2">'+['p','s','l'].map(function(k){return '<button onclick="RZ._fr_r=RZ.fr.r=\''+k+'\';RZ.frameDraw(true)"'+(RZ.fr.r===k?' style="background:#fff;color:#0f172a"':'')+'>'+RZ.FR[k][3]+'</button>';}).join('')+
+   '<button onclick="RZ.frameFit()">라우트에 맞추기</button><button onclick="RZ.frameEnd()">취소</button><button class="p" onclick="RZ.frameGo()">📷 이대로 사진 저장</button></div>';
+  var f=RZ.frameBox(),o=document.getElementById('rzfr');if(!o){o=document.createElement('div');o.id='rzfr';o.style.cssText='position:absolute;inset:0;z-index:3;pointer-events:none';document.getElementById('rzmap').parentNode.appendChild(o);}
+  var m='background:rgba(15,23,42,.45);position:absolute;';
+  o.innerHTML='<div style="'+m+'left:0;top:0;right:0;height:'+f.t+'px"></div><div style="'+m+'left:0;top:'+(f.t+f.h)+'px;right:0;bottom:0"></div><div style="'+m+'left:0;top:'+f.t+'px;width:'+f.l+'px;height:'+f.h+'px"></div><div style="'+m+'left:'+(f.l+f.w)+'px;top:'+f.t+'px;right:0;height:'+f.h+'px"></div>'+
+   '<div style="position:absolute;left:'+f.l+'px;top:'+f.t+'px;width:'+f.w+'px;height:'+f.h+'px;border:3px solid #fff;box-shadow:0 0 0 1px #0f172a;border-radius:4px;box-sizing:border-box"></div>';
+  if(fit)RZ.frameFit();},
+ frameFit:function(){if(!RZ.fr)return;var f=RZ.frameBox(),b=new kakao.maps.LatLngBounds(),k=0;RZ.fr.ids.forEach(function(id){var z=RZ.zones.find(function(x){return x.id===id;});if(z)RZ.pts(z).forEach(function(p){b.extend(RZ.LL(p));k++;});});
+  if(k)RZ.map.setBounds(b,f.t+16,f.mw-(f.l+f.w)+16,f.mh-(f.t+f.h)+16,f.l+16);},
+ frameEnd:function(){RZ.fr=null;var o=document.getElementById('rzfr');if(o)o.remove();var b=document.getElementById('rzban');if(b)b.classList.remove('on');},
+ frameGo:function(){if(!RZ.fr)return;var f=RZ.frameBox(),c=RZ.map.getProjection().coordsFromContainerPoint(new kakao.maps.Point(f.l+f.w/2,f.t+f.h/2));
+  var v={lat:+c.getLat().toFixed(7),lng:+c.getLng().toFixed(7),level:RZ.map.getLevel(),w:f.w,h:f.h,W:RZ.FR[RZ.fr.r][2]};var ids=RZ.fr.ids;RZ.frameEnd();RZ.shotGo(ids,v);},
+ shotGo:function(ids,view){if(RZ._shooting)return;RZ._shooting=1;
   var zs=ids.map(function(id){return RZ.zones.find(function(z){return z.id===id;});}),cols=zs.map(function(z){return RZ.scol(z.id)||z.color;}),names=zs.map(function(z){return z.code;}).join(', ');
   var ov=document.createElement('div');ov.className='rzov';ov.innerHTML='<div class="bx"><div style="font-size:36px">📷</div><b>'+esc(names)+' 사진을 만들고 있어요…</b><p class="muted" style="font-size:12.5px">5~15초 걸려요</p></div>';document.body.appendChild(ov);
   var co=MODE==='company'?null:RZ.co,t0=Date.now();
   function fin(html){RZ._shooting=0;ov.innerHTML='<div class="bx">'+html+'<button class="rzb g" onclick="this.closest(\'.rzov\').remove()">닫기</button></div>';}
-  rpc('qo_route_shot_req2',{p_zones:ids,p_colors:cols,p_company:co}).then(function(rid){
+  rpc('qo_route_shot_req3',{p_zones:ids,p_colors:cols,p_view:view,p_company:co}).then(function(rid){
    (function poll(){setTimeout(function(){rpc('qo_route_shot_get',{p_id:rid,p_company:co}).then(function(r){
     if(r.status==='done'){var fn=zs.map(function(z){return (z.code||'').replace(/[^0-9A-Za-z가-힣_-]/g,'');}).join('_').slice(0,60)+'_라우트.png';
-     fin('<img src="'+esc(r.url)+'" alt="'+esc(names)+' 라우트 사진"><button class="rzb" onclick="RZ.dl(\''+esc(r.url)+'\',\''+esc(fn)+'\')">⬇ 사진 내려받기</button><p class="muted" style="font-size:12px;margin:0 0 4px">휴대폰은 사진을 꾹 눌러 저장해도 돼요</p>');}
+     fin('<img src="'+esc(r.url)+'" alt="'+esc(names)+' 라우트 사진"><button class="rzb" onclick="RZ.dl(\''+esc(r.url)+'\',\''+esc(fn)+'\')">⬇ 사진 내려받기</button><button class="rzb g" style="margin-top:0" onclick="this.closest(\'.rzov\').remove();RZ.shot('+JSON.stringify(ids).replace(/"/g,"&quot;")+')">↺ 영역 다시 맞추기</button><p class="muted" style="font-size:12px;margin:0 0 4px">휴대폰은 사진을 꾹 눌러 저장해도 돼요</p>');}
     else if(r.status==='fail'||r.status==='expired'||Date.now()-t0>60000)fin('<b>사진을 만들지 못했어요</b><p class="muted">'+esc(r.err||'시간 초과 — 잠시 뒤 다시 눌러주세요')+'</p>');
     else poll();}).catch(function(e){fin('<b>사진 만들기 실패</b><p class="muted">'+esc(e.message)+'</p>');});},2000);})();
   }).catch(function(e){fin('<b>사진 만들기 실패</b><p class="muted">'+esc(e.message)+'</p>');});},
