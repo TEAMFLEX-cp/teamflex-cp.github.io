@@ -1484,7 +1484,7 @@ function _tfAskMaster(after){
 /* 자동로그인 된 폰 → 저장된 정보로 출입증 받기 (받기 전까지 서버 요청은 잠깐 대기) */
 var _tfBindRetry=0;
 /* [v991] 앱 버전 보고: 누가 아직 예전 버전을 쓰는지 서버에서 확인 → 모두 새 버전일 때만 잠금을 다시 켬 */
-var TF_APPV='v1016';
+var TF_APPV='v1017';
 /* [v992] 화면 위 이름 아래 줄에 버전 표시 (예: 관리자 · v992) */
 setInterval(function(){try{var h=document.getElementById('har');if(h&&!document.getElementById('tf-ver-tag')){var t=document.createElement('span');t.id='tf-ver-tag';t.textContent=TF_APPV;t.style.cssText='display:inline-block;margin-left:5px;font-size:10px;font-weight:800;opacity:.55;vertical-align:middle;white-space:nowrap';h.appendChild(t);}}catch(e){}},1500);
 function _tfReportVer(){try{if(!window.CU||!CU.name||!sbClient)return;var k='appver:'+CU.name;var v=JSON.stringify({v:TF_APPV,at:new Date().toISOString(),bound:!!(_tfBindSt&&_tfBindSt.ok),role:CU.role||''});
@@ -4740,7 +4740,7 @@ async function openQtyStats(){ closeCfgSubMenu&&closeCfgSubMenu(); closeUserSubM
   document.body.appendChild(ov);
   try{ var r=await sbClient.from('app_settings').select('value').eq('key','qty_stats').maybeSingle(); var v=r&&r.data&&r.data.value; QSD=(typeof v==='string')?JSON.parse(v):v; }catch(e){}
   if(!QSD||!QSD.order){ try{ QSD=await fetch('qty_stats.json?nc='+Date.now(),{cache:'no-store'}).then(x=>x.json()); }catch(e){} }
-  if(!QSD||!QSD.order){ ov.querySelector('.qs-sheet').innerHTML='<div class="qs-top"><div class="t">📊 라우트 수량 데이터</div><button class="qs-x" onclick="closeQtyStats()">✕</button></div><div class="qs-loading">아직 업로드된 수량 데이터가 없습니다.<br><span class="qs-mini">정산프로그램 → 수량 통계 탭에서 정산서를 불러와 업로드하세요.</span></div>'; return; }
+  if(!QSD||!QSD.order){ ov.querySelector('.qs-sheet').innerHTML='<div class="qs-top"><div class="t">📊 라우트 수량 데이터</div><button class="qs-x" onclick="closeQtyStats()">✕</button></div><div class="qs-loading" style="padding:18px 0">아직 업로드된 수량 데이터가 없습니다.<br><span class="qs-mini">정산프로그램 → 수량 통계 탭에서 정산서를 불러와 업로드하세요.</span></div><div class="qs-body"><div class="qs-pane on" id="qs-p3"></div></div>'; try{_qsRenderMap();}catch(_m){} return; }   /* [s20] 수량 자료가 없어도 라우트 지도는 보이게 */
   try{await _rrLoadNow();}catch(_r){}QSD=_rrQsView(QSD);   // [v963] 현재 라우트 번호로
   QSD.subsidy=QSD.subsidy||10;
   QSFULL=QSD;                              // 전체(months 포함)
@@ -24750,7 +24750,7 @@ h+=step('✅','기사가 열어서 확인',o&&o.at?hm(o.at):'아직 안 봄',!!(
 })();
 </script>
 <script>/* [s03] 빈칸 수정 */</script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='ebcc6fd3b2';
+window.__TFB='1baebe9868';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
@@ -25045,4 +25045,58 @@ setTimeout(chk,20000);setInterval(chk,240000);document.addEventListener('visibil
   }catch(err){}},true);
 })();
 </script>
-<script>/* [s19] 마감 시간 미준수 이름 */</script></body></html>
+<script>/* [s19] 마감 시간 미준수 이름 */</script><script>/* [s20] 라우트 지도: 퀵옵스에서 그린 구역을 실제 지도(카카오맵)로 */
+(function(){
+var A=window._rzA={z:null,map:null,sel:null,ov:[],sdk:null,full:false};
+var KEY='44dfca7e04fbeab03c032fdfda264910';
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function sdk(){if(window.kakao&&kakao.maps&&kakao.maps.Map)return Promise.resolve();if(A.sdk)return A.sdk;
+ A.sdk=new Promise(function(res,rej){var s=document.createElement('script');s.src='https://dapi.kakao.com/v2/maps/sdk.js?appkey='+KEY+'&autoload=false';s.onload=function(){try{kakao.maps.load(res);}catch(e){rej(e);}};s.onerror=function(){A.sdk=null;rej(new Error('sdk'));};document.head.appendChild(s);});return A.sdk;}
+function zones(){if(A.z)return Promise.resolve(A.z);var Q=window.__QO||{url:(typeof SB_URL!=='undefined'?SB_URL:''),key:(typeof SB_KEY!=='undefined'?SB_KEY:'')};
+ return fetch(Q.url+'/rest/v1/rpc/qo_app_route_zones',{method:'POST',headers:{'apikey':Q.key,'Authorization':'Bearer '+Q.key,'Content-Type':'application/json'},body:JSON.stringify({p_company:window.TF_COMPANY||'teamflex'})})
+  .then(function(r){return r.json();}).then(function(j){A.z=(j&&j.zones)||[];return A.z;});}
+function rings(pg){return (pg&&pg[0]&&Array.isArray(pg[0][0]))?pg:[pg||[]];}
+function qty(code){try{if(!window.QSK||!QSK.routes||typeof _qsRtVals!=='function')return null;var c=String(code||'').toUpperCase();
+ if(!QSK.routes[c]){var R=(typeof _rrR0==='function')?_rrR0():null;var m=R&&R.map&&R.map[c.slice(0,3)];if(m&&m!==c.slice(0,3)&&QSK.routes[m+c.slice(3)])c=m+c.slice(3);}
+ if(!QSK.routes[c])return null;var v=_qsRtVals(c);if(!v)return null;var lb=(typeof QSRT_AVG!=='undefined'&&QSRT_AVG)?'올해 평균':((typeof _qsBkMonthLabel==='function'&&typeof _qsRtCurYm==='function')?_qsBkMonthLabel(_qsRtCurYm()):'');
+ return {n:Math.round(v.dAvg+v.dRet),c:c,lb:lb};}catch(e){return null;}}
+function css(){if(document.getElementById('rza-css'))return;var s=document.createElement('style');s.id='rza-css';s.textContent=
+ '#rzApp{margin:0 0 16px}#rzApp .rza-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}#rzApp .rza-h b{font-size:15px;color:#0f2747}'+
+ '#rzApp .rza-wrap{position:relative;border-radius:14px;overflow:hidden;border:1px solid #dbe3ee;background:#eef2f7}'+
+ '#rzaMap{width:100%;height:min(62vh,560px);min-height:320px}'+
+ '#rzApp .rza-btn{position:absolute;z-index:5;right:10px;top:10px;display:flex;gap:6px}#rzApp .rza-btn button{border:0;border-radius:10px;background:rgba(15,39,71,.88);color:#fff;font-weight:800;font-size:12.5px;padding:8px 11px;cursor:pointer}'+
+ '#rzaInfo{position:absolute;z-index:5;left:10px;right:10px;bottom:10px;background:#fff;border-radius:12px;box-shadow:0 6px 20px rgba(15,39,71,.25);padding:10px 12px;display:none;font-size:13px;color:#0f2747;line-height:1.5}'+
+ '#rzaInfo .c{font-size:17px;font-weight:900}#rzaInfo .q{display:inline-block;margin-left:8px;background:linear-gradient(135deg,#2f6fed,#5b8def);color:#fff;border-radius:9px;padding:2px 9px;font-weight:900;font-size:13px}#rzaInfo .m{white-space:pre-wrap;color:#475569;margin-top:4px;max-height:84px;overflow:auto}#rzaInfo .x{position:absolute;right:8px;top:6px;border:0;background:none;font-size:16px;color:#94a3b8;cursor:pointer}'+
+ '#rzApp .rza-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#rzApp .rza-chips button{border:1.5px solid #dbe3ee;background:#fff;border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:800;color:#0f2747;cursor:pointer;display:flex;align-items:center;gap:6px}#rzApp .rza-chips button i{width:10px;height:10px;border-radius:50%;display:inline-block}#rzApp .rza-chips button.on{border-color:#2f6fed;background:#eef4ff}'+
+ '.rza-lb{color:#fff;font-weight:900;font-size:12px;padding:2px 8px;border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,.3);white-space:nowrap;cursor:pointer}'+
+ '#rzApp.full .rza-wrap{position:fixed;inset:0;z-index:13000;border-radius:0;border:0}#rzApp.full #rzaMap{height:100%;min-height:0}'+
+ '.rza-sep{margin:6px 0 10px;font-size:13px;font-weight:900;color:#0f2747}';document.head.appendChild(s);}
+function paint(){var K=kakao.maps;A.ov.forEach(function(o){o.setMap(null);});A.ov=[];var any=!!A.sel;
+ A.z.forEach(function(z,i){var on=A.sel===i,dim=any&&!on,col=dim?'#94a3b8':(z.color||'#2f6fed');var rs=rings(z.polygon),big=rs.slice().sort(function(a,b){return b.length-a.length;})[0];
+  rs.forEach(function(r){if(!r||r.length<3)return;var pg=new K.Polygon({map:A.map,path:r.map(function(p){return new K.LatLng(p[0],p[1]);}),strokeWeight:on?5:(dim?2:3),strokeColor:col,strokeOpacity:dim?.7:1,strokeStyle:dim?'shortdash':'solid',fillColor:col,fillOpacity:on?.3:(dim?.05:.16),zIndex:on?3:1});
+   K.event.addListener(pg,'click',function(){pick(i);});A.ov.push(pg);
+   var la=0,lo=0;r.forEach(function(p){la+=p[0];lo+=p[1];});var el=document.createElement('div');el.className='rza-lb';el.style.background=col;if(r!==big){el.style.fontSize='10.5px';el.style.opacity='.9';}if(dim)el.style.opacity='.55';el.textContent=z.code;el.onclick=function(){pick(i);};
+   A.ov.push(new K.CustomOverlay({map:A.map,position:new K.LatLng(la/r.length,lo/r.length),content:el,yAnchor:.5,clickable:true,zIndex:on?4:2}));});});
+ var ch=document.querySelectorAll('#rzApp .rza-chips button[data-i]');ch.forEach(function(b){b.classList.toggle('on',+b.dataset.i===A.sel);});
+ var inf=document.getElementById('rzaInfo');if(!inf)return;if(A.sel==null){inf.style.display='none';return;}var z=A.z[A.sel],q=qty(z.code);
+ inf.style.display='block';inf.innerHTML='<button class="x" onclick="_rzAppPick(null)">✕</button><span class="c">'+esc(z.code)+'</span>'+(q?'<span class="q">🎯 일평균 합산 '+q.n.toLocaleString()+'건</span> <span style="font-size:11px;color:#94a3b8">'+esc(q.lb)+(q.c!==String(z.code).toUpperCase()?' · 자료 '+esc(q.c):'')+'</span>':'')+(z.memo?'<div class="m">'+esc(String(z.memo).split('\n').slice(0,4).join('\n'))+'</div>':'');}
+function fit(list){var K=kakao.maps,b=new K.LatLngBounds(),k=0;list.forEach(function(z){rings(z.polygon).forEach(function(r){(r||[]).forEach(function(p){b.extend(new K.LatLng(p[0],p[1]));k++;});});});if(k)A.map.setBounds(b,30,30,30,30);}
+function pick(i){A.sel=(i===A.sel?null:i);paint();if(A.sel!=null)fit([A.z[A.sel]]);}
+window._rzAppPick=function(i){if(i==null){A.sel=null;paint();fit(A.z);}else pick(i);};
+window._rzAppAll=function(){A.sel=null;paint();fit(A.z);};
+window._rzAppFull=function(){var b=document.getElementById('rzApp');if(!b)return;A.full=!A.full;b.classList.toggle('full',A.full);var t=document.getElementById('rzaFullBtn');if(t)t.textContent=A.full?'✕ 닫기':'⤢ 크게';setTimeout(function(){if(A.map){A.map.relayout();}},60);};
+window._rzAppMount=function(){var el=document.getElementById('qs-p3');if(!el)return Promise.resolve();
+ return zones().then(function(zs){if(!zs.length||!document.getElementById('qs-p3'))return;css();var old=document.getElementById('rzApp');if(old)old.remove();A.full=false;A.sel=null;
+  var box=document.createElement('div');box.id='rzApp';
+  box.innerHTML='<div class="rza-h"><b>📍 라우트 지도</b><span class="qs-mini">구역(또는 아래 번호)을 누르면 정보가 보여요 · 두 손가락으로 확대·이동</span></div>'+
+   '<div class="rza-wrap"><div id="rzaMap"></div><div class="rza-btn"><button onclick="_rzAppAll()">전체</button><button id="rzaFullBtn" onclick="_rzAppFull()">⤢ 크게</button></div><div id="rzaInfo"></div></div>'+
+   '<div class="rza-chips">'+zs.map(function(z,i){return '<button data-i="'+i+'" onclick="_rzAppPick('+i+')"><i style="background:'+esc(z.color||'#2f6fed')+'"></i>'+esc(z.code)+'</button>';}).join('')+'</div>'+
+   (el.children.length?'<div class="rza-sep" style="margin-top:18px">🖼️ 사진 지도</div>':'');
+  el.insertBefore(box,el.firstChild);
+  return sdk().then(function(){var K=kakao.maps;A.map=new K.Map(document.getElementById('rzaMap'),{center:new K.LatLng(37.5665,126.978),level:7});A.map.setMaxLevel&&A.map.setMaxLevel(12);paint();fit(zs);
+   setTimeout(function(){if(A.map){A.map.relayout();fit(zs);}},250);}).catch(function(){var m=document.getElementById('rzaMap');if(m)m.innerHTML='<div style="padding:40px 12px;text-align:center;color:#64748b;font-weight:700">지도를 불러오지 못했어요. 잠시 뒤 다시 열어주세요.</div>';});
+ }).catch(function(){});};
+/* 기존 사진 지도 그리기 뒤에 실제 지도를 위에 붙임 (사진 지도는 그대로) */
+if(typeof window._qsRenderMap==='function'){var _o=window._qsRenderMap;window._qsRenderMap=function(){var p=_o.apply(this,arguments);return Promise.resolve(p).then(function(){return window._rzAppMount();});};}
+})();
+</script></body></html>
