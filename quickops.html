@@ -438,7 +438,7 @@ var RZ={chk:[],SC:['#2563eb','#dc2626','#16a34a','#f59e0b','#9333ea','#db2777','
  put:function(p,msg,after){if(RZ.busy)return;RZ.busy=true;if(MODE!=='company')p.company=RZ.co;
   rpc('qo_route_zone_save',{p:p}).then(function(id){toast(msg);if(after)after(id);return RZ.load(false);}).catch(function(e){toast('저장 실패: '+e.message,true);RZ.paint();RZ.side();}).then(function(){RZ.busy=false;});},
  shot:function(ids){ids=(ids||[]).filter(function(id){return RZ.zones.some(function(z){return z.id===id;});});if(!ids.length||RZ._shooting||RZ.bz())return;   /* [r43] 먼저 사진 틀 맞추기 */
-  RZ.fr={ids:ids,r:(RZ._fr_r||'p')};RZ.frameDraw(true);},
+  RZ.fr={ids:ids,r:(RZ._fr_r||'p')};RZ.qload();RZ.frameDraw(true);},
  FR:{p:[4,5,1080,'세로'],s:[1,1,1080,'정사각'],l:[4,3,1440,'가로']},
  frameBox:function(){var el=document.getElementById('rzmap');var mw=el.clientWidth,mh=el.clientHeight,b=document.getElementById('rzban');var top=(b&&b.classList.contains('on')?b.offsetTop+b.offsetHeight:10)+10,side=window.innerWidth<=600?10:20,bot=14;
   var R=RZ.FR[RZ.fr.r],aw=mw-side*2,ah=mh-top-bot,fw=aw,fh=fw*R[1]/R[0];if(fh>ah){fh=ah;fw=fh*R[0]/R[1];}
@@ -447,7 +447,9 @@ var RZ={chk:[],SC:['#2563eb','#dc2626','#16a34a','#f59e0b','#9333ea','#db2777','
   var b=document.getElementById('rzban');b.classList.add('on');
   b.innerHTML='<b>📷 사진 영역 맞추기</b> · 지도를 움직이고 ＋/− 로 크기를 맞추세요. <b>네모 안이 그대로 사진</b>이 돼요'+
    '<div class="r2">'+['p','s','l'].map(function(k){return '<button onclick="RZ._fr_r=RZ.fr.r=\''+k+'\';RZ.frameDraw(true)"'+(RZ.fr.r===k?' style="background:#fff;color:#0f172a"':'')+'>'+RZ.FR[k][3]+'</button>';}).join('')+
-   '<button onclick="RZ.frameFit()">라우트에 맞추기</button><button onclick="RZ.frameEnd()">취소</button><button class="p" onclick="RZ.frameGo()">📷 이대로 사진 저장</button></div>';
+   '<button onclick="RZ.frameFit()">라우트에 맞추기</button><button onclick="RZ.frameEnd()">취소</button><button class="p" onclick="RZ.frameGo()">📷 이대로 사진 저장</button></div>'+
+   '<div class="r2" style="align-items:center"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:700"><input type="checkbox" style="width:18px;height:18px"'+(RZ.fr.qon?' checked':'')+' onchange="RZ.fr.qon=this.checked;RZ.qsave();RZ.frameDraw(false)">평균 수량 넣기</label>'+   /* [r45] 사진 위 띠에 평균 수량 */
+   (RZ.fr.qon?'<input id="rzqa" type="number" inputmode="numeric" min="1" max="99999" placeholder="예: 120" value="'+(RZ.fr.qa||'')+'" oninput="RZ.fr.qa=this.value;RZ.qsave()" style="width:86px;padding:6px 8px;border-radius:8px;border:0;font-size:15px"> ~ <input id="rzqb" type="number" inputmode="numeric" min="1" max="99999" placeholder="(없으면 비움)" value="'+(RZ.fr.qb||'')+'" oninput="RZ.fr.qb=this.value;RZ.qsave()" style="width:112px;padding:6px 8px;border-radius:8px;border:0;font-size:15px"> 건':'<span style="opacity:.75;font-size:12.5px">켜면 사진 위 띠에 「평균 수량 ○○ ~ ○○건」이 들어가요</span>')+'</div>';
   var f=RZ.frameBox(),o=document.getElementById('rzfr');if(!o){o=document.createElement('div');o.id='rzfr';o.style.cssText='position:absolute;inset:0;z-index:3;pointer-events:none';document.getElementById('rzmap').parentNode.appendChild(o);}
   var m='background:rgba(15,23,42,.45);position:absolute;';
   o.innerHTML='<div style="'+m+'left:0;top:0;right:0;height:'+f.t+'px"></div><div style="'+m+'left:0;top:'+(f.t+f.h)+'px;right:0;bottom:0"></div><div style="'+m+'left:0;top:'+f.t+'px;width:'+f.l+'px;height:'+f.h+'px"></div><div style="'+m+'left:'+(f.l+f.w)+'px;top:'+f.t+'px;right:0;height:'+f.h+'px"></div>'+
@@ -456,8 +458,12 @@ var RZ={chk:[],SC:['#2563eb','#dc2626','#16a34a','#f59e0b','#9333ea','#db2777','
  frameFit:function(){if(!RZ.fr)return;var f=RZ.frameBox(),b=new kakao.maps.LatLngBounds(),k=0;RZ.fr.ids.forEach(function(id){var z=RZ.zones.find(function(x){return x.id===id;});if(z)RZ.pts(z).forEach(function(p){b.extend(RZ.LL(p));k++;});});
   if(k)RZ.map.setBounds(b,f.t+16,f.mw-(f.l+f.w)+16,f.mh-(f.t+f.h)+16,f.l+16);},
  frameEnd:function(){RZ.fr=null;var o=document.getElementById('rzfr');if(o)o.remove();var b=document.getElementById('rzban');if(b)b.classList.remove('on');},
- frameGo:function(){if(!RZ.fr)return;var f=RZ.frameBox(),c=RZ.map.getProjection().coordsFromContainerPoint(new kakao.maps.Point(f.l+f.w/2,f.t+f.h/2));
-  var v={lat:+c.getLat().toFixed(7),lng:+c.getLng().toFixed(7),level:RZ.map.getLevel(),w:f.w,h:f.h,W:RZ.FR[RZ.fr.r][2]};var ids=RZ.fr.ids;RZ.frameEnd();RZ.shotGo(ids,v);},
+ qkey:function(){return 'qo_rz_qty_'+(RZ.co||'');},
+ qsave:function(){try{localStorage.setItem(RZ.qkey(),JSON.stringify({on:!!RZ.fr.qon,a:RZ.fr.qa||'',b:RZ.fr.qb||''}));}catch(e){}},
+ qload:function(){try{var q=JSON.parse(localStorage.getItem(RZ.qkey())||'null');if(q&&RZ.fr){RZ.fr.qon=!!q.on;RZ.fr.qa=q.a;RZ.fr.qb=q.b;}}catch(e){}},
+ frameGo:function(){if(!RZ.fr)return;var qa=null,qb=null;if(RZ.fr.qon){qa=parseInt(RZ.fr.qa,10);qb=parseInt(RZ.fr.qb,10);if(!(qa>=1&&qa<=99999)){toast('평균 수량을 넣어주세요 (또는 체크 해제)',true);return;}if(!(qb>=1))qb=null;else if(qb<=qa){toast('뒤 숫자가 앞 숫자보다 커야 해요',true);return;}}
+  var f=RZ.frameBox(),c=RZ.map.getProjection().coordsFromContainerPoint(new kakao.maps.Point(f.l+f.w/2,f.t+f.h/2));
+  var v={lat:+c.getLat().toFixed(7),lng:+c.getLng().toFixed(7),level:RZ.map.getLevel(),w:f.w,h:f.h,W:RZ.FR[RZ.fr.r][2]};if(qa){v.qa=qa;if(qb)v.qb=qb;}var ids=RZ.fr.ids;RZ.frameEnd();RZ.shotGo(ids,v);},
  shotGo:function(ids,view){if(RZ._shooting)return;RZ._shooting=1;
   var zs=ids.map(function(id){return RZ.zones.find(function(z){return z.id===id;});}),cols=zs.map(function(z){return RZ.scol(z.id)||z.color;}),names=zs.map(function(z){return z.code;}).join(', ');
   var ov=document.createElement('div');ov.className='rzov';ov.innerHTML='<div class="bx"><div style="font-size:36px">📷</div><b>'+esc(names)+' 사진을 만들고 있어요…</b><p class="muted" style="font-size:12.5px">5~15초 걸려요</p></div>';document.body.appendChild(ov);
