@@ -50,7 +50,7 @@ h1{font-size:20px;margin:0 0 4px;letter-spacing:-.3px}.subt{color:var(--ink2);ma
 table{width:100%;border-collapse:collapse}th{text-align:left;font-size:11.5px;color:var(--ink3);font-weight:700;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
 td{padding:10px;border-bottom:1px solid var(--line2);vertical-align:middle}tr:last-child td{border-bottom:0}
 .pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:700;white-space:nowrap}
-.pill.ok{background:var(--okbg);color:#027a48}.pill.warn{background:var(--warnbg);color:#b54708}.pill.bad{background:var(--badbg);color:#b42318}.pill.unk{background:var(--unkbg);color:#475467}.pill.acc{background:var(--accbg);color:#3538cd}
+.pill.ok{background:var(--okbg);color:#027a48}.pill.warn{background:var(--warnbg);color:#b54708}.pill.bad{background:var(--badbg);color:#b42318}/* [r35] */.lgal{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fef3f2;border:2px solid #f04438;color:#b42318;border-radius:12px;padding:12px 14px;margin:0 0 16px;font-size:14px;line-height:1.5;animation:lgp 1.6s ease-in-out infinite}.lgal b{color:#912018}.lgal small{display:block;color:#b42318;font-size:12px;opacity:.85}.lgal a{margin-left:auto;background:#d92d20;color:#fff;border-radius:9px;padding:9px 15px;font-weight:800;text-decoration:none;white-space:nowrap}@keyframes lgp{50%{box-shadow:0 0 0 5px rgba(240,68,56,.18)}}.pill.unk{background:var(--unkbg);color:#475467}.pill.acc{background:var(--accbg);color:#3538cd}
 .pill i{width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block}
 .st{display:flex;flex-direction:column;align-items:flex-start;gap:3px}a.btn{text-decoration:none;display:inline-block}.st small{color:var(--ink3);font-size:11px}
 .muted{color:var(--ink3)}.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
@@ -286,10 +286,24 @@ function render(){
  var me=(D.audit||[])[0];document.getElementById('meAt').textContent='데이터 '+new Date(D.now).toLocaleString('ko-KR');
  var f=MODE==='company'?({my:vMy,mconn:vMconn,mem:vMem,mpw:vMpw,mlog:vMlog,msetl:vMsetl,mtax:vMtax,mlogin:vMlogin}[VIEW]||vMy):(MODE==='tf'?({dash:vDash,bill:vBill,mpw:vMpw}[VIEW]||vDash):{mpw:vMpw,acct:vAcct,dash:vDash,co:vCo,apply:vApply,feat:vFeat,share:vShare,conn:vConn,brand:vBrand,plan:vPlan,setl:vSetl,s3:vS3,upd:vUpd,log:vLog}[VIEW]||vDash);
  var y=document.querySelector('.main').scrollTop;
- document.getElementById('page').innerHTML=f();
+ document.getElementById('page').innerHTML=lgAlert()+f();
  document.querySelector('.main').scrollTop=y;
  if(VIEW==='brand')brandPreview();
 }
+
+/* [r35] 로그인 풀림 빨간 안내: 업체 화면 = 내 권한의 팀즈·메타가 '로그인 필요'면 → 로그인 시도 화면으로 / 운영자 화면 = 업체 중 하나라도 '로그인 필요'면 → 관제로 */
+function lgAlert(){try{
+ var K={teams:'팀즈',meta:'메타어드민'},W={teams:'인입·2회전·요청 글 감지',meta:'신선 수량·기사 아이디'};
+ if(MODE==='company'){
+  var b=(D.connections||[]).filter(function(x){return x&&x.status==='fail'&&!x.locked&&myCan(x.kind);});
+  if(!b.length||VIEW==='mlogin')return '';
+  return '<div class="lgal">🔴 <div><b>'+b.map(function(x){return K[x.kind]||x.kind;}).join('·')+' 로그인이 풀렸어요</b><small>멈춘 것: '+b.map(function(x){return W[x.kind]||'';}).join(', ')+' — 버튼을 누르고 인증 번호를 넣으면 바로 다시 돌아가요.</small></div><a href="#mlogin">🔓 지금 다시 로그인</a></div>';
+ }
+ if(MODE==='tf')return '';
+ var L=[];(D.companies||[]).forEach(function(c){if(c.status!=='active'||c.id==='teamflex')return;by(D.connections,c.id).forEach(function(x){if(x.status==='fail')L.push((c.name||c.id)+' '+(K[x.kind]||x.kind));});});
+ if(!L.length||VIEW==='dash')return '';
+ return '<div class="lgal">🔴 <div><b>로그인이 풀린 업체가 있어요</b><small>'+esc(L.join(' · '))+' — 관제에서 [🔔 로그인 확인 요청]을 보낼 수 있어요.</small></div><a href="#dash">관제로 가기</a></div>';
+}catch(e){return '';}}
 
 /* ── 상태 판단 ── */
 function pollerState(){var p=null;try{p=typeof D.poller==='string'?JSON.parse(D.poller):D.poller;}catch(e){}
