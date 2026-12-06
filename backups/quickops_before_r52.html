@@ -1,0 +1,1355 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="/quickops.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="QUICKOPS">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="/qoapp/qo-180.png">
+<title>QUICKOPS 관리 시스템</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233b5bfd'/%3E%3Ctext x='16' y='22' font-size='17' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'%3EQ%3C/text%3E%3C/svg%3E">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#f5f6f8;--panel:#fff;--line:#e5e7eb;--line2:#f0f1f4;--ink:#0f172a;--ink2:#475569;--ink3:#94a3b8;--side:#0b1220;--side2:#151e31;--acc:#3b5bfd;--accbg:#eef2ff;--ok:#12b76a;--warn:#f79009;--bad:#f04438;--unk:#98a2b3;--okbg:#ecfdf3;--warnbg:#fffaeb;--badbg:#fef3f2;--unkbg:#f2f4f7}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);font-size:13px;-webkit-font-smoothing:antialiased}
+button,input,select{font-family:inherit;font-size:13px}
+.app{display:grid;grid-template-columns:228px 1fr;height:100vh}
+.side{background:var(--side);color:#cbd5e1;display:flex;flex-direction:column;padding:16px 12px;overflow:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 16px}
+.logo{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#3b5bfd,#22d3ee);display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px}
+.brand b{color:#fff;font-size:15px;letter-spacing:.3px}.brand small{display:block;color:#64748b;font-size:10.5px;font-weight:600}
+.navh{font-size:10.5px;color:#475569;letter-spacing:.6px;padding:14px 10px 5px;font-weight:700}
+.nav a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:#94a3b8;font-weight:600;cursor:pointer;margin-bottom:1px;text-decoration:none}
+.nav a:hover{background:var(--side2);color:#e2e8f0}.nav a.on{background:var(--side2);color:#fff;box-shadow:inset 2px 0 0 #3b5bfd}
+.nav .ic{width:18px;text-align:center}
+.nav .cnt{margin-left:auto;background:var(--bad);color:#fff;border-radius:999px;font-size:10.5px;padding:1px 7px;font-weight:800}.nav .cnt.w{background:var(--warn)}
+.me{margin-top:auto;padding:12px 10px 2px;border-top:1px solid #1e293b;color:#64748b;font-size:11px;line-height:1.6}
+.me b{color:#e2e8f0;font-size:12.5px}
+.main{overflow:auto;display:flex;flex-direction:column;min-width:0}
+.bar{height:56px;flex-shrink:0;background:var(--panel);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:0 24px;position:sticky;top:0;z-index:5}
+.crumb{color:var(--ink3);font-weight:600;white-space:nowrap}.crumb b{color:var(--ink)}
+.live{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--ink2);font-size:12px;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);animation:p 2s infinite}.dot.off{background:var(--bad);animation:none}
+@keyframes p{70%{box-shadow:0 0 0 7px rgba(18,183,106,0)}0%{box-shadow:0 0 0 0 rgba(18,183,106,.5)}}
+.btn{white-space:nowrap;border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 12px;font-weight:700;color:var(--ink);cursor:pointer}
+.btn:hover{background:#f8fafc}.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}.btn.pri:hover{background:#2f4be0}
+.btn.dan{color:var(--bad);border-color:#fecdca}.btn.sm{padding:4px 9px;font-size:12px}.btn:disabled{opacity:.5;cursor:default}
+.page{padding:22px 24px 60px;max-width:1500px;width:100%}.page.pfull{max-width:none;padding-bottom:10px}/* [r37] */
+h1{font-size:20px;margin:0 0 4px;letter-spacing:-.3px}.subt{color:var(--ink2);margin:0 0 18px;line-height:1.6}
+.grid{display:grid;gap:14px}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.card h3{margin:0 0 12px;font-size:14px;display:flex;align-items:center;gap:8px}.card h3 .r{margin-left:auto;font-weight:600;font-size:12px;color:var(--ink3)}
+.kpi .l{color:var(--ink2);font-weight:600;font-size:12px}.kpi .v{font-size:26px;font-weight:800;margin-top:6px;letter-spacing:-.5px}.kpi .s{color:var(--ink3);font-size:11.5px;margin-top:4px}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse}th{text-align:left;font-size:11.5px;color:var(--ink3);font-weight:700;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid var(--line2);vertical-align:middle}tr:last-child td{border-bottom:0}
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.pill.ok{background:var(--okbg);color:#027a48}.pill.warn{background:var(--warnbg);color:#b54708}.pill.bad{background:var(--badbg);color:#b42318}/* [r35] */.lgal{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fef3f2;border:2px solid #f04438;color:#b42318;border-radius:12px;padding:12px 14px;margin:0 0 16px;font-size:14px;line-height:1.5;animation:lgp 1.6s ease-in-out infinite}.lgal b{color:#912018}.lgal small{display:block;color:#b42318;font-size:12px;opacity:.85}.lgal a{margin-left:auto;background:#d92d20;color:#fff;border-radius:9px;padding:9px 15px;font-weight:800;text-decoration:none;white-space:nowrap}@keyframes lgp{50%{box-shadow:0 0 0 5px rgba(240,68,56,.18)}}.pill.unk{background:var(--unkbg);color:#475467}.pill.acc{background:var(--accbg);color:#3538cd}
+.pill i{width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block}
+.st{display:flex;flex-direction:column;align-items:flex-start;gap:3px}a.btn{text-decoration:none;display:inline-block}.st small{color:var(--ink3);font-size:11px}
+.muted{color:var(--ink3)}.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.fld{display:flex;flex-direction:column;gap:5px;min-width:0}.fld label{font-size:12px;font-weight:700;color:var(--ink2)}
+.fld input,.fld select{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff;width:100%}
+.fld input:focus,.fld select:focus{outline:2px solid #c7d2fe;border-color:var(--acc)}
+.help{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:12px 14px;color:var(--ink2);line-height:1.7;font-size:12.5px;margin-bottom:14px}
+.help b{color:var(--ink)}.help.warn{background:var(--warnbg);border-color:#fedf89;color:#7a2e0e}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:5px 10px;font-weight:700;font-size:12px;color:var(--ink2);cursor:pointer;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}.seg button.on{background:var(--acc);color:#fff}.seg button:disabled{cursor:default;opacity:.55}
+.fgrp{font-weight:800;font-size:12px;color:var(--ink2);background:#f8fafc}
+.sub td:first-child{padding-left:30px;color:var(--ink2)}
+.cos{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.cos button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font-weight:700;cursor:pointer}
+.cos button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:10px;font-weight:700;z-index:50;opacity:0;transition:.2s;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1}.toast.bad{background:#b42318}
+.gate{display:grid;place-items:center;height:100vh;background:var(--side);color:#cbd5e1;text-align:center;padding:20px}
+.gate .box{max-width:420px}.gate h2{color:#fff;margin:14px 0 8px}.gate p{line-height:1.7}
+.auth{background:#fff;color:var(--ink);border-radius:16px;padding:26px;width:min(560px,100%);text-align:left;box-shadow:0 20px 60px rgba(0,0,0,.35);max-height:calc(100vh - 40px);overflow:auto}
+.auth h2{color:var(--ink)!important;margin:0 0 4px!important;font-size:20px}.auth .tabs{display:flex;gap:6px;margin:16px 0}.auth .tabs button{flex:1;border:1px solid var(--line);background:#fff;border-radius:9px;padding:9px;font-weight:800;cursor:pointer}.auth .tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.auth .fl{display:grid;grid-template-columns:1fr 1fr;gap:10px}.auth .full{grid-column:1/-1}.auth .err{color:var(--bad);font-weight:700;min-height:18px;margin-top:8px}.auth .agree{font-size:12px;color:var(--ink2);background:#f8fafc;border:1px solid var(--line);border-radius:9px;padding:10px;line-height:1.6;max-height:130px;overflow:auto}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+@media (max-width:560px){.auth .fl{grid-template-columns:1fr}}
+.gate a{display:inline-block;margin-top:14px;background:var(--acc);color:#fff;text-decoration:none;padding:10px 18px;border-radius:9px;font-weight:700}
+.icons{display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap}
+.icn{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;color:var(--ink2)}
+.icn .im{background:#ddd center/cover no-repeat;display:grid;place-items:center;color:#fff;font-weight:800;overflow:hidden}
+.phone{width:200px;height:300px;border-radius:26px;background:linear-gradient(160deg,#1e3a8a,#0f172a);padding:26px 16px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px;align-content:start}
+.phone .ap{display:flex;flex-direction:column;align-items:center;gap:4px;color:#fff;font-size:9px;text-align:center}
+.phone .ap span{width:36px;height:36px;border-radius:9px;background:rgba(255,255,255,.18) center/cover no-repeat;display:grid;place-items:center;font-weight:800}
+.bar2{height:8px;border-radius:99px;background:var(--line2);overflow:hidden}.bar2 i{display:block;height:100%;background:var(--acc)}
+.chk li{margin:6px 0}
+.hide{display:none!important}
+@media (max-width:980px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3,.g2{grid-template-columns:1fr}}
+.hb{display:none;width:44px;height:44px;border:0;background:transparent;border-radius:10px;cursor:pointer;flex-shrink:0;place-content:center;gap:5px;margin-left:-6px}
+.hb i{display:block;width:22px;height:2.5px;border-radius:2px;background:var(--ink)}.hb:active{background:#eef2f7}
+.navx,.scrim{display:none}
+img{max-width:100%}.seg{flex-wrap:wrap;max-width:100%}.card{overflow-wrap:break-word}
+@media (max-width:1024px){
+ html,body{overflow-x:hidden}
+ body{font-size:14px}
+ .app{display:block;height:100vh;height:100dvh}
+ .main{height:100vh;height:100dvh;overflow-y:auto;overflow-x:hidden}
+ .side{position:fixed;top:0;left:0;bottom:0;width:min(300px,84vw);z-index:40;transform:translateX(-102%);transition:transform .22s ease;padding:16px 12px}
+ .app.navopen .side{transform:none;box-shadow:0 0 40px rgba(0,0,0,.35)}
+ .app.navopen .scrim{display:block;position:fixed;inset:0;background:rgba(2,6,23,.55);z-index:39}
+ .navx{display:grid;place-items:center;position:absolute;top:12px;right:10px;width:40px;height:40px;border:0;border-radius:10px;background:#151e31;color:#e2e8f0;font-size:17px;cursor:pointer}
+ .nav a{padding:13px 12px;font-size:15.5px;margin-bottom:2px}.nav .ic{width:22px}
+ .me{font-size:12.5px;padding-top:14px}.me b{font-size:14.5px}.me .btn{padding:10px 16px;font-size:14px;width:100%;margin-top:10px!important}
+ .hb{display:grid}
+ .bar{padding:0 12px;gap:8px}
+ .crumb{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+ .live{min-width:0;flex-shrink:0}.live .btn{padding:8px 12px;font-size:13px}
+ .page{padding:16px 14px 70px}
+ .btn{padding:9px 14px}.btn.sm{padding:7px 11px;font-size:13px}
+ .fld input,.fld select,input,select,textarea{font-size:16px}
+ td{padding:10px 8px;word-break:keep-all;max-width:280px}
+ .tw{-webkit-overflow-scrolling:touch}.tw table{width:max-content;min-width:100%}
+}
+@media (max-width:640px){
+ .cr0{display:none}#ltxt{display:none}
+ .g4{grid-template-columns:1fr 1fr}.g3,.g2{grid-template-columns:1fr}
+ h1{font-size:19px}.card{padding:14px}
+ .row>.fld{flex:1 1 100%}
+}
+@media (max-width:380px){.g4{grid-template-columns:1fr}}
+
+/* [r49] 구인 홍보 */.cfw{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:14px;align-items:start}.cfc{display:flex;flex-direction:column;gap:14px;min-width:0}@media(max-width:1100px){.cfw{grid-template-columns:minmax(0,1fr)}}.cfcafes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}.cfcard{display:flex;flex-direction:column;gap:4px}.cfcard.off{opacity:.72}.cfcard input:not([type=checkbox]),.cfcard textarea,#cfroot input[type=time],#cf_cid,#cf_sec{width:100%;border:1px solid #d0d5dd;border-radius:8px;padding:9px 10px;font-size:15px;font-family:inherit;box-sizing:border-box}.cfcard textarea{resize:vertical;line-height:1.55}.cfl{font-size:12.5px;font-weight:700;margin-top:6px}.cfl .muted{font-weight:500;font-size:11.5px}.cfic{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:12px;flex:none}.cfsw{position:relative;width:48px;height:28px;flex:none;display:inline-block}.cfsw input{opacity:0;position:absolute;inset:0;margin:0;cursor:pointer;z-index:1;width:100%;height:100%}.cfsw i{position:absolute;inset:0;border-radius:999px;background:#cbd5e1;transition:.2s}.cfsw i:after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s}.cfsw input:checked+i{background:#03c75a}.cfsw input:checked+i:after{left:23px}.cfph{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px}.cfth{position:relative;flex:none;width:84px;height:84px;border-radius:10px;overflow:hidden;background:#e2e8f0}.cfth img{width:100%;height:100%;object-fit:cover;display:block}.cfth span{position:absolute;left:4px;top:4px;background:rgba(15,23,42,.75);color:#fff;font-size:11px;border-radius:6px;padding:0 6px}.cfth div{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;background:rgba(15,23,42,.6)}.cfth div button{border:0;background:none;color:#fff;width:28px;height:26px;font-weight:800;cursor:pointer}.cfadd{flex:none;width:84px;height:84px;border:2px dashed #cbd5e1;border-radius:10px;display:grid;place-items:center;color:#64748b;font-size:12px;cursor:pointer;position:relative}.cfadd input{position:absolute;inset:0;opacity:0;cursor:pointer}.cft{display:flex;flex-wrap:wrap;gap:6px}.cfchip{display:flex;align-items:center;gap:4px;background:#eef2ff;color:#1e3a8a;border-radius:999px;padding:3px 5px 3px 11px;font-weight:800}.cfchip button{border:0;background:#c7d2fe;color:#1e3a8a;width:26px;height:26px;border-radius:50%;font-weight:800;cursor:pointer}.cftl{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 10px;border-radius:9px;background:#f8fafc;margin-bottom:5px;font-size:13px}.cftl b{font-size:17px}.cftl em{font-style:normal;color:#64748b;font-size:12px;white-space:nowrap}.cftl.nx{background:#ecfdf5;outline:2px solid #86efac}.cfpv img{display:block;max-width:100%;border-radius:6px;margin:0 0 6px}.cfpv:not(:empty){border:1px solid #e5e7eb;border-radius:10px;padding:10px;margin-top:8px}.cflog{width:100%;border-collapse:collapse;font-size:13px}.cflog th,.cflog td{padding:7px 6px;border-bottom:1px solid #eef0f3;text-align:left;vertical-align:top}.cflog th{font-size:12px;color:#64748b}
+</style>
+</head>
+<body>
+<div id="gate" class="gate"><div class="box" id="gbox"><div class="logo" style="margin:0 auto;width:48px;height:48px;font-size:22px">Q</div><h2>QUICKOPS</h2><p id="gmsg">불러오는 중…</p><a id="glink" class="hide" href="https://teamflex-cp.github.io/">팀플 앱 열기</a></div></div>
+<div id="app" class="app hide">
+ <div class="scrim" onclick="navOpen(0)"></div>
+ <aside class="side">
+  <button class="navx" type="button" aria-label="메뉴 닫기" onclick="navOpen(0)">✕</button>
+  <div class="brand"><div class="logo">Q</div><div><b>QUICKOPS</b><small>퀵플 자동화 관리 시스템</small></div></div>
+  <div class="navh">운영</div>
+  <nav class="nav" id="nav"></nav>
+  <div class="me"><b id="meName">관리자</b><br><span id="meAt">—</span><div id="meOut"></div></div>
+ </aside>
+ <main class="main">
+  <div class="bar"><button class="hb" type="button" aria-label="메뉴 열기" onclick="navOpen(1)"><i></i><i></i><i></i></button><div class="crumb"><span class="cr0">QUICKOPS / </span><b id="crumb">관제</b></div>
+   <div class="live"><span class="dot" id="ldot"></span><span id="ltxt">실시간 연결</span><button class="btn sm" onclick="load(true)">새로고침</button></div></div>
+  <div class="page" id="page"></div>
+ </main>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+'use strict';
+var SB_URL='https://czpinyfirgvkhdfnvkls.supabase.co', SB_KEY='sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN';
+var sb=null, D=null, VIEW='dash', SELCO=null, LAST=0, TIMER=null, MODE=null, ME=null, SU={profiles:[],accounts:[]};
+var NAV=[['dash','📊','관제'],['co','🏢','업체 관리'],['apply','📝','가입 신청'],['feat','🧩','기능 설정'],['route','🗺️','라우트 지도'],['cafe','📣','구인 홍보'],['share','🔗','업체별 공유'],['conn','🔐','로그인 계정'],['brand','🎨','로고·아이콘'],['plan','💳','요금제'],['setl','🧾','정산 연동'],['s3','🛰️','새 감지 전환'],['upd','🚀','업데이트 배포'],['acct','👤','계정 관리'],['log','📜','변경 기록'],['mpw','🔑','내 계정']];
+var GRP={nav:'앱 하단 탭',sub:'탭 안의 세부 기능',home:'홈 화면 기능',adm:'관리자 메뉴',qo:'퀵옵스 기능 (기사 앱에는 안 보임)'};
+var PAY={m:'월 결제',y:'카드 연 구독',c:'현금 1년'};
+var CNAV=[['my','🏠','우리 업체'],['mconn','🔐','로그인 계정'],['mem','👥','직원·직급'],['mpw','🔑','내 계정'],['mlog','📜','변경 기록']];
+var ROLE={owner:'대표·책임자',manager:'관리자',staff:'담당자'};
+var TNAV=[['dash','📊','관제'],['bill','💳','요금·결제'],['mpw','🔑','내 계정']];
+function curNav(){return MODE==='company'?myNav():MODE==='tf'?TNAV:NAV;}
+var STAT={applied:['가입 신청','warn'],active:['운영 중','ok'],onboarding:['승인 · 운영 전','acc'],paused:['일시 중지','warn'],ended:['해지','unk']};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function won(n){return n==null?'—':Number(n).toLocaleString('ko-KR')+'원';}
+function ago(sec){if(sec==null)return '기록 없음';sec=Math.max(0,Math.round(sec));if(sec<60)return sec+'초 전';if(sec<3600)return Math.floor(sec/60)+'분 전';if(sec<86400)return Math.floor(sec/3600)+'시간 전';return Math.floor(sec/86400)+'일 전';}
+function agoIso(iso){if(!iso)return null;var t=Date.parse(iso);return isNaN(t)?null:(Date.now()-t)/1000;}
+function pill(cls,txt){return '<span class="pill '+cls+'"><i></i>'+esc(txt)+'</span>';}
+function toast(m,bad){var t=document.getElementById('toast');t.textContent=m;t.className='toast on'+(bad?' bad':'');clearTimeout(toast._t);toast._t=setTimeout(function(){t.className='toast';},2600);}
+function plan(code){return (D.plans||[]).find(function(p){return p.code===code;})||{};}
+function co(id){return (D.companies||[]).find(function(c){return c.id===id;});}
+function by(arr,id){return (arr||[]).filter(function(x){return x.company_id===id;});}
+function fee(c){var p=plan(c.plan);if(!p.price_month)return null;if(c.pay==='y')return {total:p.price_month*p.annual_months_paid,per:'연',month:Math.round(p.price_month*p.annual_months_paid/12)};if(c.pay==='c')return {total:p.price_month*p.cash_months_paid,per:'1년',month:Math.round(p.price_month*p.cash_months_paid/12)};return {total:p.price_month,per:'월',month:p.price_month};}
+/* ── 결제일 계산: 운영 중인 업체만. 월 결제는 매달 청구일, 연·현금은 운영 시작일 기준 1년마다 ── */
+function kstToday(){var n=new Date(Date.now()+9*3600e3);return new Date(Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate()));}
+function nextBill(c){if(!c||c.is_owner||c.status!=='active')return null;var t=kstToday(),st=c.started_at?new Date(new Date(c.started_at).getTime()+9*3600e3):t;
+ var dim=function(y,m){return new Date(Date.UTC(y,m+1,0)).getUTCDate();},d;
+ if(c.pay==='m'){var day=c.bill_day||st.getUTCDate();d=new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth(),Math.min(day,dim(t.getUTCFullYear(),t.getUTCMonth()))));if(d<t){var y=t.getUTCFullYear(),m=t.getUTCMonth()+1;if(m>11){m=0;y++;}d=new Date(Date.UTC(y,m,Math.min(day,dim(y,m))));}}
+ else{var y2=t.getUTCFullYear();d=new Date(Date.UTC(y2,st.getUTCMonth(),Math.min(st.getUTCDate(),dim(y2,st.getUTCMonth()))));if(d<=st)d=new Date(Date.UTC(y2+1,st.getUTCMonth(),Math.min(st.getUTCDate(),dim(y2+1,st.getUTCMonth()))));if(d<t)d=new Date(Date.UTC(y2+1,st.getUTCMonth(),Math.min(st.getUTCDate(),dim(y2+1,st.getUTCMonth()))));}
+ var left=Math.round((d-t)/864e5),f=fee(c);return {date:d,left:left,label:(d.getUTCMonth()+1)+'월 '+d.getUTCDate()+'일',amount:f?f.total:null,per:f?f.per:''};}
+function dday(n){return n===0?'오늘':'D-'+n;}
+async function rpc(fn,args){var r=await sb.rpc(fn,args||{});if(r.error)throw new Error(r.error.message);return r.data;}
+
+/* ── 시작: 운영자(대표님)는 팀플 앱 관리자 로그인 그대로, 가입 업체는 QUICKOPS 아이디로 로그인 ── */
+async function boot(){
+ try{
+  if(!window.supabase)throw new Error('lib');
+  sb=window.supabase.createClient(SB_URL,SB_KEY);
+  var s=await sb.auth.getSession();
+  if(!s||!s.data||!s.data.session){var an=await sb.auth.signInAnonymously();if(an.error)throw an.error;}
+  ME=await rpc('qo_me');
+  if(!ME){var st=null;try{st=await rpc('qo_setup_status');}catch(e){}if(st&&st.needs_setup&&st.app_admin)return showSetup();return showAuth('login');}
+  await enter();
+ }catch(e){gate('연결에 실패했어요. 잠시 후 다시 열어주세요.<br><small class="mono">'+esc(e.message)+'</small>');}
+}
+async function enter(){
+  MODE=ME.kind;if(MODE==='company'&&ME.company_id==='teamflex')MODE='tf';VIEW=MODE==='company'?'my':'dash';if(ME.must_change)location.hash='mpw';
+  var h=(location.hash||'').slice(1);if(curNav().some(function(n){return n[0]===h;}))VIEW=h;
+  document.getElementById('gate').classList.add('hide');document.getElementById('app').classList.remove('hide');
+  document.getElementById('meName').textContent=MODE==='company'?(ME.name+' · '+(ROLE[ME.role]||'')):MODE==='tf'?(ME.name+' · 팀플렉스 관리자'):((ME.name||'운영자')+' · 운영자');
+  document.getElementById('meOut').innerHTML='<button class="btn sm" style="margin-top:8px;background:#1e293b;color:#e2e8f0;border-color:#334155" onclick="logout()">로그아웃</button>';
+  document.querySelector('.brand small').textContent=MODE==='company'?(ME.company_name||''):'퀵플 자동화 관리 시스템';
+  if(!(await load(true))){document.getElementById('gate').classList.remove('hide');document.getElementById('app').classList.add('hide');return gate('데이터를 불러오지 못했어요. 잠시 후 다시 열어주세요.');}
+  clearInterval(TIMER);TIMER=setInterval(function(){if(!document.hidden)load(false);},20000);
+  if(!window.__idleOn){window.__idleOn=1;var idle=Date.now();['click','keydown','touchstart'].forEach(function(ev){document.addEventListener(ev,function(){idle=Date.now();},{passive:true});});setInterval(function(){if(MODE&&Date.now()-idle>30*60*1000){idle=Date.now();logout('30분 동안 사용하지 않아 자동으로 로그아웃했어요');}},60000);}
+}
+async function logout(msg){try{await rpc('qo_logout');}catch(e){}clearInterval(TIMER);MODE=null;ME=null;D=null;document.getElementById('app').classList.add('hide');document.getElementById('gate').classList.remove('hide');showAuth('login',msg);}
+function gate(msg){document.getElementById('gbox').innerHTML='<div class="logo" style="margin:0 auto;width:48px;height:48px;font-size:22px">Q</div><h2>QUICKOPS</h2><p>'+msg+'</p>';}
+
+/* ── 처음 한 번: 운영자 계정 만들기 (팀플 앱 관리자 로그인 상태에서만) ── */
+function showSetup(){var box=document.getElementById('gbox');box.className='auth';
+ box.innerHTML='<div class="row"><div class="logo" style="width:36px;height:36px;font-size:17px">Q</div><div><h2>운영자 계정 만들기</h2><div class="muted" style="font-size:12px">처음 한 번만 · 대표님 전용</div></div></div>'+
+ '<div class="help" style="margin:14px 0">앞으로 QUICKOPS 운영자 화면은 <b>이 아이디·비밀번호로 로그인해야만</b> 열려요. 팀플 앱에 로그인돼 있어도 자동으로 들어가지지 않아요. 비밀번호는 대표님이 직접 정해주세요.</div>'+
+ '<div class="grid" style="gap:10px">'+fld('이름','<input id="o_name" value="문병국">')+fld('운영자 아이디','<input id="o_id" autocomplete="username" placeholder="영문 소문자·숫자 4자 이상">')+fld('비밀번호 (8자 이상)','<input id="o_pw" type="password" autocomplete="new-password">')+fld('비밀번호 확인','<input id="o_pw2" type="password" autocomplete="new-password">')+
+ '<button class="btn pri" style="padding:11px" onclick="doSetup()">운영자 계정 만들기</button><div class="err" id="o_err"></div></div>';}
+async function doSetup(){var e=document.getElementById('o_err');e.textContent='';var id=val('o_id').toLowerCase(),pw=document.getElementById('o_pw').value;
+ if(!/^[a-z0-9][a-z0-9_.-]{3,29}$/.test(id))return e.textContent='아이디는 영문 소문자·숫자로 4~30자예요';if(pw.length<8)return e.textContent='비밀번호는 8자 이상이에요';if(pw!==document.getElementById('o_pw2').value)return e.textContent='비밀번호 확인이 달라요';
+ try{ME=await rpc('qo_setup_operator',{p_id:id,p_pw:pw,p_name:val('o_name')});document.getElementById('gbox').className='box';await enter();toast('운영자 계정을 만들었어요');}catch(x){e.textContent=x.message;}}
+
+/* ── 로그인 · 가입 신청 화면 ── */
+function showAuth(tab,msg){
+ var box=document.getElementById('gbox');box.className='auth';
+ var h='<div class="row"><div class="logo" style="width:36px;height:36px;font-size:17px">Q</div><div><h2>QUICKOPS</h2><div class="muted" style="font-size:12px">퀵플 자동화 관리 시스템 · 운영자·가입 업체 로그인</div></div></div>'+
+  '<div class="tabs"><button class="'+(tab==='login'?'on':'')+'" onclick="showAuth(\'login\')">로그인</button><button class="'+(tab==='signup'?'on':'')+'" onclick="showAuth(\'signup\')">가입 신청</button><button class="'+(tab==='invite'?'on':'')+'" onclick="showAuth(\'invite\')">초대 코드</button></div>';
+ var AGH='<div class="full agree"><b>개인정보 수집·이용 및 위탁 보관 동의 (필수)</b><br>1. 수집 항목: 업체명, 대표자·신청자 이름, 연락처, 이메일, 사업자등록번호, 업체가 입력하는 팀즈·메타어드민 로그인 정보<br>2. 이용 목적: QUICKOPS 가입 심사, 서비스 제공, 팀즈·메타어드민 자동 감지<br>3. 팀즈·메타어드민 로그인 정보는 암호화 금고에 보관하며 감지 목적 외에 쓰지 않고, 운영팀 화면에도 표시되지 않아요.<br>3-1. QUICKOPS 계정 비밀번호는 분실 대응을 위해 운영팀이 확인·초기화할 수 있어요 (확인할 때마다 기록이 남아요).<br>4. 보관 기간: 서비스 해지 시 즉시 삭제 (법령상 보관 의무가 있는 정보는 그 기간까지)<br><span class="muted">※ 정식 약관은 계약서와 함께 안내돼요.</span></div>'+
+   '';
+ if(tab==='invite'){
+  h+='<div class="help" style="margin:0 0 12px">운영팀에게 받은 <b>초대 코드</b>로 우리 업체의 <b>대표 계정</b>을 만들어요. 아이디·비밀번호는 직접 정하고, 운영팀은 비밀번호를 알 수 없어요.</div><div class="fl">'+
+   '<div class="full">'+fld('초대 코드 *','<input id="i_code" style="text-transform:uppercase;letter-spacing:2px;font-weight:800" maxlength="8">')+'</div>'+
+   fld('이름 *','<input id="i_name">')+fld('직책','<select id="i_title"><option>대표</option><option>책임자</option></select>')+
+   fld('연락처 *','<input id="i_phone" inputmode="tel">')+fld('이메일','<input id="i_email" type="email">')+
+   fld('사용할 아이디 *','<input id="i_id" autocomplete="username" placeholder="영문 소문자·숫자 4자 이상">')+'<div></div>'+
+   fld('비밀번호 *','<input id="i_pw" type="password" autocomplete="new-password" placeholder="8자 이상">')+fld('비밀번호 확인 *','<input id="i_pw2" type="password" autocomplete="new-password">')+
+   AGH+'<label class="full row"><input type="checkbox" id="i_agree"> 위 내용에 동의해요</label>'+
+   '<button class="btn pri full" style="padding:11px" onclick="doInvite()">대표 계정 만들기</button><div class="err full" id="i_err"></div></div>';
+ }else if(tab==='login'){
+  h+='<div class="grid" style="gap:10px">'+fld('아이디','<input id="l_id" autocomplete="username" onkeydown="if(event.key===\'Enter\')doLogin()">')+fld('비밀번호','<input id="l_pw" type="password" autocomplete="current-password" onkeydown="if(event.key===\'Enter\')doLogin()">')+
+   '<button class="btn pri" style="padding:11px" onclick="doLogin()">로그인</button>'+(bioSaved()?'<button class="btn" style="padding:11px" onclick="doBio()">👆 지문·얼굴로 로그인 <span class="muted">('+esc(bioSaved().login_id)+')</span></button>':'')+'<div class="err" id="l_err">'+esc(msg||'')+'</div>'+
+   '<div class="help" style="margin:0">• 운영자와 가입 업체 모두 여기서 로그인해요.<br>• 가입 신청 후 <b>운영팀 승인</b>이 나야 로그인할 수 있어요.<br>• 5번 틀리면 10분 동안 잠겨요. 30분 동안 사용하지 않으면 자동으로 로그아웃돼요.<br>• 비밀번호를 잊었으면 업체 대표에게(대표는 운영팀에) 재설정을 요청해주세요.</div></div>';
+ }else{
+  h+='<div class="fl">'+
+   fld('업체명 *','<input id="s_co" placeholder="예: 소원물류">')+fld('대표자명','<input id="s_ceo">')+
+   fld('신청자 이름 *','<input id="s_name">')+fld('신청자 직책 *','<select id="s_title"><option>대표</option><option>책임자</option></select>')+
+   fld('연락처 *','<input id="s_phone" inputmode="tel" placeholder="010-0000-0000">')+fld('이메일','<input id="s_email" type="email">')+
+   fld('사업자등록번호','<input id="s_biz" placeholder="000-00-00000">')+fld('지역·캠프','<input id="s_region" placeholder="예: 고양 1캠프">')+
+   fld('기사 수','<input id="s_drv" type="number" min="0">')+fld('희망 요금제','<select id="s_plan"><option value="B">기본형</option><option value="S">표준형</option><option value="P">프리미엄</option></select>')+
+   '<div class="full">'+fld('문의·요청 사항','<input id="s_memo" maxlength="300">')+'</div>'+
+   fld('사용할 아이디 *','<input id="s_id" autocomplete="username" placeholder="영문 소문자·숫자 4자 이상">')+'<div></div>'+
+   fld('비밀번호 *','<input id="s_pw" type="password" autocomplete="new-password" placeholder="8자 이상">')+fld('비밀번호 확인 *','<input id="s_pw2" type="password" autocomplete="new-password">')+
+   '<div class="full agree"><b>개인정보 수집·이용 및 위탁 보관 동의 (필수)</b><br>1. 수집 항목: 업체명, 대표자·신청자 이름, 연락처, 이메일, 사업자등록번호, 업체가 입력하는 팀즈·메타어드민 로그인 정보<br>2. 이용 목적: QUICKOPS 가입 심사, 서비스 제공, 팀즈·메타어드민 자동 감지<br>3. 팀즈·메타어드민 로그인 정보는 암호화 금고에 보관하며 감지 목적 외에 쓰지 않고, 운영팀 화면에도 표시되지 않아요.<br>3-1. QUICKOPS 계정 비밀번호는 분실 대응을 위해 운영팀이 확인·초기화할 수 있어요 (확인할 때마다 기록이 남아요).<br>4. 보관 기간: 서비스 해지 시 즉시 삭제 (법령상 보관 의무가 있는 정보는 그 기간까지)<br><span class="muted">※ 정식 약관은 계약서와 함께 안내돼요.</span></div>'+
+   '<label class="full row"><input type="checkbox" id="s_agree"> 위 내용에 동의해요</label>'+
+   '<div class="hp"><input id="s_hp" tabindex="-1" autocomplete="off"></div>'+
+   '<button class="btn pri full" style="padding:11px" onclick="doSignup()">가입 신청하기</button><div class="err full" id="s_err"></div></div>';
+ }
+ box.innerHTML=h;
+}
+async function doLogin(){var e=document.getElementById('l_err');e.textContent='';var id=val('l_id'),pw=document.getElementById('l_pw').value;if(!id||!pw){e.textContent='아이디와 비밀번호를 넣어주세요';return;}
+ try{var r=await rpc('qo_login',{p_id:id,p_pw:pw});if(r&&r.err){e.textContent=r.err;return;}ME=r;document.getElementById('gbox').className='box';await enter();}catch(x){e.textContent='로그인 실패: '+x.message;}}
+async function doInvite(){var e=document.getElementById('i_err');e.textContent='';
+ var p={invite:val('i_code').toUpperCase(),contact_name:val('i_name'),contact_title:val('i_title'),phone:val('i_phone'),email:val('i_email'),login_id:val('i_id').toLowerCase(),password:document.getElementById('i_pw').value,agree:document.getElementById('i_agree').checked};
+ if(!p.invite||!p.contact_name||!p.phone)return e.textContent='* 표시 항목을 모두 넣어주세요';
+ if(!/^[a-z0-9][a-z0-9_.-]{3,29}$/.test(p.login_id))return e.textContent='아이디는 영문 소문자·숫자로 4~30자예요';
+ if(p.password.length<8)return e.textContent='비밀번호는 8자 이상이에요';
+ if(p.password!==document.getElementById('i_pw2').value)return e.textContent='비밀번호 확인이 달라요';
+ if(!p.agree)return e.textContent='동의에 체크해주세요';
+ try{await rpc('qo_join_invite',{p:p});showAuth('login','대표 계정이 만들어졌어요. 바로 로그인하세요');document.getElementById('l_err').style.color='var(--ok)';document.getElementById('l_id').value=p.login_id;}catch(x){e.textContent=x.message;}}
+async function doSignup(){var e=document.getElementById('s_err');e.textContent='';
+ var p={company_name:val('s_co'),ceo_name:val('s_ceo'),contact_name:val('s_name'),contact_title:val('s_title'),phone:val('s_phone'),email:val('s_email'),biz_no:val('s_biz'),region:val('s_region'),drivers:val('s_drv'),plan:val('s_plan'),memo:val('s_memo'),login_id:val('s_id').toLowerCase(),password:document.getElementById('s_pw').value,agree:document.getElementById('s_agree').checked,hp:val('s_hp')};
+ if(!p.company_name||!p.contact_name||!p.phone)return e.textContent='* 표시 항목을 모두 넣어주세요';
+ if(!/^[a-z0-9][a-z0-9_.-]{3,29}$/.test(p.login_id))return e.textContent='아이디는 영문 소문자·숫자로 4~30자예요';
+ if(p.password.length<8)return e.textContent='비밀번호는 8자 이상이에요';
+ if(p.password!==document.getElementById('s_pw2').value)return e.textContent='비밀번호 확인이 달라요';
+ if(!p.agree)return e.textContent='동의에 체크해주세요';
+ try{await rpc('qo_signup',{p:p});document.getElementById('gbox').innerHTML='<div style="text-align:center;padding:10px"><div style="font-size:40px">✅</div><h2>가입 신청이 접수됐어요</h2><p class="muted" style="line-height:1.7">운영팀이 확인 후 승인하면 <b>'+esc(p.login_id)+'</b> 아이디로 로그인할 수 있어요.<br>승인되면 연락드려요.</p><button class="btn pri" onclick="showAuth(\'login\')">로그인 화면으로</button></div>';}
+ catch(x){e.textContent=x.message;}}
+window.addEventListener('hashchange',function(){if(!MODE)return;var h=location.hash.slice(1);if(ME&&ME.must_change&&h!=='mpw'){toast('먼저 비밀번호를 새로 바꿔주세요',true);location.hash='mpw';return;}if(h&&h!==VIEW&&curNav().some(function(n){return n[0]===h;})){VIEW=h;render();}});
+
+async function load(force){
+ try{
+  if(MODE==='company'){D=await rpc('qo_my_overview');}else if(MODE==='tf'){D=await rpc('qo_tf_overview');SU={accounts:[],profiles:[]};}else{var d=await rpc('qo_admin_overview');try{SU=await rpc('qo_admin_signups');}catch(e){}D=d;}LAST=Date.now();
+  if(MODE!=='company'&&(!SELCO||!co(SELCO)||co(SELCO).status==='applied'))SELCO=((D.companies||[]).filter(function(c){return c.status!=='applied';})[0]||{}).id||null;
+  document.getElementById('ldot').className='dot';document.getElementById('ltxt').textContent='실시간 연결 · '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  var a=document.activeElement;var typing=a&&(a.tagName==='INPUT'||a.tagName==='SELECT');
+  if(force||!typing)render();else renderNav();return true;
+ }catch(e){document.getElementById('ldot').className='dot off';document.getElementById('ltxt').textContent='연결 끊김 — 자동 재시도 중';if(/login required/.test(e.message)&&MODE==='company'){logout('로그인 시간이 끝났어요. 다시 로그인해주세요');return false;}if(force)toast('불러오기 실패: '+e.message,true);return false;}
+}
+function alerts(){if(MODE==='company')return 0;var n=0;(D.companies||[]).forEach(function(c){if(c.status!=='active')return;by(D.connections,c.id).forEach(function(x){if(x.status!=='ok'&&x.status!=='none')n++;});});var p=pollerState();if(p.cls!=='ok')n++;var hb=ndHb();if(hb&&hb.age_s>120)n++;return n;}
+function renderNav(){var n=alerts(),na=MODE==='company'?0:(D.companies||[]).filter(function(c){return c.status==='applied';}).length;document.getElementById('nav').innerHTML=curNav().map(function(x){return '<a href="#'+x[0]+'" class="'+(x[0]===VIEW?'on':'')+'"><span class="ic">'+x[1]+'</span>'+x[2]+(x[0]==='dash'&&n?'<span class="cnt">'+n+'</span>':'')+(x[0]==='apply'&&na?'<span class="cnt w">'+na+'</span>':'')+'</a>';}).join('');}
+function navOpen(v){var a=document.getElementById('app');if(a)a.classList.toggle('navopen',!!v);}
+document.addEventListener('click',function(e){var t=e.target&&e.target.closest?e.target.closest('#nav a'):null;if(t){navOpen(0);if(typeof DET!=='undefined'&&DET){DET=null;if(t.getAttribute('href')==='#dash'&&VIEW==='dash')render();}}});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')navOpen(0);});
+function render(){
+ PERMS=PERMS_ALL.filter(function(p){return (p[0]!=='route'||rzOn())&&(p[0]!=='cafe'||cfOn());});
+ renderNav();
+ if((VIEW==='mroute'||VIEW==='route')&&RZ.keep()){document.getElementById('crumb').textContent='라우트 지도';return;}
+ if((VIEW==='mcafe'||VIEW==='cafe')&&CF.keep()){document.getElementById('crumb').textContent='구인 홍보';return;}   /* [r49] 쓰던 글이 20초 새로고침에 지워지지 않게 */   /* [r36] 20초 새로고침 때 지도를 다시 그리지 않음 */
+ document.getElementById('crumb').textContent=(curNav().find(function(n){return n[0]===VIEW;})||[])[2]||'';
+ var me=(D.audit||[])[0];document.getElementById('meAt').textContent='데이터 '+new Date(D.now).toLocaleString('ko-KR');
+ var f=MODE==='company'?({my:vMy,mconn:vMconn,mem:vMem,mpw:vMpw,mlog:vMlog,msetl:vMsetl,mtax:vMtax,mlogin:vMlogin,mroute:vMroute,mcafe:vMcafe}[VIEW]||vMy):(MODE==='tf'?({dash:vDash,bill:vBill,mpw:vMpw}[VIEW]||vDash):{mpw:vMpw,acct:vAcct,dash:vDash,route:vRoute,cafe:vCafe,co:vCo,apply:vApply,feat:vFeat,share:vShare,conn:vConn,brand:vBrand,plan:vPlan,setl:vSetl,s3:vS3,upd:vUpd,log:vLog}[VIEW]||vDash);
+ var y=document.querySelector('.main').scrollTop;
+ document.getElementById('page').classList.toggle('pfull',VIEW==='route'||VIEW==='mroute');   /* [r37] */
+ document.getElementById('page').innerHTML=lgAlert()+f();
+ document.querySelector('.main').scrollTop=y;
+ if(VIEW==='brand')brandPreview();
+}
+
+/* [r35] 로그인 풀림 빨간 안내: 업체 화면 = 내 권한의 팀즈·메타가 '로그인 필요'면 → 로그인 시도 화면으로 / 운영자 화면 = 업체 중 하나라도 '로그인 필요'면 → 관제로 */
+function lgAlert(){try{
+ var K={teams:'팀즈',meta:'메타어드민'},W={teams:'인입·2회전·요청 글 감지',meta:'신선 수량·기사 아이디'};
+ if(MODE==='company'){
+  var b=(D.connections||[]).filter(function(x){return x&&x.status==='fail'&&!x.locked&&myCan(x.kind);});
+  if(!b.length||VIEW==='mlogin')return '';
+  return '<div class="lgal">🔴 <div><b>'+b.map(function(x){return K[x.kind]||x.kind;}).join('·')+' 로그인이 풀렸어요</b><small>멈춘 것: '+b.map(function(x){return W[x.kind]||'';}).join(', ')+' — 버튼을 누르고 인증 번호를 넣으면 바로 다시 돌아가요.</small></div><a href="#mlogin">🔓 지금 다시 로그인</a></div>';
+ }
+ if(MODE==='tf')return '';
+ var L=[];(D.companies||[]).forEach(function(c){if(c.status!=='active'||c.id==='teamflex')return;by(D.connections,c.id).forEach(function(x){if(x.status==='fail')L.push((c.name||c.id)+' '+(K[x.kind]||x.kind));});});
+ if(!L.length||VIEW==='dash')return '';
+ return '<div class="lgal">🔴 <div><b>로그인이 풀린 업체가 있어요</b><small>'+esc(L.join(' · '))+' — 관제에서 [🔔 로그인 확인 요청]을 보낼 수 있어요.</small></div><a href="#dash">관제로 가기</a></div>';
+}catch(e){return '';}}
+
+/* ── [r36] 🗺️ 라우트 지도 (구인공고용) — 카카오맵 위에 업체별 라우트 구역 그리기. 저장 = quickops.route_zones (qo_route_zones / qo_route_zone_save / qo_route_zone_delete) ── */
+var KAKAO_JS_KEY='44dfca7e04fbeab03c032fdfda264910';
+var RZC=['#3b5bfd','#ef4444','#10b981','#f59e0b','#8b5cf6','#ec4899','#0ea5e9','#84cc16','#64748b','#b45309'];
+function rzOn(){return MODE==='company'?!!(D&&D.cfg&&D.cfg.features&&D.cfg.features.qo_route):MODE!=='tf';}
+var RZ={chk:[],SC:['#2563eb','#dc2626','#16a34a','#f59e0b','#9333ea','#db2777','#0891b2','#65a30d','#ea580c','#475569'],co:null,map:null,zones:[],sel:null,draw:null,edit:null,shown:[],tmp:[],can:false,busy:false,
+ bz:function(){if(RZ.fr){toast('사진 영역 맞추기를 먼저 [저장] 또는 [취소] 해주세요',true);return true;}if(RZ.edit||RZ.draw){toast('하던 것을 먼저 지도 위 [완료] 또는 [취소] 해주세요',true);return true;}return false;},   /* [r41] */
+ sdk:function(){if(window.kakao&&kakao.maps&&kakao.maps.LatLng)return Promise.resolve();if(RZ._p)return RZ._p;
+  RZ._p=new Promise(function(ok,no){var s=document.createElement('script');s.src='https://dapi.kakao.com/v2/maps/sdk.js?appkey='+KAKAO_JS_KEY+'&autoload=false&libraries=services';s.onload=function(){try{kakao.maps.load(ok);}catch(e){no(e);}};s.onerror=function(){RZ._p=null;no(new Error('카카오 지도를 불러오지 못했어요'));};document.head.appendChild(s);});return RZ._p;},
+ keep:function(){var c=MODE==='company'?ME.company_id:SELCO;return !!(RZ.map&&RZ.co===c&&document.getElementById('rzmap')&&document.getElementById('rzmap').firstChild);},
+ html:function(co,can){RZ.can=!!can;
+  return '<style>.rzw{display:flex;gap:0;background:#fff;border:1px solid var(--line,#e2e8f0);border-radius:14px;overflow:hidden;height:calc(100vh - 140px);min-height:420px}'+
+   '.rzm{flex:1;position:relative;min-width:0}#rzmap{position:absolute;inset:0}.rzs{width:330px;border-left:1px solid #e2e8f0;overflow:auto;padding:14px;flex:none}'+
+   '.rzban{position:absolute;left:10px;right:66px;top:10px;z-index:5;background:#0f172a;color:#fff;border-radius:12px;padding:10px 12px;display:none;font-size:13.5px}.rzban.on{display:block}'+
+   '.rzban .r2{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.rzban button{border:0;border-radius:8px;padding:8px 12px;font-weight:700;background:#334155;color:#fff;cursor:pointer}.rzban button.p{background:#4f46e5}'+
+   '.rzz{position:absolute;right:10px;top:10px;z-index:5;display:flex;flex-direction:column;gap:6px}.rzz button{width:44px;height:44px;border-radius:12px;border:0;background:#fff;font-size:22px;font-weight:800;box-shadow:0 2px 8px rgba(0,0,0,.2);cursor:pointer}'+
+   '.rzq{position:absolute;left:10px;top:10px;z-index:4;display:flex;gap:6px;width:min(380px,calc(100% - 76px))}.rzq input{flex:1;border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;font:inherit;box-shadow:0 2px 8px rgba(0,0,0,.12)}.rzq button{border:0;border-radius:10px;padding:8px 12px;background:#0f172a;color:#fff;font-weight:700;cursor:pointer}'+
+   '.rzit{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:1px solid #e2e8f0;border-radius:12px;background:#fff;padding:10px;margin-bottom:8px;cursor:pointer;font:inherit}.rzit.on{border-color:#4f46e5;box-shadow:0 0 0 2px rgba(79,70,229,.15)}'+
+   '.rzit i{width:14px;height:14px;border-radius:4px;flex:none}.rzit small{display:block;color:#64748b;font-size:12px}#rzbp .rzbi{height:190px;transform-origin:top left;background:linear-gradient(120deg,#0b1736 0%,#13254f 60%,#1b3168 100%);display:flex;align-items:center;padding:0 56px;color:#fff;gap:30px;position:relative;box-sizing:border-box}#rzbp .rzbi:after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:linear-gradient(90deg,#b8925a,#e9cf9b,#b8925a)}#rzbp .sub{font:600 15px Inter,sans-serif;letter-spacing:5px;color:#d8bd88;margin-bottom:10px;white-space:nowrap}#rzbp .co{font:900 54px "Noto Serif KR",serif;letter-spacing:6px;white-space:nowrap;display:inline-block}#rzbp .rt{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;align-content:center;gap:12px;max-height:150px;overflow:hidden}#rzbp .rt span{border:1.5px solid rgba(233,207,155,.7);border-radius:6px;padding:.4em .66em;font:700 30px Inter,sans-serif;display:flex;align-items:center;gap:.4em;white-space:nowrap;line-height:1}#rzbp .rt i{width:.47em;height:.47em;border-radius:50%;display:inline-block}#rzbp .qt{flex:none;border-left:2px solid rgba(233,207,155,.55);padding-left:28px;white-space:nowrap}#rzbp .ql{font:700 17px "Noto Sans KR",sans-serif;letter-spacing:4px;color:#e9cf9b;margin-bottom:6px}#rzbp .qv{font:800 48px Inter,sans-serif;line-height:1}#rzbp .qv small{font:700 26px "Noto Sans KR",sans-serif;margin-left:4px;color:#f1e3c4}#rzbp .qv em{font-style:normal;color:#e9cf9b;margin:0 .12em;font-weight:600}#rzbp .qs{font:600 14px "Noto Sans KR",sans-serif;color:#cbb88f;margin-top:6px}'+
+   '.rzlb{color:#fff;font-weight:800;font-size:12px;padding:2px 7px;border-radius:7px;box-shadow:0 2px 6px rgba(0,0,0,.25);white-space:nowrap;cursor:pointer}'+
+   '.rzs label{display:block;font-size:13px;font-weight:700;margin:10px 0 4px}.rzs input,.rzs textarea{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:10px;padding:9px;font:inherit;font-size:15px}.rzs textarea{min-height:90px}'+
+   '.rzc{display:flex;gap:6px;flex-wrap:wrap}.rzc button{width:28px;height:28px;border-radius:8px;border:3px solid transparent;cursor:pointer}.rzc button.on{border-color:#0f172a}'+
+   '.rzb{display:block;width:100%;border:0;border-radius:10px;padding:11px;font-weight:800;background:#4f46e5;color:#fff;margin:8px 0;cursor:pointer;font:inherit;font-weight:800}.rzb.g{background:#f1f5f9;color:#0f172a}.rzb.r{background:#fee2e2;color:#b91c1c}'+
+   '@media(max-width:900px){.rzw{flex-direction:column}.rzm{flex:none;height:62%}.rzs{width:auto;flex:1;border-left:0;border-top:1px solid #e2e8f0;padding:10px 12px}}'+'@media(max-width:600px){.page.pfull{padding:8px 8px 6px}.rzw{border-radius:10px}.rzz button{width:40px;height:40px}}'+'.rzov{position:fixed;inset:0;z-index:100300;background:rgba(15,23,42,.72);display:flex;align-items:center;justify-content:center;padding:14px}.rzov .bx{background:#fff;border-radius:16px;padding:14px;max-width:min(520px,100%);max-height:100%;overflow:auto;text-align:center}.rzov img{max-width:100%;max-height:62vh;border-radius:10px;border:1px solid #e2e8f0;display:block;margin:0 auto 10px}</style>'+
+   '<div class="rzw"><div class="rzm"><div id="rzmap"></div><div class="rzban" id="rzban"></div><div class="rzz"><button onclick="RZ.zoom(-1)" aria-label="확대">+</button><button onclick="RZ.zoom(1)" aria-label="축소">−</button></div>'+
+   '<div class="rzq"><input id="rzq" placeholder="지역·주소·아파트 이름으로 찾기" onkeydown="if(event.key===\'Enter\')RZ.find()"><button onclick="RZ.find()">찾기</button></div></div><div class="rzs" id="rzside"><p class="muted">지도를 불러오는 중…</p></div></div>';},
+ fit:function(){var w=document.querySelector('.rzw');if(!w)return;var top=w.getBoundingClientRect().top;var h=Math.max(window.innerWidth<=900?520:420,Math.floor(window.innerHeight-top-(window.innerWidth<=600?8:14)));w.style.height=h+'px';if(RZ.map)RZ.map.relayout();if(RZ.fr)RZ.frameDraw(false);},
+ mount:function(){var c=MODE==='company'?ME.company_id:SELCO;var el=document.getElementById('rzmap');if(!el)return;RZ.fr=null;if(RZ.co!==c)RZ.chk=[];RZ.fit();if(!RZ._rs){RZ._rs=1;window.addEventListener('resize',function(){clearTimeout(RZ._rt);RZ._rt=setTimeout(RZ.fit,120);});}
+  RZ.sdk().then(function(){var K=kakao.maps;RZ.co=c;RZ.sel=null;RZ.draw=null;RZ.edit=null;RZ.shown=[];RZ.tmp=[];
+   RZ.map=new K.Map(el,{center:new K.LatLng(37.5665,126.978),level:7});
+   ['dragstart','zoom_changed'].forEach(function(ev){K.event.addListener(RZ.map,ev,function(){if(RZ.fr&&RZ.fr.auto&&!RZ._fitting){RZ.fr.auto=false;RZ.autoTag();}});});   /* [r48] */
+   K.event.addListener(RZ.map,'click',function(e){if(RZ.draw){RZ.draw.push([e.latLng.getLat(),e.latLng.getLng()]);RZ.pv();}});
+   window.addEventListener('resize',function(){if(RZ.map)RZ.map.relayout();});
+   return RZ.load(true);}).catch(function(e){var s=document.getElementById('rzside');if(s)s.innerHTML='<div class="help warn">'+esc(e.message||e)+'</div>';});},
+ load:function(fit){return rpc('qo_route_zones',{p_company:MODE==='company'?null:RZ.co}).then(function(r){RZ.zones=(r&&r.zones)||[];if(RZ.edit&&!RZ.zones.some(function(z){return z.id===RZ.edit.id;})){RZ.edit=null;RZ.endTmp();}if(RZ.addTo&&!RZ.zones.some(function(z){return z.id===RZ.addTo;})){RZ.addTo=null;RZ.draw=null;RZ.endTmp();}RZ.chk=RZ.chk.filter(function(id){return RZ.zones.some(function(z){return z.id===id;});});RZ.paint();RZ.side();
+   if(fit&&RZ.zones.length){var b=new kakao.maps.LatLngBounds();RZ.zones.forEach(function(z){RZ.pts(z).forEach(function(p){b.extend(new kakao.maps.LatLng(p[0],p[1]));});});RZ.map.setBounds(b,40,40,40,40);}
+   RZ.qd=null;RZ.qerr='';rpc('qo_route_qty',{p_company:MODE==='company'?null:RZ.co}).then(function(q){RZ.qd=(q&&q.ok&&q.data&&q.data.r)?q.data:null;if(!RZ.qd)RZ.qerr='이 업체 앱에 수량 자료(수량 통계)가 아직 없어요';RZ.side();if(RZ.fr)RZ.frameDraw(false);}).catch(function(e){RZ.qerr='수량 자료를 못 불러왔어요';});   /* [r46] */
+  }).catch(function(e){var s=document.getElementById('rzside');if(s)s.innerHTML='<div class="help warn">'+esc(e.message)+'</div>';});},
+ LL:function(p){return new kakao.maps.LatLng(p[0],p[1]);},
+ R:function(pg){return (pg&&pg[0]&&Array.isArray(pg[0][0]))?pg:[pg];},   /* [r39] 조각 목록 (예전 한 조각 모양도 그대로) */
+ pack:function(rs){return rs.length===1?rs[0]:rs;},
+ pts:function(z){var o=[];RZ.R(z.polygon).forEach(function(r){o=o.concat(r);});return o;},
+ big:function(z){return RZ.R(z.polygon).slice().sort(function(a,b){return b.length-a.length;})[0];},
+ ctr:function(pts){var a=0,b=0;pts.forEach(function(p){a+=p[0];b+=p[1];});return new kakao.maps.LatLng(a/pts.length,b/pts.length);},
+ zoom:function(d){if(RZ.map)RZ.map.setLevel(RZ.map.getLevel()+d,{animate:true});},
+ find:function(){var q=(document.getElementById('rzq')||{}).value||'';if(!q.trim()||!RZ.map)return;
+  new kakao.maps.services.Places().keywordSearch(q,function(d,st){if(st===kakao.maps.services.Status.OK&&d[0]){RZ.map.setLevel(4);RZ.map.setCenter(new kakao.maps.LatLng(+d[0].y,+d[0].x));}else{
+   new kakao.maps.services.Geocoder().addressSearch(q,function(a,s2){if(s2===kakao.maps.services.Status.OK&&a[0]){RZ.map.setLevel(4);RZ.map.setCenter(new kakao.maps.LatLng(+a[0].y,+a[0].x));}else toast('찾는 곳이 없어요',true);});}});},
+ scol:function(id){var i=RZ.chk.indexOf(id);return i<0?null:RZ.SC[i%RZ.SC.length];},
+ toggle:function(id){if(RZ.draw||RZ.edit||RZ.fr)return;var i=RZ.chk.indexOf(id);if(i<0)RZ.chk.push(id);else RZ.chk.splice(i,1);RZ.paint();RZ.side();if(RZ.chk.length)RZ.fitSel();},   /* [r48] 고르면 그 라우트들로 지도 맞춤 */
+ paint:function(){var K=kakao.maps;RZ.shown.forEach(function(o){o.setMap(null);});RZ.shown=[];var any=RZ.chk.length>0;   /* [r38] 고른 것만 진하게 */
+  RZ.zones.forEach(function(z){if(RZ.edit&&RZ.edit.id===z.id)return;var sc=RZ.scol(z.id),on=!!sc||RZ.sel===z.id,dim=any&&!sc;var col=sc||(dim?'#94a3b8':z.color);
+   RZ.R(z.polygon).forEach(function(ring){var pg=new K.Polygon({map:RZ.map,path:ring.map(RZ.LL),strokeWeight:sc?5:(dim?2:3),strokeColor:col,strokeOpacity:dim?.7:1,strokeStyle:dim?'shortdash':'solid',fillColor:col,fillOpacity:sc?.28:(dim?.04:.14),zIndex:sc?3:1});
+    K.event.addListener(pg,'click',function(){RZ.toggle(z.id);});RZ.shown.push(pg);});
+   var bg=RZ.big(z);RZ.R(z.polygon).forEach(function(ring){if(!ring||ring.length<3)return;var el=document.createElement('div');el.className='rzlb';el.style.background=col;if(dim){el.style.opacity='.55';el.style.fontSize='11px';}if(ring!==bg){el.style.fontSize=dim?'10px':'11px';el.style.padding='1px 6px';}el.textContent=z.code;el.onclick=function(){RZ.toggle(z.id);};   /* [r44] 조각마다 표시 */
+   RZ.shown.push(new K.CustomOverlay({map:RZ.map,position:RZ.ctr(ring),content:el,yAnchor:.5,clickable:true,zIndex:sc?3:1}));});});},
+ side:function(){var s=document.getElementById('rzside');if(!s)return;
+  if(RZ.edit||RZ.draw){s.innerHTML='<div class="help" style="margin:0"><b>'+(RZ.edit?'경계 수정 중':'그리는 중')+'</b><br>지도 위 검은 칸의 <b>[완료]</b> 또는 <b>[취소]</b>를 먼저 눌러주세요.</div>';return;}   /* [r40] */var z=RZ.zones.find(function(x){return x.id===RZ.sel;});
+  if(z){var h='<button class="rzb g" onclick="RZ.sel=null;RZ.paint();RZ.side()">← 구역 목록</button>';
+   var shot='<button class="rzb" style="background:#0f172a" onclick="RZ.shot([\''+z.id+'\'])">📷 이 라우트만 사진으로 저장</button>';
+   if(!RZ.can){s.innerHTML=h+'<h3 style="margin:6px 0">'+esc(z.code)+'</h3><div class="help">'+esc(z.memo||'설명 없음').replace(/\n/g,'<br>')+'</div>'+shot;return;}
+   s.innerHTML=h+'<b>구역 정보</b><label>라우트 이름</label><input id="rzf_c" maxlength="30" value="'+esc(z.code)+'"><label>색상</label><div class="rzc">'+RZC.map(function(c){return '<button type="button" data-c="'+c+'" class="'+(c===z.color?'on':'')+'" style="background:'+c+'"></button>';}).join('')+'</div>'+
+    '<label>구역 설명 (구인공고용 · 동네·아파트·특이사항)</label><textarea id="rzf_m" maxlength="1000">'+esc(z.memo||'')+'</textarea>'+RZ.partsHtml(z)+
+    shot+'<button class="rzb" onclick="RZ.save(\''+z.id+'\')">저장</button><button class="rzb g" onclick="RZ.startEdit(\''+z.id+'\')">경계 수정 (점 끌어서 옮기기)</button><button class="rzb r" id="rzdel" onclick="RZ.del(\''+z.id+'\',this)">구역 삭제</button>'+
+    '<p class="muted" style="font-size:12px">마지막 수정: '+esc(z.updated_by||'')+' · '+(z.updated_at?new Date(z.updated_at).toLocaleString('ko-KR'):'')+'</p>';
+   RZ._col=z.color;s.querySelectorAll('.rzc button').forEach(function(b){b.onclick=function(){RZ._col=b.dataset.c;s.querySelectorAll('.rzc button').forEach(function(x){x.classList.toggle('on',x===b);});};});return;}
+  var n=RZ.chk.length;   /* [r38] 고르기·사진 */
+  var top=n?'<div style="min-height:104px;margin:6px 0 8px">'+
+    '<button class="rzb" style="background:#0f172a;margin:0 0 6px" onclick="RZ.shot(RZ.chk.slice())">📷 고른 '+n+'개 사진으로 저장</button><div style="display:flex;gap:6px"><button class="rzb g" style="margin:0" onclick="RZ.fitSel()">고른 곳 크게 보기</button><button class="rzb g" style="margin:0" onclick="RZ.chk=[];RZ.paint();RZ.side()">선택 해제</button></div></div>'
+   :'<div style="min-height:104px;margin:6px 0 8px"><p class="muted" style="font-size:12.5px;margin:0 0 6px">사진에 넣을 라우트를 <b>지도에서 누르거나 ☐</b>를 눌러 고르세요. 고른 순서대로 색이 달라져요.</p>'+(RZ.zones.length>1?'<button class="rzb g" style="margin:0 0 8px" onclick="RZ.chk=RZ.zones.map(function(z){return z.id;});RZ.paint();RZ.side()">전체 고르기</button>':'')+'</div>';
+  var st0=s.scrollTop;setTimeout(function(){s.scrollTop=st0;},0);   /* [r44] 고를 때 목록 위치 그대로 */
+  s.innerHTML='<b style="font-size:16px">라우트 구역 '+RZ.zones.length+'개</b>'+(RZ.can?'<button class="rzb" style="margin:8px 0 2px" onclick="RZ.startDraw()">＋ 새 구역 그리기</button>':'')+top+
+   (RZ.zones.length?RZ.zones.map(function(x){var sc=RZ.scol(x.id);return '<div style="display:flex;gap:6px;align-items:stretch;margin-bottom:8px"><button onclick="RZ.toggle(\''+x.id+'\')" aria-label="'+esc(x.code)+' 고르기" style="flex:none;width:44px;border-radius:12px;border:2px solid '+(sc||'#cbd5e1')+';background:'+(sc||'#fff')+';color:#fff;font-size:20px;font-weight:900;cursor:pointer">'+(sc?'✓':'')+'</button>'+
+     '<button class="rzit'+(sc?' on':'')+'" style="margin:0" onclick="RZ.pick(\''+x.id+'\')"><i style="background:'+(sc||x.color)+'"></i><div><b>'+esc(x.code)+'</b><small>'+esc((x.memo||'').split('\n')[0].slice(0,30))+'</small></div>'+(RZ.qd&&RZ.qone(x)!=null?'<span style="margin-left:auto;font-size:12px;font-weight:800;color:#1e3a8a;white-space:nowrap" title="최근 달 일평균 합산(배송+반품)">'+RZ.qone(x)+'건</span>':'')+'<em style="'+(RZ.qd&&RZ.qone(x)!=null?'margin-left:8px':'margin-left:auto')+';font-style:normal;font-size:11px;color:#64748b">수정 ›</em></button></div>';}).join(''):'<p class="muted">아직 구역이 없어요. 위 검색으로 동네를 찾은 뒤 [＋ 새 구역 그리기]를 눌러 보세요.</p>');},
+ fitSel:function(){var b=new kakao.maps.LatLngBounds(),k=0;RZ.zones.forEach(function(z){if(RZ.chk.indexOf(z.id)>=0)RZ.pts(z).forEach(function(p){b.extend(RZ.LL(p));k++;});});if(k)RZ.map.setBounds(b,40,40,40,40);},
+ pick:function(id){RZ.sel=id;var z=RZ.zones.find(function(x){return x.id===id;});if(z){var b=new kakao.maps.LatLngBounds();RZ.pts(z).forEach(function(p){b.extend(RZ.LL(p));});RZ.map.setBounds(b,50,50,50,50);}RZ.paint();RZ.side();},
+ startDraw:function(){if(RZ.bz())return;RZ.sel=null;RZ.addTo=null;RZ._new=null;RZ._nf=null;RZ._col=null;RZ.draw=[];RZ.paint();RZ.side();RZ.pv();},
+ addPart:function(id){if(RZ.bz())return;RZ.addTo=id;RZ.draw=[];RZ.pv();RZ.side();},   /* [r39] 있는 라우트에 떨어진 부분 더 */
+ moreNew:function(){RZ._nf={c:(document.getElementById('rzf_c')||{}).value||'',m:(document.getElementById('rzf_m')||{}).value||''};RZ.draw=[];RZ.pv();RZ.side();},
+ partsHtml:function(z){var rs=RZ.R(z.polygon),h='<div style="border:1px dashed #cbd5e1;border-radius:12px;padding:10px;margin-top:10px"><b style="font-size:13px">구역 조각 '+rs.length+'개</b>'+(rs.length>1?' <span class="muted" style="font-size:12px">— 떨어진 부분도 한 라우트예요</span>':'')+
+   '<button class="rzb g" style="margin:8px 0 4px" onclick="RZ.addPart(\''+z.id+'\')">＋ 떨어진 부분 더 그리기</button>';
+  if(rs.length>1)h+='<div style="display:flex;gap:6px;flex-wrap:wrap">'+rs.map(function(r,k){return '<button class="rzb r" style="margin:0;width:auto;padding:6px 10px;font-size:12px" onclick="RZ.delPart(\''+z.id+'\','+k+',this)">조각 '+(k+1)+' 지우기</button>';}).join('')+'</div>';
+  var same=RZ.zones.filter(function(x){return x.code===z.code&&x.id!==z.id;});
+  if(same.length)h+='<button class="rzb" style="margin:8px 0 0;background:#b45309" onclick="RZ.merge(\''+z.id+'\')">같은 이름 '+esc(z.code)+' 구역 '+(same.length+1)+'개를 하나로 합치기</button>';
+  return h+'</div>';},
+ delPart:function(id,k,btn){if(!btn.dataset.ok){btn.dataset.ok=1;btn.textContent='한 번 더 누르면 지워요';return;}var z=RZ.zones.find(function(x){return x.id===id;});var rs=RZ.R(z.polygon).slice();rs.splice(k,1);
+  RZ.put({id:z.id,code:z.code,color:z.color,memo:z.memo,polygon:RZ.pack(rs)},'조각 '+(k+1)+'을 지웠어요');},
+ merge:function(id){var z=RZ.zones.find(function(x){return x.id===id;});var same=RZ.zones.filter(function(x){return x.code===z.code&&x.id!==z.id;});if(!same.length||RZ.busy)return;
+  var rs=RZ.R(z.polygon).slice(),memo=z.memo||'';same.forEach(function(x){rs=rs.concat(RZ.R(x.polygon));if(!memo&&x.memo)memo=x.memo;});
+  if(!confirm(z.code+' 구역 '+(same.length+1)+'개를 하나로 합칠까요? (조각 '+rs.length+'개짜리 한 라우트가 돼요)'))return;
+  RZ.busy=true;var co=MODE==='company'?null:RZ.co,p={id:z.id,code:z.code,color:z.color,memo:memo,polygon:RZ.pack(rs)};if(co)p.company=co;
+  rpc('qo_route_zone_save',{p:p}).then(function(){return same.reduce(function(pr,x){return pr.then(function(){return rpc('qo_route_zone_delete',{p_id:x.id,p_company:co});});},Promise.resolve());})
+   .then(function(){RZ.chk=RZ.chk.filter(function(c){return !same.some(function(x){return x.id===c;});});toast(z.code+' 하나로 합쳤어요');return RZ.load(false);}).catch(function(e){toast('합치기 실패: '+e.message,true);return RZ.load(false);}).then(function(){RZ.busy=false;});},
+ startEdit:function(id){if(RZ.bz())return;RZ.vsel=null;setTimeout(function(){RZ.side();},0);var z=RZ.zones.find(function(x){return x.id===id;});var rs=RZ.R(z.polygon);RZ.edit={id:id,code:z.code,color:z.color,rings:rs.map(function(r){return r.map(function(p){return p.slice();});}),orig:rs.map(function(r){return r.map(function(p){return p.slice();});})};RZ.paint();RZ.pv();},
+ pv:function(){var K=kakao.maps;RZ.tmp.forEach(function(o){o.setMap(null);});RZ.tmp=[];var col=RZ.edit?RZ.edit.color:'#4f46e5';   /* [r42] 점 추가·지우기 */
+  function svg(r,fill,stroke,sw,plus){return new K.MarkerImage('data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+(r*2+6)+'" height="'+(r*2+6)+'"><circle cx="'+(r+3)+'" cy="'+(r+3)+'" r="'+r+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+'"/>'+(plus?'<path d="M'+(r+3-4)+' '+(r+3)+'h8M'+(r+3)+' '+(r+3-4)+'v8" stroke="'+stroke+'" stroke-width="2"/>':'')+'</svg>'),new K.Size(r*2+6,r*2+6),{offset:new K.Point(r+3,r+3)});}
+  var img=svg(8,'#fff',col,3),imgSel=svg(10,'#ef4444','#fff',3),imgMid=svg(7,'rgba(255,255,255,.85)',col,1.5,true);
+  function ring(pts,dash,drag,ri){if(pts.length>1)RZ.tmp.push(new K.Polygon({map:RZ.map,path:pts.map(RZ.LL),strokeWeight:3,strokeColor:col,strokeStyle:dash?'dash':'solid',fillColor:col,fillOpacity:.15}));
+   if(!drag)return;
+   if(RZ.edit&&pts.length>=3)pts.forEach(function(p,i){var q=pts[(i+1)%pts.length],mp=[(p[0]+q[0])/2,(p[1]+q[1])/2];
+     var m=new K.Marker({map:RZ.map,position:RZ.LL(mp),image:imgMid,draggable:true,zIndex:4});
+     function add(){var g=m.getPosition();pts.splice(i+1,0,[g.getLat(),g.getLng()]);RZ.vsel=null;RZ.pv();}
+     K.event.addListener(m,'click',add);K.event.addListener(m,'dragend',add);RZ.tmp.push(m);});
+   pts.forEach(function(p,i){var sel=RZ.edit&&RZ.vsel&&RZ.vsel[0]===ri&&RZ.vsel[1]===i;var m=new K.Marker({map:RZ.map,position:RZ.LL(p),image:sel?imgSel:img,draggable:true,zIndex:5});
+    K.event.addListener(m,'dragend',function(){var q=m.getPosition();pts[i]=[q.getLat(),q.getLng()];RZ.pv();});
+    if(RZ.edit)K.event.addListener(m,'click',function(){RZ.vsel=sel?null:[ri,i];RZ.pv();});RZ.tmp.push(m);});}
+  if(RZ.draw){(RZ._new||[]).forEach(function(r){ring(r,false,false);});ring(RZ.draw,true,true,-1);}else RZ.edit.rings.forEach(function(r,ri){ring(r,false,true,ri);});
+  var b=document.getElementById('rzban');b.classList.add('on');var n=RZ.draw?RZ.draw.length:0,more=RZ.draw&&(RZ.addTo||(RZ._new&&RZ._new.length));
+  var az=RZ.addTo&&RZ.zones.find(function(x){return x.id===RZ.addTo;});
+  var vs=RZ.edit&&RZ.vsel&&RZ.edit.rings[RZ.vsel[0]],canDel=vs&&vs.length>3;
+  b.innerHTML=(RZ.draw?'<b>'+(more?(az?esc(az.code)+' — 떨어진 부분 더 그리기':'떨어진 부분 더 그리기'):'구역 그리기')+'</b> · 지도에서 모서리를 차례로 누르세요 (지금 '+n+'개, 3개 이상)':
+    '<b>'+esc(RZ.edit.code)+' 경계 수정</b> · 하얀 점 끌기 = 옮기기 · <b>＋ 점</b> 누르기·끌기 = 점 추가 · 점 누르기 = 고르기'+(RZ.edit.rings.length>1?' (조각 '+RZ.edit.rings.length+'개)':''))+
+   '<div class="r2"><button onclick="RZ.undo()">'+(RZ.draw?'되돌리기':'처음대로')+'</button>'+(RZ.edit?'<button onclick="RZ.delV()"'+(canDel?' style="background:#dc2626"':' disabled style="opacity:.45"')+'>선택한 점 지우기</button>':'')+'<button onclick="RZ.cancel()">취소</button><button class="p" onclick="RZ.done()"'+(RZ.draw&&n<3?' disabled style="opacity:.5"':'')+'>완료</button></div>'+
+   (RZ.edit&&vs&&!canDel?'<div style="font-size:12px;opacity:.8;margin-top:4px">조각마다 점은 3개 이상이어야 해서 더 못 지워요</div>':'');},
+ delV:function(){var v=RZ.vsel;if(!RZ.edit||!v)return;var r=RZ.edit.rings[v[0]];if(!r||r.length<=3)return;r.splice(v[1],1);RZ.vsel=null;RZ.pv();},
+ undo:function(){RZ.vsel=null;if(RZ.draw)RZ.draw.pop();else RZ.edit.rings=RZ.edit.orig.map(function(r){return r.map(function(p){return p.slice();});});RZ.pv();},
+ cancel:function(){RZ.vsel=null;var back=RZ.draw&&RZ._new&&RZ._new.length;RZ.draw=null;RZ.edit=null;RZ.addTo=null;RZ.endTmp();if(back){RZ.newForm();return;}RZ._new=null;RZ.paint();RZ.side();},
+ endTmp:function(){RZ.tmp.forEach(function(o){o.setMap(null);});RZ.tmp=[];var b=document.getElementById('rzban');if(b)b.classList.remove('on');},
+ done:function(){if(RZ.draw){if(RZ.draw.length<3)return;var pts=RZ.draw;RZ.draw=null;RZ.endTmp();
+   if(RZ.addTo){var z=RZ.zones.find(function(x){return x.id===RZ.addTo;});RZ.addTo=null;var rs=RZ.R(z.polygon).concat([pts]);RZ.put({id:z.id,code:z.code,color:z.color,memo:z.memo,polygon:RZ.pack(rs)},z.code+'에 떨어진 부분을 더했어요');return;}
+   RZ._new=(RZ._new||[]).concat([pts]);RZ.newForm();return;}
+  var e=RZ.edit,z2=RZ.zones.find(function(x){return x.id===e.id;});RZ.edit=null;RZ.endTmp();
+  if(!z2||JSON.stringify(RZ.R(z2.polygon).map(function(r){return r.length;}))!==JSON.stringify(e.orig.map(function(r){return r.length;}))){toast('그 사이 조각이 바뀌어서 이번 경계 수정은 저장하지 않았어요. 다시 [경계 수정]을 눌러주세요',true);RZ.paint();RZ.side();return;}   /* [r41] 덮어쓰기 막기 */RZ.put({id:z2.id,code:z2.code,color:z2.color,memo:z2.memo,polygon:RZ.pack(e.rings)},'경계를 고쳤어요');},
+ newForm:function(){var s=document.getElementById('rzside'),f=RZ._nf||{c:'',m:''};if(!RZ._col)RZ._col=RZC[RZ.zones.length%RZC.length];RZ.endTmp();
+  RZ._new.forEach(function(r){RZ.tmp.push(new kakao.maps.Polygon({map:RZ.map,path:r.map(RZ.LL),strokeWeight:3,strokeColor:'#4f46e5',strokeStyle:'dash',fillColor:'#4f46e5',fillOpacity:.15}));});
+  s.innerHTML='<b>새 구역 저장</b> <span class="muted" style="font-size:12px">조각 '+RZ._new.length+'개</span><label>라우트 이름</label><input id="rzf_c" maxlength="30" placeholder="예: 853A" value="'+esc(f.c)+'"><label>구역 설명 (구인공고용)</label><textarea id="rzf_m" maxlength="1000" placeholder="예: 망원2동 · 아파트 위주 · 엘리베이터 있음">'+esc(f.m)+'</textarea>'+
+   '<button class="rzb g" onclick="RZ.moreNew()">＋ 떨어진 부분 더 그리기</button><button class="rzb" onclick="RZ.saveNew()">구역 저장</button><button class="rzb g" onclick="RZ._new=null;RZ._nf=null;RZ._col=null;RZ.endTmp();RZ.side()">취소</button>';setTimeout(function(){var i=document.getElementById('rzf_c');if(i&&!i.value)i.focus();},50);},
+ saveNew:function(){var c=(document.getElementById('rzf_c').value||'').trim();if(!c)return toast('라우트 이름을 적어주세요',true);
+  RZ.put({code:c,color:RZ._col,memo:document.getElementById('rzf_m').value,polygon:RZ.pack(RZ._new)},c+' 구역을 만들었어요'+(RZ._new.length>1?' (조각 '+RZ._new.length+'개)':''),function(id){RZ._new=null;RZ._nf=null;RZ._col=null;RZ.endTmp();RZ.sel=id;});},
+ save:function(id){var z=RZ.zones.find(function(x){return x.id===id;});var c=(document.getElementById('rzf_c').value||'').trim();if(!c)return toast('라우트 이름을 적어주세요',true);
+  RZ.put({id:id,code:c,color:RZ._col||z.color,memo:document.getElementById('rzf_m').value,polygon:z.polygon},'저장했어요');},
+ put:function(p,msg,after){if(RZ.busy)return;RZ.busy=true;if(MODE!=='company')p.company=RZ.co;
+  rpc('qo_route_zone_save',{p:p}).then(function(id){toast(msg);if(after)after(id);return RZ.load(false);}).catch(function(e){toast('저장 실패: '+e.message,true);RZ.paint();RZ.side();}).then(function(){RZ.busy=false;});},
+ shot:function(ids){ids=(ids||[]).filter(function(id){return RZ.zones.some(function(z){return z.id===id;});});if(!ids.length||RZ._shooting||RZ.bz())return;   /* [r43] 먼저 사진 틀 맞추기 */
+  RZ.fr={ids:ids,r:(RZ._fr_r||'p')};RZ.qload();RZ.frameDraw(true);},
+ FR:{p:[4,5,1080,'세로'],s:[1,1,1080,'정사각'],l:[4,3,1440,'가로']},
+ frameBox:function(){var el=document.getElementById('rzmap');var mw=el.clientWidth,mh=el.clientHeight,b=document.getElementById('rzban');var top=(b&&b.classList.contains('on')?b.offsetTop+b.offsetHeight:10)+10,side=window.innerWidth<=600?10:20,bot=14;
+  var R=RZ.FR[RZ.fr.r],kb=190/R[2],aw=mw-side*2,ah=mh-top-bot,fw=aw,fh=fw*R[1]/R[0];if(fh+fw*kb+4>ah){fw=ah/(R[1]/R[0]+kb)-4/(R[1]/R[0]+kb);fh=fw*R[1]/R[0];}   /* [r46] 띠 미리보기 자리 */
+  var full=fw,sc=Math.max(0.25,Math.min(1,+RZ.fr.sc||1));fw*=sc;fh*=sc;   /* [r47] 틀 크기 조절 */
+  var bh=Math.round(fw*kb),tt=top+(ah-fh-bh-4)/2+bh+4;
+  return {mw:mw,mh:mh,l:Math.round((mw-fw)/2),t:Math.round(tt),w:Math.round(fw),h:Math.round(fh),bh:bh,full:full};},
+ scHtml:function(sm){var v=Math.round((RZ.fr.sc||1)*100);return '<span style="font-weight:800;color:#e9cf9b">📐 틀 크기</span><input id="rzsc" type="range" min="25" max="100" value="'+v+'" oninput="RZ.scSet(this.value)" style="width:'+(sm?'120':'170')+'px;accent-color:#e9cf9b"><b id="rzscv" style="min-width:38px">'+v+'%</b>'+(sm?'':'<span style="opacity:.7;font-size:12px">작게 할수록 크게 찍혀요 · 저장 사진 크기는 같아요</span>');},
+ scSet:function(v){if(!RZ.fr)return;if(RZ.fr.auto){RZ.fr.auto=false;RZ.autoTag();}RZ.fr.sc=Math.max(0.25,Math.min(1,v/100));var e=document.getElementById('rzscv');if(e)e.textContent=Math.round(RZ.fr.sc*100)+'%';RZ.frameMask(RZ.frameBox());RZ.bandDraw();},
+ frameDraw:function(fit){if(!RZ.fr)return;var b=document.getElementById('rzban');b.classList.add('on');var F=RZ.fr,qd=RZ.qd&&RZ.qd.r?RZ.qd:null;
+  var ip='type="number" inputmode="numeric" min="1" max="99999" style="width:86px;padding:6px 8px;border-radius:8px;border:0;font-size:15px"';
+  if((document.getElementById('rzmap')||{}).clientWidth<=600){RZ.frameDrawSm(b,F,qd);var f0=RZ.frameBox();RZ.frameMask(f0);RZ.bandDraw();if(fit)RZ.frameFit();return;}   /* [r46] 휴대폰은 짧게 */
+  var h='<b>📷 사진 영역 맞추기</b> · 처음엔 <b>✨ 자동 최적화</b>(라우트 끝이 안 잘리게 꽉 채움 · 폰·PC 똑같이) · 지도를 직접 움직이면 그 화면 그대로 저장돼요. <b>위 띠 + 네모 안이 그대로 사진</b>이 돼요'+
+   '<div class="r2">'+['p','s','l'].map(function(k){return '<button onclick="RZ._fr_r=RZ.fr.r=\''+k+'\';RZ.frameDraw(true)"'+(F.r===k?' style="background:#fff;color:#0f172a"':'')+'>'+RZ.FR[k][3]+'</button>';}).join('')+
+   '<button onclick="RZ.frameFit()">✨ 자동 맞추기</button><button onclick="RZ.frameEnd()">취소</button><button class="p" onclick="RZ.frameGo()">📷 이대로 사진 저장</button></div>'+
+   '<div class="r2" style="align-items:center">'+RZ.scHtml(false)+'<span id="rzauto"></span></div>'+
+   '<div class="r2" style="align-items:center"><b style="color:#e9cf9b">평균 수량</b>'+[['none','넣지 않음'],['range','○ ~ ○건'],['one','○건'],['auto','앱 수량 자동']].map(function(m){var on=F.qm===m[0],dis=m[0]==='auto'&&!qd;return '<button onclick="RZ.qmode(\''+m[0]+'\')"'+(on?' style="background:#fff;color:#0f172a"':(dis?' style="opacity:.45"':''))+'>'+m[1]+'</button>';}).join('')+'</div>';
+  if(F.qm==='range')h+='<div class="r2" style="align-items:center"><input '+ip+' placeholder="예: 120" value="'+esc(F.qa||'')+'" oninput="RZ.fr.qa=this.value;RZ.qsave();RZ.bandDraw()"> ~ <input '+ip+' placeholder="예: 150" value="'+esc(F.qb||'')+'" oninput="RZ.fr.qb=this.value;RZ.qsave();RZ.bandDraw()"> 건</div>';
+  if(F.qm==='one')h+='<div class="r2" style="align-items:center"><input '+ip+' placeholder="예: 500" value="'+esc(F.q1||'')+'" oninput="RZ.fr.q1=this.value;RZ.qsave();RZ.bandDraw()"> 건</div>';
+  if(F.qm==='auto'&&qd){var A=RZ.qsum(F.ids,F.bs);
+   h+='<div class="r2" style="align-items:center"><span style="opacity:.8">기준</span><button onclick="RZ.fr.bs=\'m\';RZ.qsave();RZ.frameDraw(false)"'+(F.bs!=='a'?' style="background:#fff;color:#0f172a"':'')+'>최근 달 ('+RZ.ym(qd.base)+')</button><button onclick="RZ.fr.bs=\'a\';RZ.qsave();RZ.frameDraw(false)"'+(F.bs==='a'?' style="background:#fff;color:#0f172a"':'')+'>올해 평균 ('+RZ.ym(qd.ms[0])+'~'+String(qd.ms[1]).slice(5,7)+')</button></div>'+
+    '<div style="margin-top:6px;background:#1e293b;border-radius:10px;padding:7px 10px;font-size:12.5px;line-height:1.75">'+(A.rows.length?A.rows.map(function(x){return '<span style="display:inline-block;background:#0b1736;border:1px solid #475569;border-radius:6px;padding:0 7px;margin:1px 3px 1px 0;font-weight:700">'+esc(x.c)+(x.k!==x.c?'→'+esc(x.k):'')+' '+x.d.toFixed(1)+'+'+x.r.toFixed(1)+'='+Math.round(x.d+x.r)+'</span>';}).join('')+'<br>합산 <b style="color:#fde68a;font-size:15px">'+A.tot.toLocaleString()+'건</b> <span style="opacity:.7">(일평균 배송 + 일평균 반품 · 앱 「🎯 일평균 합산」과 같은 계산)</span>':'<span style="color:#fca5a5">고른 라우트의 수량 자료가 없어요</span>')+(A.miss.length?'<br><span style="color:#fca5a5">자료 없음: '+esc(A.miss.join(', '))+' (합산에서 빠짐)</span>':'')+'</div>';}
+  if(F.qm==='auto'&&!qd)h+='<div style="margin-top:6px;color:#fca5a5;font-size:12.5px">'+(RZ.qerr?esc(RZ.qerr):'이 업체 앱에 수량 자료(수량 통계)가 아직 없어요 — 직접 입력을 써주세요')+'</div>';
+  b.innerHTML=h;
+  RZ.frameMask(RZ.frameBox());RZ.bandDraw();if(fit)RZ.frameFit();},
+ frameDrawSm:function(b,F,qd){var sel='style="padding:6px 6px;border-radius:8px;border:0;font-size:14px;font-weight:700;max-width:140px"',ip='type="number" inputmode="numeric" min="1" max="99999" style="width:62px;padding:6px 6px;border-radius:8px;border:0;font-size:14px"';
+  var h='<div class="r2" style="margin-top:0">'+['p','s','l'].map(function(k){return '<button onclick="RZ._fr_r=RZ.fr.r=\''+k+'\';RZ.frameDraw(true)"'+(F.r===k?' style="background:#fff;color:#0f172a"':'')+'>'+RZ.FR[k][3]+'</button>';}).join('')+'<button onclick="RZ.frameFit()">✨ 자동</button><button onclick="RZ.frameEnd()">취소</button><button class="p" onclick="RZ.frameGo()">📷 저장</button></div>'+
+   '<div class="r2" style="align-items:center">'+RZ.scHtml(true)+'<span id="rzauto"></span></div>'+
+   '<div class="r2" style="align-items:center"><b style="color:#e9cf9b">평균 수량</b><select '+sel+' onchange="RZ.qmode(this.value)">'+[['none','넣지 않음'],['range','○ ~ ○건'],['one','○건'],['auto','앱 수량 자동']].map(function(m){return '<option value="'+m[0]+'"'+(F.qm===m[0]?' selected':'')+(m[0]==='auto'&&!qd?' disabled':'')+'>'+m[1]+(m[0]==='auto'&&!qd?' (자료 없음)':'')+'</option>';}).join('')+'</select>';
+  if(F.qm==='range')h+='<input '+ip+' placeholder="120" value="'+esc(F.qa||'')+'" oninput="RZ.fr.qa=this.value;RZ.qsave();RZ.bandDraw()">~<input '+ip+' placeholder="150" value="'+esc(F.qb||'')+'" oninput="RZ.fr.qb=this.value;RZ.qsave();RZ.bandDraw()">건';
+  if(F.qm==='one')h+='<input '+ip+' placeholder="500" value="'+esc(F.q1||'')+'" oninput="RZ.fr.q1=this.value;RZ.qsave();RZ.bandDraw()">건';
+  if(F.qm==='auto'&&qd){var A=RZ.qsum(F.ids,F.bs);h+='<select '+sel+' onchange="RZ.fr.bs=this.value;RZ.qsave();RZ.frameDraw(false)"><option value="m"'+(F.bs!=='a'?' selected':'')+'>최근 달 '+RZ.ym(qd.base).slice(5)+'월</option><option value="a"'+(F.bs==='a'?' selected':'')+'>올해 평균</option></select><b style="color:#fde68a">= '+A.tot.toLocaleString()+'건</b>'+(A.miss.length?'<span style="color:#fca5a5;font-size:12px">자료 없음 '+esc(A.miss.join(','))+'</span>':'');}
+  b.innerHTML=h+'</div>';},
+ frameMask:function(f){var o=document.getElementById('rzfr');if(!o){o=document.createElement('div');o.id='rzfr';o.style.cssText='position:absolute;inset:0;z-index:3;pointer-events:none';document.getElementById('rzmap').parentNode.appendChild(o);}
+  var m='background:rgba(15,23,42,.45);position:absolute;',T=f.t-f.bh-4;
+  o.innerHTML='<div style="'+m+'left:0;top:0;right:0;height:'+T+'px"></div><div style="'+m+'left:0;top:'+(f.t+f.h)+'px;right:0;bottom:0"></div><div style="'+m+'left:0;top:'+T+'px;width:'+f.l+'px;height:'+(f.t+f.h-T)+'px"></div><div style="'+m+'left:'+(f.l+f.w)+'px;top:'+T+'px;right:0;height:'+(f.t+f.h-T)+'px"></div><div style="'+m+'left:'+f.l+'px;top:'+(f.t-4)+'px;width:'+f.w+'px;height:4px"></div>'+
+   '<div id="rzbp" style="position:absolute;left:'+f.l+'px;top:'+T+'px;width:'+f.w+'px;height:'+f.bh+'px;overflow:hidden;border-radius:4px 4px 0 0"></div>'+
+   '<div style="position:absolute;left:'+f.l+'px;top:'+f.t+'px;width:'+f.w+'px;height:'+f.h+'px;border:3px solid #fff;box-shadow:0 0 0 1px #0f172a;border-radius:4px;box-sizing:border-box"></div>';},
+ ym:function(s){s=String(s||'');return s.slice(0,4)+'.'+s.slice(5,7);},
+ qlook:function(code){var d=RZ.qd;if(!d||!d.r)return null;code=String(code||'').trim().toUpperCase();if(d.r[code])return code;var p=code.slice(0,3),m=d.map&&d.map[p];if(m&&m!==p&&d.r[m+code.slice(3)])return m+code.slice(3);return null;},   /* [r46] 10/14 번호 개편 전 번호로 그린 라우트도 새 번호 수량으로 */
+ qsum:function(ids,bs){var rows=[],miss=[],t=0;(ids||[]).forEach(function(id){var z=RZ.zones.find(function(x){return x.id===id;});if(!z)return;var k=RZ.qlook(z.code),v=k&&RZ.qd.r[k];var d=v?(bs==='a'?v.ad:v.md):null,r=v?(bs==='a'?v.ar:v.mr):null;if(d==null){miss.push(z.code);return;}r=r||0;t+=d+r;rows.push({c:z.code,k:k,d:d,r:r});});return {rows:rows,miss:miss,tot:Math.round(t)};},
+ qone:function(z){var k=RZ.qlook(z.code),v=k&&RZ.qd.r[k];return (v&&v.md!=null)?Math.round(v.md+(v.mr||0)):null;},
+ qmode:function(m){if(!RZ.fr)return;if(m==='auto'&&!(RZ.qd&&RZ.qd.r)){toast(RZ.qerr||'이 업체 앱에 수량 자료가 아직 없어요',true);return;}RZ.fr.qm=m;RZ.qsave();RZ.frameDraw(false);},
+ qval:function(){var F=RZ.fr;if(!F||!F.qm||F.qm==='none')return null;   /* 띠에 넣을 값 {a,b,s} 또는 {err} */
+  if(F.qm==='range'){var a=parseInt(F.qa,10),b=parseInt(F.qb,10);if(!(a>=1&&a<=99999))return {err:'앞 숫자를 넣어주세요'};if(!(b>a&&b<=99999))return {err:'뒤 숫자가 앞 숫자보다 커야 해요'};return {a:a,b:b};}
+  if(F.qm==='one'){var o=parseInt(F.q1,10);if(!(o>=1&&o<=99999))return {err:'평균 수량 숫자를 넣어주세요'};return {a:o};}
+  if(!(RZ.qd&&RZ.qd.r))return {err:'이 업체 앱에 수량 자료가 아직 없어요'};var A=RZ.qsum(F.ids,F.bs);if(!A.rows.length)return {err:'고른 라우트의 수량 자료가 없어요'};if(A.tot<1)return {err:'합산 수량이 0이에요'};
+  return {a:A.tot,s:(F.bs==='a'?RZ.ym(RZ.qd.ms[0])+'~'+String(RZ.qd.ms[1]).slice(5,7):RZ.ym(RZ.qd.base))+' 일평균 · 배송+반품'};},
+ coname:function(){try{if(MODE==='company')return ME.company_name||'';var c=(D.companies||[]).find(function(x){return x.id===RZ.co;});return c?c.name:'';}catch(e){return '';}},
+ bandDraw:function(){var host=document.getElementById('rzbp');if(!host||!RZ.fr)return;var W=RZ.FR[RZ.fr.r][2],q=RZ.qval(),d=new Date(Date.now()+9*3600e3),ds=d.getUTCFullYear()+'.'+String(d.getUTCMonth()+1).padStart(2,'0')+'.'+String(d.getUTCDate()).padStart(2,'0');
+  var nf=function(x){return String(x).replace(/\B(?=(\d{3})+(?!\d))/g,',');};
+  var qt=(q&&!q.err)?'<div class="qt"><div class="ql">평균 수량</div><div class="qv">'+nf(q.a)+(q.b?'<em>~</em>'+nf(q.b):'')+'<small>건</small></div>'+(q.s?'<div class="qs">'+esc(q.s)+'</div>':'')+'</div>':'';
+  host.innerHTML='<div class="rzbi" style="width:'+W+'px;transform:scale('+(host.clientWidth/W)+')"><div><div class="sub">ROUTE MAP · '+ds+'</div><div class="co">'+esc(RZ.coname())+'</div></div><div class="rt">'+RZ.fr.ids.map(function(id){var z=RZ.zones.find(function(x){return x.id===id;});return z?'<span><i style="background:'+(RZ.scol(id)||z.color)+'"></i>'+esc(z.code)+'</span>':'';}).join('')+'</div>'+qt+'</div>';
+  var bi=host.firstChild,co=bi.querySelector('.co'),rt=bi.querySelector('.rt'),qq=bi.querySelector('.qt'),f=54;while(co.offsetWidth>W*0.42&&f>28){f-=2;co.style.fontSize=f+'px';co.style.letterSpacing=(f/10)+'px';}
+  rt.style.maxWidth=(W-112-30-co.offsetWidth-(qq?qq.offsetWidth+30:0))+'px';var sp=rt.querySelectorAll('span'),mr=sp.length<=4?1:(sp.length<=10?2:3),g=30;function rows(){var t={};sp.forEach(function(x){t[x.offsetTop]=1;});return Object.keys(t).length;}function sg(){sp.forEach(function(x){x.style.fontSize=g+'px';});}
+  sg();while(rows()>mr&&g>20){g-=2;sg();}while((rt.scrollHeight>150||rt.scrollWidth>rt.clientWidth+1)&&g>14){g-=2;sg();}},
+ frameFit:function(){if(!RZ.fr)return;RZ._fitting=1;clearTimeout(RZ._ft);RZ._ft=setTimeout(function(){RZ._fitting=0;},700);RZ.fr.auto=true;setTimeout(RZ.autoTag,0);var K=kakao.maps,a=90,b=-90,c=999,d=-999,k=0;   /* [r47] 자동 맞추기 */
+  RZ.fr.ids.forEach(function(id){var z=RZ.zones.find(function(x){return x.id===id;});if(z)RZ.pts(z).forEach(function(p){a=Math.min(a,p[0]);b=Math.max(b,p[0]);c=Math.min(c,p[1]);d=Math.max(d,p[1]);k++;});});if(!k)return;
+  RZ.fr.sc=1;var f=RZ.frameBox(),R=RZ.FR[RZ.fr.r],M=1.08;
+  RZ.map.setBounds(new K.LatLngBounds(new K.LatLng(a,c),new K.LatLng(b,d)),f.t+16,f.mw-(f.l+f.w)+16,f.mh-(f.t+f.h)+16,f.l+16);
+  function need(){var P=RZ.map.getProjection(),p1=P.containerPointFromCoords(new K.LatLng(b,c)),p2=P.containerPointFromCoords(new K.LatLng(a,d));return Math.max(Math.abs(p2.x-p1.x)*M,Math.abs(p2.y-p1.y)*M*R[0]/R[1])/f.full;}
+  var L=RZ.map.getLevel(),sc=need();while(sc*2<=1&&L>1){L--;RZ.map.setLevel(L,{animate:false});sc=need();}
+  RZ.fr.sc=Math.max(0.25,Math.min(1,sc));var g=RZ.frameBox(),cx=g.l+g.w/2,cy=g.t+g.h/2;RZ.map.setCenter(new K.LatLng((a+b)/2,(c+d)/2));
+  RZ.map.setCenter(RZ.map.getProjection().coordsFromContainerPoint(new K.Point(g.mw-cx,g.mh-cy)));
+  RZ.frameMask(g);RZ.bandDraw();var e=document.getElementById('rzsc');if(e)e.value=Math.round(RZ.fr.sc*100);var v=document.getElementById('rzscv');if(v)v.textContent=Math.round(RZ.fr.sc*100)+'%';},
+ frameEnd:function(){RZ.fr=null;var o=document.getElementById('rzfr');if(o)o.remove();var b=document.getElementById('rzban');if(b)b.classList.remove('on');},
+ qkey:function(){return 'qo_rz_qty_'+(RZ.co||'');},
+ qsave:function(){var F=RZ.fr;if(!F)return;try{localStorage.setItem(RZ.qkey(),JSON.stringify({m:F.qm||'none',a:F.qa||'',b:F.qb||'',o:F.q1||'',bs:F.bs||'m'}));}catch(e){}},
+ qload:function(){var F=RZ.fr;if(!F)return;F.qm='none';F.bs='m';try{var q=JSON.parse(localStorage.getItem(RZ.qkey())||'null');if(q){if(q.m){F.qm=q.m;F.qa=q.a;F.qb=q.b;F.q1=q.o;F.bs=q.bs||'m';}else if(q.on){F.qm=q.b?'range':'one';F.qa=q.a;F.qb=q.b;F.q1=q.a;}}}catch(e){}if(F.qm==='auto'&&!(RZ.qd&&RZ.qd.r))F.qm='none';},
+ autoTag:function(){var e=document.getElementById('rzauto');if(!e||!RZ.fr)return;e.innerHTML=RZ.fr.auto?'<span style="background:#16a34a;color:#fff;border-radius:7px;padding:3px 8px;font-weight:800;font-size:12px">✨ 자동 최적화로 저장</span>':'<span style="background:#f59e0b;color:#111;border-radius:7px;padding:3px 8px;font-weight:800;font-size:12px">✋ 화면 그대로 저장</span> <button onclick="RZ.frameFit()" style="padding:3px 8px;font-size:12px">✨ 자동으로</button>';},
+ autoView:function(){var K=kakao.maps,a=90,b=-90,c=999,d=-999,k=0,R=RZ.FR[RZ.fr.r],W=R[2],M=1.06;   /* [r48] 라우트 끝이 안 잘리게 꽉 채우는 사진 영역 */
+  RZ.fr.ids.forEach(function(id){var z=RZ.zones.find(function(x){return x.id===id;});if(z)RZ.pts(z).forEach(function(p){a=Math.min(a,p[0]);b=Math.max(b,p[0]);c=Math.min(c,p[1]);d=Math.max(d,p[1]);k++;});});if(!k)return null;
+  var P=RZ.map.getProjection(),p1=P.containerPointFromCoords(new K.LatLng(b,c)),p2=P.containerPointFromCoords(new K.LatLng(a,d)),L=RZ.map.getLevel();
+  var need=Math.max(Math.abs(p2.x-p1.x)*M,Math.abs(p2.y-p1.y)*M*R[0]/R[1],1),kk=W/need;
+  while(kk>=2.8&&L>1){L--;need*=2;kk/=2;}while(kk<1.4&&L<14){L++;need/=2;kk*=2;}
+  var w=Math.round(W/kk),h=Math.round(w*R[1]/R[0]);if(w<120||h<120||w>3000||h>3000)return null;
+  return {lat:+((a+b)/2).toFixed(7),lng:+((c+d)/2).toFixed(7),level:L,w:w,h:h,W:W};},
+ frameGo:function(){if(!RZ.fr)return;var q=RZ.qval();if(q&&q.err){toast(q.err,true);return;}
+  var f=RZ.frameBox(),c=RZ.map.getProjection().coordsFromContainerPoint(new kakao.maps.Point(f.l+f.w/2,f.t+f.h/2));
+  var v=(RZ.fr.auto&&RZ.autoView())||{lat:+c.getLat().toFixed(7),lng:+c.getLng().toFixed(7),level:RZ.map.getLevel(),w:f.w,h:f.h,W:RZ.FR[RZ.fr.r][2]};if(q){v.qa=q.a;if(q.b)v.qb=q.b;if(q.s)v.qs=q.s;}var ids=RZ.fr.ids;RZ.frameEnd();RZ.shotGo(ids,v);},
+ shotGo:function(ids,view){if(RZ._shooting)return;RZ._shooting=1;
+  var zs=ids.map(function(id){return RZ.zones.find(function(z){return z.id===id;});}),cols=zs.map(function(z){return RZ.scol(z.id)||z.color;}),names=zs.map(function(z){return z.code;}).join(', ');
+  var ov=document.createElement('div');ov.className='rzov';ov.innerHTML='<div class="bx"><div style="font-size:36px">📷</div><b>'+esc(names)+' 사진을 만들고 있어요…</b><p class="muted" style="font-size:12.5px">5~15초 걸려요</p></div>';document.body.appendChild(ov);
+  var co=MODE==='company'?null:RZ.co,t0=Date.now();
+  function fin(html){RZ._shooting=0;ov.innerHTML='<div class="bx">'+html+'<button class="rzb g" onclick="this.closest(\'.rzov\').remove()">닫기</button></div>';}
+  rpc('qo_route_shot_req3',{p_zones:ids,p_colors:cols,p_view:view,p_company:co}).then(function(rid){
+   (function poll(){setTimeout(function(){rpc('qo_route_shot_get',{p_id:rid,p_company:co}).then(function(r){
+    if(r.status==='done'){var fn=zs.map(function(z){return (z.code||'').replace(/[^0-9A-Za-z가-힣_-]/g,'');}).join('_').slice(0,60)+'_라우트.png';
+     fin('<img src="'+esc(r.url)+'" alt="'+esc(names)+' 라우트 사진"><button class="rzb" onclick="RZ.dl(\''+esc(r.url)+'\',\''+esc(fn)+'\')">⬇ 사진 내려받기</button><button class="rzb g" style="margin-top:0" onclick="this.closest(\'.rzov\').remove();RZ.shot('+JSON.stringify(ids).replace(/"/g,"&quot;")+')">↺ 영역 다시 맞추기</button><p class="muted" style="font-size:12px;margin:0 0 4px">휴대폰은 사진을 꾹 눌러 저장해도 돼요</p>');}
+    else if(r.status==='fail'||r.status==='expired'||Date.now()-t0>60000)fin('<b>사진을 만들지 못했어요</b><p class="muted">'+esc(r.err||'시간 초과 — 잠시 뒤 다시 눌러주세요')+'</p>');
+    else poll();}).catch(function(e){fin('<b>사진 만들기 실패</b><p class="muted">'+esc(e.message)+'</p>');});},2000);})();
+  }).catch(function(e){fin('<b>사진 만들기 실패</b><p class="muted">'+esc(e.message)+'</p>');});},
+ dl:function(u,fn){fetch(u).then(function(r){return r.blob();}).then(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fn;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1500);}).catch(function(){window.open(u,'_blank');});},
+ del:function(id,btn){if(RZ.edit||RZ.draw){RZ.edit=null;RZ.draw=null;RZ.addTo=null;RZ.endTmp();}   /* [r40] */if(!btn.dataset.ok){btn.dataset.ok=1;btn.textContent='한 번 더 누르면 삭제돼요';return;}
+  rpc('qo_route_zone_delete',{p_id:id,p_company:MODE==='company'?null:RZ.co}).then(function(){toast('구역을 지웠어요');RZ.sel=null;return RZ.load(false);}).catch(function(e){toast('삭제 실패: '+e.message,true);});}
+};
+function vRoute(){var c=co(SELCO);if(!c)return '<h1>라우트 지도</h1><p class="subt">업체를 먼저 추가해주세요.</p>';
+ var on=c.cfg&&c.cfg.features&&c.cfg.features.qo_route;
+ setTimeout(RZ.mount,0);
+ return coTabs()+
+  (on?'':'<div class="help warn" style="padding:7px 12px;margin-bottom:10px"><b>'+esc(c.name)+'</b> 라우트 지도 꺼짐 — <a href="#feat">기능 설정</a>에서 켜면 대표가 쓸 수 있어요.</div>')+RZ.html(SELCO,true);}
+/* ── [r49] 📣 구인 홍보: 네이버 카페 자동 등록 (카페별 고정 글·사진, 정한 시간마다) ── */
+function cfOn(){return MODE==='company'?!!(D&&D.cfg&&D.cfg.features&&D.cfg.features.qo_cafe):MODE!=='tf';}
+var CF={co:null,d:null,busy:0,
+ keep:function(){return !!document.getElementById('cfroot')&&CF.d&&CF.co===(MODE==='company'?ME.company_id:SELCO);},
+ pc:function(){return MODE==='company'?null:CF.co;},
+ html:function(c){CF.co=c;setTimeout(CF.load,0);return '<div id="cfroot"><div class="card"><p class="muted" style="margin:0">구인 홍보 불러오는 중…</p></div></div>';},
+ load:function(){var c=CF.co;return rpc('qo_cafe_get',{p_company:CF.pc()}).then(function(d){if(c!==CF.co)return;CF.d=d;CF.draw();}).catch(function(e){var r=document.getElementById('cfroot');if(r)r.innerHTML='<div class="help warn">'+esc(e.message||e)+'</div>';});},
+ now:function(){var d=new Date(Date.now()+9*3600e3);return String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0');},
+ draw:function(){var r=document.getElementById('cfroot');if(!r||!CF.d)return;var d=CF.d,n=d.naver||{},app=d.app||{},adm=MODE!=='company',st=n.status||'none';
+  var ok=st==='ok',dot=ok?'#03c75a':(st==='fail'?'#dc2626':'#f59e0b');
+  var h='<div class="cfw"><div class="cfc">';
+  h+='<section class="card"><h3 style="margin:0 0 8px">네이버 계정 연결</h3><div style="display:flex;gap:10px;align-items:center"><span style="width:12px;height:12px;border-radius:50%;background:'+dot+';flex:none"></span><div style="flex:1"><b>'+(ok?'연결됨 · '+esc(n.name||''):st==='wait'||st==='code'?'연결 진행 중…':'아직 연결 전')+'</b><div class="muted" style="font-size:12.5px">'+(ok?'로그인은 서버가 자동으로 유지해요.':esc(n.msg||'이 업체 대표 네이버로 1번 로그인하고 동의하면 돼요. 그 네이버 아이디로 카페에 글이 올라가요.'))+'</div></div></div>'+
+   (app.ready?'<div style="display:flex;gap:6px;margin-top:10px"><button class="btn pri" style="flex:1;background:#03c75a;border-color:#03c75a;color:#fff" onclick="CF.connect()">'+(ok?'다시 연결':'네이버로 연결하기')+'</button>'+(ok?'<button class="btn" onclick="CF.disconnect()">연결 끊기</button>':'')+'</div>':'<div class="help warn" style="margin:10px 0 0">네이버 앱 등록이 아직 안 됐어요'+(adm?' — 아래 [네이버 앱 등록]에 넣어주세요':' (운영팀에 요청)')+'</div>')+'</section>';
+  if(MODE==='super')h+='<section class="card"><h3 style="margin:0 0 6px">네이버 앱 등록 <span class="muted" style="font-size:12px">운영자만 · 한 번만</span></h3><p class="muted" style="font-size:12.5px;margin:0 0 6px">네이버 개발자센터에서 만든 앱의 Client ID·Secret. Secret은 저장 후 다시 보이지 않아요.</p><input id="cf_cid" placeholder="Client ID" style="width:100%;margin-bottom:6px"><input id="cf_sec" type="password" autocomplete="off" placeholder="Client Secret" style="width:100%;margin-bottom:6px"><button class="btn pri" style="width:100%" onclick="CF.appSave()">앱 정보 저장</button><div id="cf_appinfo" class="muted" style="font-size:12px;margin-top:6px"></div></section>';
+  var g=d.cfg||{times:[]};
+  h+='<section class="card"><h3 style="margin:0 0 8px">게시 시간 <span class="muted" style="font-size:12px">· 켜진 카페 공통 · 한국 시간</span></h3><div class="cft">'+(g.times||[]).map(function(t){return '<span class="cfchip">'+esc(t)+'<button onclick="CF.delT(\''+t+'\')" aria-label="'+t+' 빼기">×</button></span>';}).join('')+((g.times||[]).length?'':'<span class="muted">게시 시간이 없어요</span>')+'</div>'+
+   '<div style="display:flex;gap:6px;margin-top:8px"><input id="cf_t" type="time" value="10:00" style="flex:1"><button class="btn pri" onclick="CF.addT()">＋ 시간 추가</button></div>'+
+   '<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:700"><input type="checkbox" '+(g.paused?'checked':'')+' onchange="CF.pause(this.checked)" style="width:18px;height:18px"> 자동 등록 잠시 멈춤</label>'+
+   '<p class="muted" style="font-size:12px;margin:6px 0 0">정한 시각부터 15분 안에 켜진 카페에 차례로 올려요(카페 사이 12초).</p></section>';
+  var on=(d.posts||[]).filter(function(p){return p.on;}),nw=CF.now(),nx=(g.times||[]).find(function(t){return t>nw;})||(g.times||[])[0];
+  h+='<section class="card"><h3 style="margin:0 0 8px">오늘 게시 순서</h3>'+((g.times||[]).map(function(t){var s=g.paused?'멈춤':!ok?'연결 필요':!on.length?'켜진 카페 없음':t===nx?(t>nw?'다음 게시':'내일 첫 게시'):(t<=nw?'오늘 지남':'예정');return '<div class="cftl'+(t===nx&&!g.paused?' nx':'')+'"><b>'+esc(t)+'</b><span>'+on.map(function(p){return esc(p.short||p.name);}).join(' · ')+'</span><em>'+s+'</em></div>';}).join('')||'<p class="muted" style="margin:0">없음</p>')+'</section>';
+  h+='</div><div class="cfc">';
+  h+='<div class="cfcafes">'+(d.posts||[]).map(function(p,i){return CF.card(p,i);}).join('')+'</div>';
+  h+='<section class="card"><h3 style="margin:0 0 8px">게시 기록 '+(d.jobs?'<span class="pill">올리는 중 '+d.jobs+'</span>':'')+' <button class="btn" style="float:right;padding:4px 10px;min-height:0" onclick="CF.load()">새로고침</button></h3><div style="overflow:auto"><table class="cflog"><thead><tr><th>시각</th><th>카페</th><th>결과</th><th>내용</th></tr></thead><tbody>'+((d.logs||[]).map(function(l){var t=new Date(l.at);return '<tr><td>'+(t.getMonth()+1)+'/'+t.getDate()+' '+String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0')+'</td><td>'+esc(l.name||'')+'<span class="muted" style="font-size:11px"> · '+(l.kind==='test'?'수동':'자동')+'</span></td><td style="font-weight:800;color:'+(l.ok?'#16a34a':'#dc2626')+'">'+(l.ok?'성공':'실패')+'</td><td>'+esc(l.msg||'')+(l.url?' <a href="'+esc(l.url)+'" target="_blank" rel="noopener">글 보기</a>':'')+'</td></tr>';}).join('')||'<tr><td colspan="4" class="muted">아직 게시 기록이 없어요</td></tr>')+'</tbody></table></div></section>';
+  h+='</div></div>';
+  r.innerHTML=h;if(MODE==='super')rpc('qo_cafe_app_info',{}).then(function(a){var e=document.getElementById('cf_appinfo');if(e&&a)e.textContent='저장됨 · Client ID '+a.client_id+(a.has_secret?' · Secret 있음':'');}).catch(function(){});},
+ card:function(p,i){var ph=p.photos||[];
+  return '<section class="card cfcard'+(p.on?'':' off')+'" id="cfc_'+p.id+'"><div style="display:flex;gap:10px;align-items:center"><div class="cfic" style="background:'+esc(p.color||'#3b5bfd')+'">'+esc(p.short||'')+'</div><div style="flex:1"><b>'+esc(p.name)+'</b><div class="muted" style="font-size:12px">'+(p.on?'자동 등록 켜짐':'꺼짐')+(p.updated_by?' · 마지막 저장 '+esc(p.updated_by):'')+'</div></div>'+
+   '<label class="cfsw"><input type="checkbox" id="cf_on_'+i+'" '+(p.on?'checked':'')+' onchange="CF.fld('+i+')"><i></i></label></div>'+
+   '<label class="cfl">올릴 게시판 주소 <span class="muted">(카페에서 그 게시판을 누른 뒤 주소창 주소)</span></label><input id="cf_u_'+i+'" value="'+esc(p.board_url||'')+'" placeholder="https://cafe.naver.com/f-e/cafes/12345/menus/67" oninput="CF.fld('+i+')">'+(p.clubid?'<div class="muted" style="font-size:11.5px">카페 '+esc(p.clubid)+' · 게시판 '+esc(p.menuid)+'</div>':'')+
+   '<label class="cfl">고정 제목</label><input id="cf_t_'+i+'" value="'+esc(p.title||'')+'" maxlength="100" placeholder="제목" oninput="CF.fld('+i+')">'+
+   '<label class="cfl">고정 본문 <span class="muted">· [사진1] 처럼 적으면 그 자리에 사진 (안 적은 사진은 글 맨 위)</span></label><textarea id="cf_b_'+i+'" rows="7" placeholder="본문" oninput="CF.fld('+i+')">'+esc(p.body||'')+'</textarea>'+
+   '<label class="cfl">사진 <span class="muted">'+ph.length+'/10장 · ◀▶ 순서</span></label><div class="cfph">'+ph.map(function(x,k){return '<div class="cfth"><img src="'+x.data+'" alt="사진 '+(k+1)+'"><span>'+(k+1)+'</span><div><button onclick="CF.mv('+i+','+k+',-1)">◀</button><button onclick="CF.mv('+i+','+k+',0)">×</button><button onclick="CF.mv('+i+','+k+',1)">▶</button></div></div>';}).join('')+
+   (ph.length<10?'<label class="cfadd">＋ 사진<input type="file" accept="image/*" multiple onchange="CF.addPh('+i+',this)"></label>':'')+'</div>'+
+   '<label style="display:flex;gap:6px;align-items:center;font-size:13px;margin-top:6px"><input type="checkbox" id="cf_o_'+i+'" '+(p.openyn!==false?'checked':'')+' onchange="CF.fld('+i+')"> 전체 공개 (끄면 카페 멤버만)</label>'+
+   '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn" style="flex:1" onclick="CF.pv('+i+')">미리보기</button><button class="btn pri" style="flex:1" id="cf_s_'+i+'" onclick="CF.save('+i+')">저장</button><button class="btn" style="flex:1" onclick="CF.test('+i+')">지금 1번 올려보기</button></div><div class="cfpv" id="cf_pv_'+i+'"></div></section>';},
+ fld:function(i){var p=CF.d.posts[i];p.on=document.getElementById('cf_on_'+i).checked;p.board_url=val('cf_u_'+i);p.title=document.getElementById('cf_t_'+i).value;p.body=document.getElementById('cf_b_'+i).value;p.openyn=document.getElementById('cf_o_'+i).checked;p._dirty=1;var b=document.getElementById('cf_s_'+i);if(b)b.textContent='저장 (바뀜)';},
+ save:function(i){var p=CF.d.posts[i];CF.fld(i);return rpc('qo_cafe_save_post',{p:{company:CF.pc(),id:p.id,on:p.on,board_url:p.board_url,title:p.title,body:p.body,openyn:p.openyn,photos:(p.photos||[]).map(function(x){return x.id;})}}).then(function(){p._dirty=0;toast((p.short||p.name)+' 저장 — 다음 게시부터 이 글·사진으로 올라가요');return CF.load();}).catch(function(e){toast(e.message||e,true);throw e;});},
+ test:function(i){var p=CF.d.posts[i];var go=function(){return rpc('qo_cafe_test',{p_company:CF.pc(),p_post:p.id}).then(function(){toast('올리는 중이에요 — 20~40초 뒤 게시 기록에 결과가 떠요');setTimeout(CF.load,25000);setTimeout(CF.load,50000);});};
+  (p._dirty?CF.save(i).then(go):go()).catch(function(e){toast(e.message||e,true);});},
+ mv:function(i,k,dir){var a=CF.d.posts[i].photos;if(dir===0)a.splice(k,1);else{var j=k+dir;if(j<0||j>=a.length)return;var t=a[k];a[k]=a[j];a[j]=t;}CF.d.posts[i]._dirty=1;CF.redrawCard(i);},
+ redrawCard:function(i){var p=CF.d.posts[i],el=document.getElementById('cfc_'+p.id);if(!el)return;var dirty=p._dirty;el.outerHTML=CF.card(p,i);if(dirty){var b=document.getElementById('cf_s_'+i);if(b)b.textContent='저장 (바뀜)';}},
+ shrink:function(f){return new Promise(function(res,rej){var img=new Image();img.onload=function(){var W=1280,k=Math.min(1,W/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);var x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(img,0,0,cv.width,cv.height);var q=.85,u=cv.toDataURL('image/jpeg',q);while(u.length>1300000&&q>.4){q-=.1;u=cv.toDataURL('image/jpeg',q);}URL.revokeObjectURL(img.src);res(u);};img.onerror=function(){rej(new Error('사진을 읽을 수 없어요'));};img.src=URL.createObjectURL(f);});},
+ addPh:function(i,inp){CF.fld(i);var fs=[].slice.call(inp.files||[]),p=CF.d.posts[i];inp.value='';fs=fs.slice(0,10-(p.photos||[]).length);if(!fs.length)return;toast('사진 올리는 중… '+fs.length+'장');
+  fs.reduce(function(pr,f){return pr.then(function(){return CF.shrink(f).then(function(u){return rpc('qo_cafe_photo_add',{p_company:CF.pc(),p_data:u}).then(function(id){p.photos.push({id:id,data:u});});});});},Promise.resolve()).then(function(){p._dirty=1;CF.redrawCard(i);toast('사진 '+fs.length+'장 추가 — [저장]을 눌러야 반영돼요');}).catch(function(e){CF.redrawCard(i);toast(e.message||e,true);});},
+ pv:function(i){CF.fld(i);var p=CF.d.posts[i],el=document.getElementById('cf_pv_'+i);if(el.innerHTML){el.innerHTML='';return;}var ph=p.photos||[],used={};
+  var body=esc(p.body||'').replace(/\[사진\s*(\d{1,2})\]/g,function(m,n){var k=+n-1;if(ph[k]){used[k]=1;return '<img src="'+ph[k].data+'">';}return '';}).replace(/\n/g,'<br>');
+  el.innerHTML='<div class="muted" style="font-size:12px;margin-bottom:6px">카페에 올라가는 모양 (예상)</div><div style="font-weight:800;font-size:16px;border-bottom:1px solid #e5e7eb;padding-bottom:6px;margin-bottom:8px">'+esc(p.title||'(제목 없음)')+'</div>'+ph.map(function(x,k){return used[k]?'':'<img src="'+x.data+'">';}).join('')+'<div style="font-size:14px;line-height:1.6">'+body+'</div>';},
+ setT:function(ts,pz){var g=CF.d.cfg;return rpc('qo_cafe_save_times',{p_company:CF.pc(),p_times:ts,p_paused:pz}).then(function(){g.times=ts.slice().sort();g.paused=pz;CF.draw();}).catch(function(e){toast(e.message||e,true);});},
+ addT:function(){var v=val('cf_t'),g=CF.d.cfg;if(!/^\d\d:\d\d$/.test(v))return toast('시간을 골라주세요',true);if((g.times||[]).indexOf(v)>=0)return toast('이미 있는 시간이에요',true);CF.setT((g.times||[]).concat([v]),g.paused).then(function(){toast(v+' 추가');});},
+ delT:function(t){var g=CF.d.cfg;CF.setT((g.times||[]).filter(function(x){return x!==t;}),g.paused).then(function(){toast(t+' 뺌');});},
+ pause:function(on){CF.setT(CF.d.cfg.times||[],on).then(function(){toast(on?'자동 등록 멈춤':'자동 등록 다시 켬');});},
+ connect:function(){var w=window.open('about:blank','naver_login','width=480,height=720');rpc('qo_cafe_naver_start',{p_company:CF.pc()}).then(function(r){var u='https://nid.naver.com/oauth2.0/authorize?response_type=code&client_id='+encodeURIComponent(r.client_id)+'&redirect_uri='+encodeURIComponent('https://quickops-app.github.io/naver_cb.html')+'&state='+encodeURIComponent(r.state);
+   if(w)w.location.href=u;else location.href=u;toast('네이버 창에서 로그인·동의해 주세요');var k=0;(function poll(){setTimeout(function(){CF.load().then(function(){var st=(CF.d.naver||{}).status;if(st!=='ok'&&st!=='fail'&&++k<60)poll();});},5000);})();}).catch(function(e){if(w)w.close();toast(e.message||e,true);});},
+ disconnect:function(){if(!confirm('네이버 연결을 끊을까요? 자동 등록이 멈춰요.'))return;rpc('qo_cafe_naver_off',{p_company:CF.pc()}).then(CF.load).catch(function(e){toast(e.message||e,true);});},
+ appSave:function(){var a=val('cf_cid'),b=val('cf_sec');if(!a||!b)return toast('Client ID와 Secret을 넣어주세요',true);rpc('qo_cafe_app_set',{p_client_id:a,p_secret:b}).then(function(){document.getElementById('cf_sec').value='';toast('네이버 앱 정보 저장됨');CF.load();}).catch(function(e){toast(e.message||e,true);});}
+};
+function vCafe(){var c=co(SELCO);if(!c)return '<h1>구인 홍보</h1><p class="subt">업체를 먼저 추가해주세요.</p>';var on=c.cfg&&c.cfg.features&&c.cfg.features.qo_cafe;
+ return coTabs()+(on||c.id==='teamflex'?'':'<div class="help warn" style="padding:7px 12px;margin-bottom:10px"><b>'+esc(c.name)+'</b> 구인 홍보 꺼짐 — <a href="#feat">기능 설정</a>에서 켜면 대표가 쓸 수 있어요.</div>')+CF.html(SELCO);}
+function vMcafe(){if(!cfOn()||!myCan('cafe'))return '<h1>구인 홍보</h1><div class="card"><p class="muted" style="margin:0">이 화면은 대표와, 대표가 허용한 사람만 볼 수 있어요.</p></div>';return CF.html(ME.company_id);}
+
+function vMroute(){if(!rzOn()||!myCan('route'))return '<h1>라우트 지도</h1><div class="card"><p class="muted" style="margin:0">이 화면은 대표와, 대표가 허용한 사람만 볼 수 있어요.</p></div>';
+ setTimeout(RZ.mount,0);
+ return RZ.html(ME.company_id,true);}
+
+/* ── 상태 판단 ── */
+function pollerState(){var p=null;try{p=typeof D.poller==='string'?JSON.parse(D.poller):D.poller;}catch(e){}
+ if(!p)return {cls:'unk',txt:'신호 없음',p:{}};var a=agoIso(p.updated_at);
+ if(a==null)return {cls:'unk',txt:'신호 없음',p:p};if(a>600)return {cls:'bad',txt:'응답 없음',a:a,p:p};if(a>180)return {cls:'warn',txt:'응답 지연',a:a,p:p};return {cls:'ok',txt:'정상',a:a,p:p};}
+function connPill(x){if(!x)return pill('unk','미등록');var m={ok:['연결 정상','ok'],pending:['로그인 대기','warn'],fail:['로그인 필요','bad'],none:['미등록','unk']}[x.status]||[x.status,'unk'];return pill(m[1],m[0]);}
+
+/* ── 1. 관제 ── */
+/* 업체별 작동 상태 (서버 co_status 가 30초마다 보냄) */
+function coSt(cid){var h=(D.heartbeats||[]).find(function(x){return x.company_id===cid&&x.worker==='co_status';});if(!h)return null;var i=h.info||{};i._age=h.age_s;i._live=h.age_s<120;return i;}
+function coPill(cs,part){if(!cs._live)return pill('bad','신호 없음');var p=cs[part]||{};if(!p.on)return pill('bad','확인 필요');if(p.login===false)return pill('warn','로그인 필요');return pill('ok','작동 중');}
+function ndHb(cid){var hs=(D.heartbeats||[]).filter(function(h){return (!cid||h.company_id===cid)&&/^newdetect/.test(h.worker);});return hs.find(function(h){return h.worker==='newdetect_tf';})||hs[0];}
+function vDash(){
+ if(DET&&co(DET))return vDet(DET);
+ var cs=(D.companies||[]).filter(function(c){return c.status!=='applied';}),act=cs.filter(function(c){return c.status==='active';});
+ var mrr=act.reduce(function(s,c){var f=fee(c);return s+(f?f.month:0);},0);
+ var ps=pollerState(),pp=ps.p||{},pr=pp.proc||{},td=pp.today||{};
+ var hb=ndHb();
+ var h='<h1>관제</h1><p class="subt">모든 업체의 감지·로그인·오늘 처리량을 한 화면에서 봐요. 20초마다 자동으로 새로고침돼요.</p>';
+ h+='<div class="grid g4" style="margin-bottom:14px">'+
+  kpi('운영 업체',act.length+'곳','전체 등록 '+cs.length+'곳')+
+  kpi('관리 기사',D.drivers+'명','팀플렉스 승인 기사 기준')+
+  kpi('오늘 팀즈 처리',(td.processed!=null?td.processed:'—')+'건','기사 알림 '+(td.pushed!=null?td.pushed:'—')+'건 발송')+
+  kpi('월 예상 구독료',won(mrr),'운영 중 업체 · VAT 별도 · 본사 포함')+'</div>';
+ var due=cs.map(function(c){return {c:c,b:nextBill(c)};}).filter(function(x){return x.b&&x.b.left<=7;}).sort(function(a,b){return a.b.left-b.b.left;});
+ if(due.length)h+='<div class="card" style="margin-bottom:14px;border-color:#fedf89;background:var(--warnbg)"><h3>💳 결제 예정 (7일 이내)<span class="r">업체 화면에도 매일 안내돼요</span></h3>'+due.map(function(x){return row('<b>'+esc(x.c.name)+'</b> · '+PAY[x.c.pay],'<span>'+x.b.label+' <span class="pill '+(x.b.left<=1?'bad':'warn')+'">'+dday(x.b.left)+'</span> · '+won(x.b.amount)+'</span>');}).join('')+'</div>';
+ h+='<div class="card" style="margin-bottom:14px"><h3>업체별 상태<span class="r">업체 '+cs.length+'곳</span></h3><div class="tw"><table><thead><tr><th>업체</th><th>요금제</th><th>팀즈 로그인</th><th>팀즈 감지</th><th>메타 로그인</th><th>신선(메타)</th><th>새 감지(병행)</th><th>오늘 인입·요청·공지</th><th>정산</th></tr></thead><tbody>';
+ cs.forEach(function(c){
+  var own=c.is_owner,cn=by(D.connections,c.id),t=cn.find(function(x){return x.kind==='teams';}),m=cn.find(function(x){return x.kind==='meta';}),sl=by(D.settlement,c.id)[0];
+  var st=STAT[c.status]||[c.status,'unk'];
+  var hbc=ndHb(c.id),cst=own?null:coSt(c.id);
+  h+='<tr><td><div class="st"><b><a href="#dash" onclick="detOpen(\''+esc(c.id)+'\');return false" style="color:var(--acc);text-decoration:underline">'+esc(c.name)+' ›</a>'+(own?' <span class="pill acc">본사</span>':'')+'</b><small>'+(c.region?esc(c.region)+' · ':'')+pill(st[1],st[0])+'</small></div></td>'+
+   '<td>'+esc(plan(c.plan).name||c.plan)+'</td>'+
+   '<td><div class="st">'+(own&&pr.session!=null?pill(pr.session?'ok':'bad',pr.session?'로그인 유지':'로그인 필요'):connPill(t))+'<small>'+esc(t&&t.account_id||'')+'</small></div>'+lpBtn(c,t,'teams')+'</td>'+
+   '<td>'+(own?'<div class="st">'+pill(pr.poller?'ok':ps.cls==='unk'?'unk':'bad',pr.poller?'작동 중':'확인 필요')+'<small>'+ago(ps.a)+'</small></div>':(cst?'<div class="st">'+coPill(cst,'ingest')+'<small>'+(cst.ingest&&cst.ingest.age!=null?ago(cst.ingest.age+cst._age):'')+'</small></div>':'<span class="muted">도입 후 표시</span>'))+'</td>'+
+   '<td><div class="st">'+connPill(m)+'<small>'+esc(m&&m.account_id||'')+'</small></div>'+lpBtn(c,m,'meta')+'</td>'+
+   '<td>'+(own?'<div class="st">'+pill(pr.fresh?'ok':'bad',pr.fresh?'작동 중':'확인 필요')+'</div>':(cst?'<div class="st">'+coPill(cst,'fresh')+'</div>':'<span class="muted">—</span>'))+'</td>'+
+   '<td>'+(hbc?'<div class="st">'+pill(hbc.age_s<60&&hbc.info&&hbc.info.ok!==false?'ok':hbc.age_s<180?'warn':'bad',hbc.age_s<60?'작동 중':'신호 늦음')+'<small>'+ago(hbc.age_s)+' · 방 '+((hbc.info||{}).rooms||0)+'곳</small></div>':(cst?'<div class="st">'+coPill(cst,'watch')+'<small>방 '+((cst.watch||{}).rooms||0)+'곳</small></div>':'<span class="muted">—</span>'))+'</td>'+
+   '<td>'+(own?(D.today.md==null?'—':D.today.md)+' · '+(D.today.rq==null?'—':D.today.rq)+' · '+(D.today.ann==null?'—':D.today.ann):(cst&&cst.today?[cst.today.md,cst.today.rq,cst.today.ann].map(function(v){return v==null?'—':v;}).join(' · '):'<span class="muted">—</span>'))+'</td>'+
+   '<td>'+({builtin:'통합 정산',file:'결과 파일 연동',none:'미사용'}[(sl||{}).mode]||'—')+'</td></tr>';
+ });
+ h+='</tbody></table></div></div>';
+ h+='<div class="grid g2"><div class="card"><h3>📨 운영 감지 서버 (팀플렉스)<span class="r">'+ago(ps.a)+'</span></h3>'+
+  row('전체 상태',pill(ps.cls,ps.txt))+row('팀즈 폴러',pill(pr.poller?'ok':'bad',pr.poller?'실행 중':'중지'))+row('신선 폴러',pill(pr.fresh?'ok':'bad',pr.fresh?'실행 중':'중지'))+row('팀즈 세션',pill(pr.session?'ok':'bad',pr.session?'로그인 유지':'만료'))+row('마지막 처리 글',ago(agoIso(pp.last_msg_at)))+'</div>';
+ var inf=(hb&&hb.info)||{},cm=inf.cmp||{};
+ h+='<div class="card"><h3>🛰️ 새 감지 방식 (병행 시험)<span class="r">'+(hb?ago(hb.age_s):'—')+'</span></h3>'+
+  (hb?row('상태',pill(hb.age_s<60&&inf.ok!==false?'ok':'warn',hb.age_s<60?'작동 중 · 읽기 전용':'신호 늦음'))+row('보는 방',(inf.rooms||0)+'곳')+row('지금까지 잡은 글',(inf.seen||0)+'건')+row('평균 감지 속도',cm.new_avg!=null?cm.new_avg+'초':'집계 중')+row('운영만 잡고 새 방식이 놓친 글',cm.prod_only_n!=null?(cm.prod_only_n===0?pill('ok','0건'):pill('bad',cm.prod_only_n+'건')):'집계 중')
+  :'<p class="muted">신호가 아직 없어요.</p>')+'<div style="margin-top:10px"><a class="btn sm" href="#s3">자세히 보기</a></div></div></div>';
+ return h;
+}
+function kpi(l,v,s){return '<div class="card kpi"><div class="l">'+l+'</div><div class="v">'+v+'</div><div class="s">'+s+'</div></div>';}
+function row(l,v){return '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line2)"><span style="color:var(--ink2)">'+l+'</span><span style="font-weight:700">'+v+'</span></div>';}
+
+/* ── 2. 업체 관리 ── */
+var EDIT=null;
+function vCo(){
+ var h='<h1>업체 관리</h1><p class="subt">가입 업체를 추가하고 요금제·결제 방식을 정해요. 요금제를 바꾸면 그 업체 앱의 탭이 <b>10분 안에 자동으로</b> 바뀌어요.</p>';
+ h+='<div class="card" style="margin-bottom:14px"><h3>등록 업체<span class="r"><button class="btn sm pri" onclick="coEdit(\'\')">+ 업체 추가</button></span></h3><div class="tw"><table><thead><tr><th>업체</th><th>업체 코드</th><th>기사 수</th><th>요금제</th><th>결제</th><th>청구 금액</th><th>대표 계정</th><th>상태</th><th></th></tr></thead><tbody>';
+ (D.companies||[]).filter(function(c){return c.status!=='applied';}).forEach(function(c){var f=fee(c),st=STAT[c.status]||[c.status,'unk'],o=owner(c.id),nm=(SU.accounts||[]).filter(function(a){return a.company_id===c.id;}).length;
+  h+='<tr><td><b>'+esc(c.name)+'</b>'+(c.is_owner?' <span class="pill acc">본사</span>':'')+'<br><small class="muted">'+esc(c.region||'')+'</small></td><td class="mono">'+esc(c.id)+'</td><td>'+(c.drivers||'—')+'명</td><td>'+esc(plan(c.plan).name||c.plan)+'</td><td>'+PAY[c.pay]+'</td><td>'+(f?(c.status==='active'?'<b>'+won(f.total)+'</b> / '+f.per+'<br><small class="muted">'+(nextBill(c)?'다음 결제 '+nextBill(c).label+' ('+dday(nextBill(c).left)+')':'월 환산 '+won(f.month))+'</small>':'<span class="muted">청구 없음</span><br><small class="muted">운영 시작하면 '+won(f.total)+' / '+f.per+'</small>'):'—')+'</td><td>'+(c.is_owner?'<span class="muted">운영자 계정 (대표님)</span>':o?'<div class="st"><span class="mono">'+esc(o.login_id)+'</span><small>'+(o.status==='active'?(c.status==='active'?pill('ok','사용'):pill('acc','로그인만 가능')):pill('unk','중지'))+(o.locked?' '+pill('bad','잠김'):'')+' · 계정 '+nm+'개 · '+acctBtns(o)+' · <a href="javascript:void(0)" onclick="acctStatus(\''+o.id+'\',\''+(o.status==='active'?'disabled':'active')+'\')">'+(o.status==='active'?'중지':'다시 사용')+'</a></small></div>':(INV[c.id]?'<div class="st"><b class="mono" style="font-size:15px;letter-spacing:2px">'+esc(INV[c.id])+'</b><small>초대 코드 · 7일 유효 · 업체 대표에게 전달</small></div>':'<button class="btn sm" onclick="mkInvite(\''+c.id+'\')">초대 코드 만들기</button>'+((SU.invites||[]).some(function(v){return v.company_id===c.id&&!v.used_at&&new Date(v.exp)>new Date();})?'<br><small class="muted">발급된 코드 있음 (다시 만들면 이전 코드는 무효)</small>':'')))+'</td><td><div class="st">'+pill(st[1],st[0])+(c.is_owner?'':c.status==='active'?'<small><a href="javascript:void(0)" onclick="setSt(\''+c.id+'\',\'paused\')">일시 중지</a></small>':'<button class="btn sm pri" onclick="setSt(\''+c.id+'\',\'active\')">운영 시작</button>')+'</div></td><td><button class="btn sm" onclick="coEdit(\''+c.id+'\')">수정</button></td></tr>';});
+ h+='</tbody></table></div></div>';
+ if(EDIT!==null)h+=coForm();
+ return h;
+}
+function coEdit(id){EDIT=id;render();setTimeout(function(){var e=document.getElementById('coform');if(e)e.scrollIntoView({behavior:'smooth'});},50);}
+function coForm(){
+ var c=EDIT?co(EDIT):{id:'',name:'',region:'',drivers:'',plan:'B',pay:'m',bill_day:'',status:'onboarding'};var isNew=!EDIT;
+ var opt=function(v,list){return Object.keys(list).map(function(k){return '<option value="'+k+'"'+(k===v?' selected':'')+'>'+list[k]+'</option>';}).join('');};
+ var plans={};(D.plans||[]).forEach(function(p){plans[p.code]=p.name+' · 월 '+won(p.price_month);});
+ var sts={};Object.keys(STAT).forEach(function(k){sts[k]=STAT[k][0];});
+ return '<div class="card" id="coform"><h3>'+(isNew?'새 업체 추가':esc(c.name)+' 수정')+'</h3>'+
+  (isNew?'<div class="help">업체 코드는 영어 소문자로 정해요 (예: <b>sowon</b>). 나중에 그 업체 앱 주소가 <b>/c/업체코드/</b>가 되고, 바꿀 수 없어요. 추가하면 기능은 요금제대로 자동으로 켜지고, 로그인 계정·로고·정산은 다음 메뉴에서 넣으면 돼요.</div>':'')+
+  '<div class="grid g4">'+
+  fld('업체 코드','<input id="f_id" value="'+esc(c.id)+'" '+(isNew?'placeholder="sowon"':'disabled')+'>')+
+  fld('업체 이름','<input id="f_name" value="'+esc(c.name)+'" placeholder="소원물류">')+
+  fld('지역·캠프','<input id="f_region" value="'+esc(c.region||'')+'" placeholder="고양 1캠프">')+
+  fld('기사 수','<input id="f_drivers" type="number" min="0" value="'+esc(c.drivers||'')+'">')+
+  fld('요금제','<select id="f_plan">'+opt(c.plan,plans)+'</select>')+
+  fld('결제 방식','<select id="f_pay">'+opt(c.pay,PAY)+'</select>')+
+  fld('청구일 (매월)','<input id="f_bill" type="number" min="1" max="28" value="'+esc(c.bill_day||'')+'" placeholder="10">')+
+  fld('상태','<select id="f_status"'+(c.is_owner?' disabled':'')+'>'+opt(c.status,sts)+'</select>')+'</div>'+
+  '<div class="row" style="margin-top:14px"><button class="btn pri" onclick="coSave()">저장</button><button class="btn" onclick="EDIT=null;render()">닫기</button>'+(!isNew&&!c.is_owner?'<button class="btn dan" style="margin-left:auto" onclick="coDel(\''+c.id+'\')">업체 삭제</button>':'')+'</div></div>';
+}
+function fld(l,i){return '<div class="fld"><label>'+l+'</label>'+i+'</div>';}
+function val(id){var e=document.getElementById(id);return e?e.value.trim():'';}
+async function coSave(){
+ var p={id:EDIT||val('f_id').toLowerCase(),name:val('f_name'),region:val('f_region'),drivers:val('f_drivers'),plan:val('f_plan'),pay:val('f_pay'),bill_day:val('f_bill'),status:val('f_status')};
+ if(!/^[a-z][a-z0-9_-]{1,30}$/.test(p.id))return toast('업체 코드는 영어 소문자로 시작하는 2~31자로 적어주세요',true);
+ if(!p.name)return toast('업체 이름을 적어주세요',true);
+ if(!EDIT&&co(p.id))return toast('이미 있는 업체 코드예요',true);
+ var cur=EDIT&&co(EDIT);
+ if(cur&&cur.is_owner&&cur.plan!==p.plan&&!confirm('본사(팀플렉스) 요금제를 바꾸면 실제 기사 앱의 탭이 바뀌어요. 계속할까요?'))return;
+ try{await rpc('qo_admin_save_company',{p:p});toast('저장했어요');EDIT=null;SELCO=p.id;await load(true);}catch(e){toast('저장 실패: '+e.message,true);}
+}
+async function coDel(id){var c=co(id);if(!confirm(c.name+' 업체를 삭제할까요?\n설정·로고·금고에 넣은 로그인 정보까지 모두 지워지고 되돌릴 수 없어요.'))return;
+ try{await rpc('qo_admin_delete_company',{p_company:id});toast('삭제했어요');EDIT=null;SELCO=null;await load(true);}catch(e){toast('삭제 실패: '+e.message,true);}}
+
+/* ── 3. 기능 설정 ── */
+function coTabs(){return '<div class="cos">'+(D.companies||[]).filter(function(c){return c.status!=='applied';}).map(function(c){return '<button class="'+(c.id===SELCO?'on':'')+'" onclick="SELCO=\''+c.id+'\';render()">'+esc(c.name)+'</button>';}).join('')+'</div>';}
+function planOn(f,c){var rk=plan(c.plan).rank||0;if(f.is_ops)return false;if(f.is_own)return !!c.is_owner;if(f.is_lock)return true;if(f.is_opt)return false;var mp=plan(f.min_plan);return rk>=(mp.rank||99);}
+function vFeat(){
+ var c=co(SELCO);if(!c)return '<h1>기능 설정</h1><p class="subt">업체를 먼저 추가해주세요.</p>';
+ var ov={};by(D.overrides,c.id).forEach(function(o){ov[o.feature_id]=o.enabled?'on':'off';});
+ var eff=(c.cfg&&c.cfg.features)||{};
+ var h='<h1>기능 설정</h1><p class="subt">업체마다 앱 탭·기능을 켜고 꺼요. 기본은 <b>요금제 따라</b>이고, 필요한 것만 <b>켜기/끄기</b>로 따로 정하면 돼요.</p>'+coTabs();
+ if(c.cfg&&c.cfg.live===false)h+='<div class="help warn"><b>'+esc(c.name)+'은(는) 아직 운영 전이에요.</b> 지금은 기사 앱에서 <b>홈·설정 말고는 전부 꺼져 있어요.</b> 아래 설정은 업체 관리에서 <b>운영 시작</b>을 누르는 순간 적용돼요.</div>';
+ if(c.is_owner)h+='<div class="help warn"><b>팀플렉스는 실제 운영 앱이에요.</b> 여기서 끄면 기사 앱에서 그 탭이 <b>10분 안에</b> 사라져요. (홈·설정은 항상 켜져 있어서 앱이 막히는 일은 없어요)</div>';
+ h+='<div class="card"><h3>'+esc(c.name)+' · '+esc(plan(c.plan).name)+'<span class="r">켜진 기능 '+Object.keys(eff).filter(function(k){return eff[k];}).length+' / '+(D.features||[]).length+'</span></h3><div class="tw"><table><thead><tr><th>기능</th><th>요금제 기준</th><th>설정</th><th>앱에 실제 적용</th><th>비고</th></tr></thead><tbody>';
+ var last='';
+ (D.features||[]).forEach(function(f){
+  if(f.grp!==last&&f.grp!=='sub'){last=f.grp;h+='<tr><td colspan="5" class="fgrp">'+(GRP[f.grp]||f.grp)+'</td></tr>';}
+  var po=planOn(f,c),mode=ov[f.id]||'auto',fixed=f.is_lock||f.is_ops||f.is_own;
+  var note=f.is_lock?'항상 켜짐':f.is_ops?'대표님(운영자)만 사용 · 업체에는 항상 꺼짐':f.is_own?'본사 전용':f.is_opt?'대표님이 켜줘야 사용 (요금제 무관)':f.needs==='teams'?'팀즈 계정 필요':f.needs==='meta'?'메타 계정 필요':'';
+  var parentOff=f.parent_id&&eff[f.parent_id]===false;
+  h+='<tr class="'+(f.grp==='sub'?'sub':'')+'"><td>'+(f.grp==='sub'?'└ ':'')+'<b>'+esc(f.name)+'</b></td><td>'+(f.is_opt?pill('acc','직접 켜기'):f.is_ops?pill('unk','본인 전용'):po?pill('ok','포함'):pill('unk',f.min_plan?plan(f.min_plan).name+'부터':'미포함'))+'</td>'+
+   '<td>'+(fixed?'<span class="muted">변경 불가</span>':'<div class="seg">'+(f.is_opt?[['on','켜기'],['auto','끄기']].map(function(m){var cur=(mode==='on')?'on':'auto';return '<button class="'+(cur===m[0]?'on':'')+'" onclick="setFeat(\''+f.id+'\',\''+m[0]+'\')">'+m[1]+'</button>';}):['auto','on','off'].map(function(m){return '<button class="'+(mode===m?'on':'')+'" onclick="setFeat(\''+f.id+'\',\''+m+'\')">'+{auto:'요금제 따라',on:'켜기',off:'끄기'}[m]+'</button>';})).join('')+'</div>')+'</td>'+
+   '<td>'+(eff[f.id]?pill('ok','켜짐'):(c.cfg&&c.cfg.live===false&&c.cfg.planned&&c.cfg.planned[f.id]?pill('acc','운영 시작 시 켜짐'):pill('unk','꺼짐')))+(parentOff?' <small class="muted">(상위 탭 꺼짐)</small>':'')+'</td><td class="muted">'+note+'</td></tr>';
+ });
+ return h+'</tbody></table></div></div>'+(c.is_owner?'':'<div class="help" style="margin-top:14px">🔗 백업공유 협력업체 연결과 놀이터 업체 대항전 참가는 왼쪽 <a href="#share"><b>업체별 공유</b></a> 메뉴로 옮겼어요.</div>');
+}
+async function setFeat(fid,mode){var c=co(SELCO);var f=(D.features||[]).find(function(x){return x.id===fid;});
+ if(c.is_owner&&(mode==='off'||(mode==='auto'&&f.is_opt))&&!confirm('팀플렉스 기사 앱에서 "'+f.name+'" 기능이 10분 안에 사라져요. 끌까요?'))return;
+ try{await rpc('qo_admin_set_feature',{p_company:c.id,p_feature:fid,p_mode:mode});toast(f.name+' → '+(f.is_opt?(mode==='on'?'켜기':'끄기'):{auto:'요금제 따라',on:'켜기',off:'끄기'}[mode]));await load(true);}catch(e){toast('변경 실패: '+e.message,true);}}
+
+/* ── [r20] 백업공유 협력업체 연결 (허브 app_settings 'bp_partner_groups') ── */
+var BP_HUB={url:'https://yfqjznfuvudliazfumvp.supabase.co',key:'sb_publishable_sbSUS59jAuWUMTQJ-S8blA_tWMi6B5u'},BPG=null;
+function _bpH(){return {apikey:BP_HUB.key,Authorization:'Bearer '+BP_HUB.key,'Content-Type':'application/json'};}
+async function bpgLoad(){try{var r=await fetch(BP_HUB.url+'/rest/v1/app_settings?select=value&key=eq.bp_partner_groups',{headers:_bpH(),cache:'no-store'});var j=await r.json();var v=j&&j[0]&&j[0].value;if(typeof v==='string'){try{v=JSON.parse(v)}catch(e){v=null}}BPG=(v&&v.groups)||[];}catch(e){BPG=[];}if(VIEW==='feat'||VIEW==='share')render();}
+function bpgCard(c){
+ var h='<div class="card" style="margin-top:14px"><h3>🤝 백업공유 협력업체<span class="r"><small class="muted">백업공유는 본서버 허브 하나를 같이 써요</small></span></h3>';
+ if(BPG===null){setTimeout(bpgLoad,0);return h+'<p class="muted">불러오는 중…</p></div>';}
+ var g=BPG.find(function(x){return (x.members||[]).indexOf(c.id)>=0;});var mates=g?g.members:[];
+ var others=(D.companies||[]).filter(function(x){return x.id!==c.id&&!x.is_owner&&x.status!=='applied';});
+ h+='<p class="muted" style="margin-top:-4px;line-height:1.6">같이 묶은 업체끼리만 백업 요청·지원을 서로 봐요. 아무것도 안 고르면 <b>'+esc(c.name)+' 혼자</b> 써요. (팀플렉스와 묶는 건 팀플렉스 앱 반영 후에 열려요)</p>';
+ if(!others.length)h+='<p class="muted">묶을 수 있는 다른 업체가 아직 없어요.</p>';
+ else h+=others.map(function(x){return '<label class="row" style="gap:8px;padding:6px 0"><input type="checkbox" class="bpg_cb" value="'+esc(x.id)+'"'+(mates.indexOf(x.id)>=0?' checked':'')+'> <b>'+esc(x.name)+'</b></label>';}).join('');
+ h+='<div class="row" style="margin-top:10px;gap:8px"><button class="btn pri" onclick="bpgSave(\''+c.id+'\')">저장</button><small class="muted">지금: '+(mates.length?mates.map(function(id){var z=co(id);return esc(z?z.name:id);}).join(' · '):esc(c.name)+' 혼자')+'</small></div>';
+ return h+'</div>';
+}
+async function bpgSave(cid,cls){var sel=[].slice.call(document.querySelectorAll('.'+(cls||'bpg_cb')+':checked')).map(function(e){return e.value;});
+ var rest=[],merged=[cid].concat(sel);
+ (BPG||[]).forEach(function(g){var m=(g.members||[]).filter(function(x){return x!==cid;});if(m.some(function(x){return sel.indexOf(x)>=0;}))merged=merged.concat(m);else if(m.length>1)rest.push({members:m});});
+ merged=merged.filter(function(x,i){return merged.indexOf(x)===i;});if(merged.length>1)rest.push({members:merged});
+ try{var r=await fetch(BP_HUB.url+'/rest/v1/app_settings?on_conflict=key',{method:'POST',headers:Object.assign(_bpH(),{Prefer:'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify({key:'bp_partner_groups',value:JSON.stringify({groups:rest,at:new Date().toISOString(),by:(ME&&ME.name)||''})})});if(!r.ok)throw new Error('HTTP '+r.status);
+  BPG=rest;toast(sel.length?'협력업체 '+sel.length+'곳과 묶었어요':'혼자 쓰도록 저장했어요');render();}catch(e){toast('저장 실패: '+(e.message||e),true);}}
+
+/* ── [r16] 업체별 공유: 백업공유·놀이터 대항전 모두 '참가/불참' 방식 (팀플렉스 포함) ── */
+function bpgMembers(){var m=[];(BPG||[]).forEach(function(g){(g.members||[]).forEach(function(x){if(m.indexOf(x)<0)m.push(x);});});return m;}
+async function bpgSet(cid,on){var c=co(cid);var m=bpgMembers().filter(function(x){return x!==cid;});if(on)m.push(cid);
+ if(c&&c.is_owner&&!confirm(on?'팀플렉스를 백업공유에 참가시킬까요?\n\n참가한 다른 업체의 백업 요청·지원이 팀플렉스 기사 앱 백업공유에도 보이고, 팀플렉스 것도 그 업체들에 보여요.':'팀플렉스를 백업공유에서 뺄까요?\n\n팀플렉스 기사 앱에는 팀플렉스 것만 보여요.'))return;
+ var groups=m.length?[{members:m}]:[];
+ try{var r=await fetch(BP_HUB.url+'/rest/v1/app_settings?on_conflict=key',{method:'POST',headers:Object.assign(_bpH(),{Prefer:'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify({key:'bp_partner_groups',value:JSON.stringify({groups:groups,at:new Date().toISOString(),by:(ME&&ME.name)||''})})});if(!r.ok)throw new Error('HTTP '+r.status);
+  BPG=groups;toast((c?c.name:cid)+(on?' → 백업공유 참가':' → 백업공유에서 뺌'));render();}catch(e){toast('저장 실패: '+(e.message||e),true);}}
+async function rlvsSet2(cid,on){var c=co(cid);if(c&&c.is_owner&&!confirm(on?'팀플렉스를 놀이터 업체 대항전에 참가시킬까요?\n\n참가 업체가 2곳 이상이면 팀플렉스 기사 앱 놀이터에 ⚔️ 업체 대항전 판이 생겨요.':'팀플렉스를 업체 대항전에서 뺄까요?'))return;return rlvsSet(cid,on);}
+function vShare(){
+ var h='<h1>업체별 공유</h1><p class="subt"><b>참가</b>시킨 업체들끼리만 서로 연결돼요. 참가하지 않은 업체는 <b>자기 업체 것만</b> 봐요. 누르면 바로 저장되고, 업체 앱은 다시 열면 반영돼요.</p>';
+ if(BPG===null||RLVS===null){if(BPG===null)setTimeout(bpgLoad,0);if(RLVS===null)setTimeout(rlvsLoad,0);return h+'<div class="card"><p class="muted">불러오는 중…</p></div>';}
+ var cs=(D.companies||[]).filter(function(c){return c.status!=='applied';});
+ function nm(id){var z=co(id);return esc(z?z.name:id);}
+ function sec(title,desc,mem,fn,openTxt){var inn=mem.filter(function(id){return cs.some(function(c){return c.id===id;});});var n=inn.length;
+  var s='<div class="card" style="margin-top:14px"><h3>'+title+'<span class="r">'+(n>=2?pill('ok','연결됨 · 참가 '+n+'곳'):pill('unk','연결 없음 · 참가 '+n+'곳 (2곳부터 연결)'))+'</span></h3>';
+  s+='<p class="muted" style="margin-top:-4px">'+desc+'</p><p style="margin:6px 0 10px;font-size:13px">지금 참가: '+(n?inn.map(function(id){return '<span class="pill acc" style="margin-right:6px">'+nm(id)+'</span>';}).join(''):'<span class="muted">없음</span>')+(n>=2?' <small class="muted">← 이 업체들끼리 '+openTxt+'</small>':'')+'</p>';
+  s+='<div class="tw"><table><thead><tr><th>업체</th><th>상태</th><th></th></tr></thead><tbody>';
+  cs.forEach(function(c){var on=mem.indexOf(c.id)>=0;s+='<tr><td><b>'+esc(c.name)+'</b>'+(c.is_owner?' <span class="pill acc">본사</span>':'')+'</td><td>'+(on?pill('ok','참가 중'):pill('unk','불참 (자기 업체만)'))+'</td><td><button class="btn sm '+(on?'':'pri')+'" onclick="'+fn+'(\''+c.id+'\','+(!on)+')">'+(on?'빼기':'참가시키기')+'</button></td></tr>';});
+  return s+'</tbody></table></div></div>';}
+ h+=sec('🤝 백업공유','참가한 업체들끼리 백업 요청·지원을 서로 봐요. 백업공유는 본서버 허브 하나를 같이 써요.',bpgMembers(),'bpgSet','백업 요청·지원을 같이 봐요');
+ h+=sec('⚔️ 놀이터 업체 대항전','참가한 업체들끼리 이달 게임별 최고점을 비교해요. 그 업체 앱 놀이터에 <b>⚔️ 업체 대항전</b> 판이 생겨요. 기사 이름은 가운데 글자를 가려요.',RLVS,'rlvsSet2','최고점을 겨뤄요');
+ return h;
+}
+
+/* ── [r21] 놀이터 업체 대항전 참가 (허브 app_settings 'rl_vs_cfg') ── */
+var RLVS=null;
+async function rlvsLoad(){try{var r=await fetch(BP_HUB.url+'/rest/v1/app_settings?select=value&key=eq.rl_vs_cfg',{headers:_bpH(),cache:'no-store'});var j=await r.json();var v=j&&j[0]&&j[0].value;if(typeof v==='string'){try{v=JSON.parse(v)}catch(e){v=null}}RLVS=(v&&v.members)||[];}catch(e){RLVS=[];}if(VIEW==='feat'||VIEW==='share')render();}
+function rlvsCard(c){var h='<div class="card" style="margin-top:14px"><h3>⚔️ 놀이터 업체 대항전</h3>';if(RLVS===null){setTimeout(rlvsLoad,0);return h+'<p class="muted">불러오는 중…</p></div>';}
+ var on=RLVS.indexOf(c.id)>=0;var names=RLVS.map(function(id){var z=co(id);return esc(z?z.name:id);});
+ h+='<p class="muted" style="margin-top:-4px;line-height:1.6">참가한 업체끼리 이달 게임별 최고점을 비교해요. 업체 앱 놀이터에 <b>⚔️ 업체 대항전</b> 판이 생겨요 (참가 업체가 2곳 이상일 때). 기사 이름은 가운데 글자를 가려서 보여줘요.</p>';
+ h+='<div class="row" style="gap:10px;flex-wrap:wrap"><button class="btn '+(on?'':'pri')+'" onclick="rlvsSet(\''+c.id+'\','+(!on)+')">'+(on?'대항전에서 빼기':'대항전 참가')+'</button><small class="muted">지금 참가: '+(names.length?names.join(' · '):'없음')+'</small></div>';
+ return h+'</div>';}
+async function rlvsSet(cid,on){var m=(RLVS||[]).filter(function(x){return x!==cid;});if(on)m.push(cid);
+ try{var r=await fetch(BP_HUB.url+'/rest/v1/app_settings?on_conflict=key',{method:'POST',headers:Object.assign(_bpH(),{Prefer:'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify({key:'rl_vs_cfg',value:JSON.stringify({members:m,at:new Date().toISOString(),by:(ME&&ME.name)||''})})});if(!r.ok)throw new Error('HTTP '+r.status);RLVS=m;toast(on?'대항전에 참가시켰어요':'대항전에서 뺐어요');render();}catch(e){toast('저장 실패: '+(e.message||e),true);}}
+
+/* ── [r22] 팀플렉스 관리자(대표관리자 아래) : 관제 + 요금·결제만 · 다른 업체 아이디·비번·정산·퀵옵스 설정은 안 보임 ── */
+function vBill(){var cs=(D.companies||[]).filter(function(c){return c.status!=='applied';});
+ var h='<h1>요금·결제</h1><p class="subt">업체별 요금제·결제 방식·다음 결제일이에요. (VAT 별도) 바꾸는 건 대표관리자만 할 수 있어요.</p><div class="card"><div class="tw"><table><thead><tr><th>업체</th><th>요금제</th><th>결제</th><th>청구 금액</th><th>다음 결제</th><th>상태</th></tr></thead><tbody>';
+ cs.forEach(function(c){var f=fee(c),nb=nextBill(c),st=STAT[c.status]||[c.status,'unk'];h+='<tr><td><b>'+esc(c.name)+'</b>'+(c.is_owner?' <span class="pill acc">본사</span>':'')+'</td><td>'+esc(plan(c.plan).name||c.plan)+'</td><td>'+(PAY[c.pay]||'—')+'</td><td>'+(f?'<b>'+won(f.total)+'</b> / '+f.per:'—')+'</td><td>'+(nb?nb.label+' <span class="pill '+(nb.left<=1?'bad':nb.left<=7?'warn':'unk')+'">'+dday(nb.left)+'</span>':'—')+'</td><td>'+pill(st[1],st[0])+'</td></tr>';});
+ return h+'</tbody></table></div></div>';}
+var TFM=null;
+function tfMgrCard(){var list=(SU.accounts||[]).filter(function(a){var c=co(a.company_id);return c&&c.is_owner&&a.role!=='owner';});
+ var h='<div class="card" style="margin-bottom:14px"><h3>팀플렉스 관리자 계정<span class="r"><button class="btn sm pri" onclick="TFM=1;render()">+ 관리자 추가</button></span></h3><p class="muted" style="margin-top:-4px;line-height:1.6">팀플렉스 관리자는 <b>관제·요금·결제</b>만 봐요. 다른 업체의 아이디·비밀번호·정산·퀵옵스 설정은 안 보여요. 팀플렉스 정보는 그대로 보여요.</p>'+
+  (list.length?list.map(function(a){return row('<b>'+esc(a.name)+'</b> <span class="mono">'+esc(a.login_id)+'</span>',(a.status==='active'?pill('ok','사용'):pill('unk','중지')));}).join(''):'<p class="muted">아직 없어요.</p>');
+ if(TFM)h+='<div class="grid g3" style="margin-top:12px">'+fld('아이디','<input id="tm_id" placeholder="영문 소문자·숫자 4자 이상" autocomplete="off">')+fld('이름','<input id="tm_name" placeholder="예: 문병국">')+fld('처음 비밀번호 (직접 입력)','<input id="tm_pw" type="password" autocomplete="new-password" placeholder="8자 이상">')+'</div><div class="row" style="margin-top:10px"><button class="btn pri" onclick="tfMgrSave()">만들기</button><button class="btn" onclick="TFM=null;render()">닫기</button><small class="muted">비밀번호는 암호화돼서 저장돼요.</small></div>';
+ return h+'</div>';}
+async function tfMgrSave(){var p={id:'',login_id:val('tm_id').toLowerCase(),name:val('tm_name'),title:'팀플렉스 관리자',phone:'',role:'manager',status:'active',password:document.getElementById('tm_pw').value};
+ if(!/^[a-z0-9][a-z0-9_.-]{3,29}$/.test(p.login_id))return toast('아이디는 영문 소문자·숫자 4~30자예요',true);if(!p.name)return toast('이름을 넣어주세요',true);if(p.password.length<8)return toast('비밀번호는 8자 이상이에요',true);
+ try{await rpc('qo_my_member_save',{p:p});document.getElementById('tm_pw').value='';TFM=null;toast('팀플렉스 관리자 계정을 만들었어요');await load(true);}catch(e){toast('실패: '+e.message,true);}}
+
+
+/* ── [r34] 관제 → 업체 상세 (업체 이름을 누르면) ── */
+var DET=null,DETST={};
+async function detOpen(cid){DET=cid;VIEW='dash';render();document.querySelector('.main').scrollTop=0;if(cid!=='teamflex'){try{var a=await coGet('qo_co_state_'+cid),b=await coGet('qo_co_state_'+cid+'__meta');DETST[cid]={teams:a||{},meta:b||{}};if(DET===cid)render();}catch(e){}}}
+function detBack(){DET=null;render();document.querySelector('.main').scrollTop=0;}
+function detBox(ic,t,p,rows){return '<div class="card"><h3>'+ic+' '+t+'<span class="r">'+p+'</span></h3>'+rows.map(function(r){return '<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line2)"><span class="muted">'+r[0]+'</span><b style="text-align:right">'+(r[1]==null?'<span class="muted" style="font-weight:600">수집 준비 중</span>':r[1])+'</b></div>';}).join('')+'</div>';}
+function detN(v,u){return v==null?null:(v+(u||''));}
+function vDet(cid){var c=co(cid),own=c.is_owner||cid==='teamflex',cn=by(D.connections,cid),t=cn.find(function(x){return x.kind==='teams';}),m=cn.find(function(x){return x.kind==='meta';});
+ var ps=pollerState(),pp=ps.p||{},pr=pp.proc||{},td=pp.today||{},hb=ndHb(cid),hi=(hb&&hb.info)||{},cmp=hi.cmp||{},cs=own?null:coSt(cid),st=DETST[cid]||{};
+ var h='<div class="row" style="margin-bottom:10px"><button class="btn" onclick="detBack()">‹ 관제로</button></div><h1>'+esc(c.name)+(own?' <span class="pill acc">본사</span>':'')+'</h1><p class="subt">'+(c.region?esc(c.region)+' · ':'')+esc(plan(c.plan).name||c.plan||'')+' · 이 업체가 지금 감지를 잘 하고 있는지 항목별로 봐요. 20초마다 새로 받아요.</p>';
+ if(!own){[['teams',t,'팀즈'],['meta',m,'메타어드민']].forEach(function(k){var x=k[1];if(x&&x.status!=='ok'&&x.status!=='none'){var sm=(st[k[0]]||{});h+='<div class="help warn"><b>'+k[2]+' 로그인이 필요해요.</b> '+(sm.msg?esc(sm.msg)+(sm.at?' ('+esc(String(sm.at).slice(5,16))+')':''):'')+lpBtn(c,x,k[0])+'</div>';}});
+  if(!cs)h+='<div class="help warn">이 업체의 감지 서버 신호가 아직 없어요.</div>';else if(!cs._live)h+='<div class="help warn"><b>감지 서버 신호가 끊겼어요.</b> 마지막 신호 '+ago(cs._age)+'</div>';}
+ var boxes=[];
+ if(own){
+  boxes.push(detBox('💬','팀즈 감지',pill(pr.poller?'ok':'bad',pr.poller?'작동 중':'확인 필요'),[['팀즈 로그인',pr.session==null?null:(pr.session?'유지 중':'풀림')],['감지 프로그램',pill(ps.cls,ps.txt)+' <small class="muted">'+ago(ps.a)+'</small>'],['마지막 새 글',pp.last_msg_at?ago(agoIso(pp.last_msg_at)):null],['오늘 처리한 글',detN(td.processed,'건')]]));
+  boxes.push(detBox('🚨','인입 감지',pill(pr.poller?'ok':'bad',pr.poller?'정상':'확인 필요'),[['오늘 인입',detN(D.today&&D.today.md,'건')],['마지막 인입',null],['올라온 뒤 앱 저장까지',cmp.prod_avg!=null?'평균 '+cmp.prod_avg+'초 ('+(cmp.prod_count||0)+'건)':null],['누락(새 감지와 비교)',cmp.prod_only_n!=null?(cmp.both||0)+'건 일치 · 불일치 '+cmp.prod_only_n:null]]));
+  boxes.push(detBox('📝','각종요청',pill('unk','건수만'),[['오늘 요청',detN(D.today&&D.today.rq,'건')],['마지막 처리',null],['캠프 답글·따봉 알림',null],['처리 프로그램',null]]));
+  boxes.push(detBox('🌿','신선 감지 (메타)',pill(pr.fresh?'ok':'bad',pr.fresh?'작동 중':'확인 필요'),[['메타어드민 로그인',m?connPill(m):null],['마지막 수집',null],['오늘 수집 횟수',null],['남은 인원 알림',null]]));
+  boxes.push(detBox('🔄','2회전 감지',pill('unk','수집 준비 중'),[['오늘 감지',null],['기사 알림',null],['표 사진 판독',null]]));
+  boxes.push(detBox('🛰️','새 감지 (병행 시험)',hb?pill(hb.age_s<60?'ok':hb.age_s<180?'warn':'bad',hb.age_s<60?'작동 중':'신호 늦음'):pill('unk','없음'),[['감시 중인 방',detN(hi.rooms,'곳')],['오늘 본 글',detN(hi.seen,'건')],['새 방식 평균',cmp.new_avg!=null?cmp.new_avg+'초':null],['오류',detN(hi.errs,'번')]]));
+  boxes.push(detBox('🔔','알림(푸시)',pill('ok','정상'),[['오늘 발송',detN(td.pushed,'건')],['오늘 공지',detN(D.today&&D.today.ann,'건')],['금지시간 보류',null],['실패',null]]));
+ }else{var ig=(cs&&cs.ingest)||{},fr=(cs&&cs.fresh)||{},wt=(cs&&cs.watch)||{},ty=(cs&&cs.today)||{},lv=cs&&cs._live;
+  boxes.push(detBox('💬','팀즈 감지',cs?coPill(cs,'ingest'):pill('unk','신호 없음'),[['팀즈 로그인',t?connPill(t)+(t.account_id?' <small class="muted">'+esc(t.account_id)+'</small>':''):null],['감지 프로그램',cs?(ig.on?'켜짐':'꺼짐'):null],['마지막 새 글',ig.age!=null?ago(ig.age+(cs._age||0)):null],['오늘 본 글',detN(ig.n,'건')]]));
+  boxes.push(detBox('🚨','인입 감지',cs&&lv&&ig.on&&ig.login!==false?pill('ok','정상'):pill('warn','대기'),[['오늘 인입',detN(ty.md,'건')],['마지막 인입',null],['올라온 뒤 앱 저장까지',null]]));
+  boxes.push(detBox('📝','각종요청',pill('unk','건수만'),[['오늘 요청',detN(ty.rq,'건')],['마지막 처리',null],['캠프 답글·따봉 알림',null]]));
+  boxes.push(detBox('🌿','신선 감지 (메타)',cs?coPill(cs,'fresh'):pill('unk','신호 없음'),[['메타어드민 로그인',m?connPill(m)+((st.meta||{}).at?' <small class="muted">'+esc(String(st.meta.at).slice(5,16))+'</small>':''):null],['수집 프로그램',cs?(fr.on?'켜짐':'꺼짐'):null],['마지막 수집',null],['남은 인원 알림',null]]));
+  boxes.push(detBox('🔄','2회전 감지',pill('unk','수집 준비 중'),[['오늘 감지',null],['기사 알림',null]]));
+  boxes.push(detBox('🛰️','새 감지 (방 감시)',cs?coPill(cs,'watch'):pill('unk','신호 없음'),[['감시 중인 방',detN(wt.rooms,'곳')],['오늘 본 글',detN(wt.n,'건')],['서버 신호',cs?ago(cs._age):null]]));
+  boxes.push(detBox('🔔','알림(푸시)',pill('unk','건수만'),[['오늘 공지',detN(ty.ann,'건')],['오늘 발송',null],['실패',null]]));}
+ h+='<div class="grid g3" style="margin-bottom:14px">'+boxes.join('')+'</div>';
+ var au=(D.audit||[]).filter(function(a){return a.company_id===cid;}).slice(0,8);
+ h+='<div class="card"><h3>📜 최근 변경 기록<span class="r">이 업체</span></h3>'+(au.length?au.map(function(a){return '<div style="display:flex;gap:12px;padding:8px 0;border-bottom:1px solid var(--line2)"><span class="mono" style="color:var(--ink3);white-space:nowrap">'+esc(String(a.at||a.created_at||'').replace('T',' ').slice(5,16))+'</span><span><b>'+esc(a.action||'')+'</b> '+esc(a.detail||'')+'</span></div>';}).join(''):'<p class="muted">기록이 없어요.</p>')+'</div>';
+ return h;}
+
+/* ── [r34] 관제: 로그인 확인 요청 (업체 기사 앱으로 푸시) ── */
+var LP={last:{},info:null,co:null,kind:null};
+var LPK={teams:'팀즈',meta:'메타어드민'},LPR={owner:'대표·책임자',manager:'관리자',staff:'담당자'};
+function lpBtn(c,x,kind){if(MODE==='company'||MODE==='tf'||c.is_owner||c.id==='teamflex'||c.status!=='active'||!x||x.status==='ok'||x.status==='none')return '';
+ var l=LP.last[c.id+'/'+kind];
+ return '<div style="margin-top:6px"><button class="btn sm pri" onclick="lpOpen(\''+esc(c.id)+'\',\''+kind+'\')">🔔 로그인 확인 요청</button>'+(l?'<div class="muted" style="font-size:11px;margin-top:4px;white-space:normal;max-width:190px">'+esc(l)+'</div>':'')+'</div>';}
+function lpModal(h){var m=document.getElementById('lpmodal');if(!m){m=document.createElement('div');m.id='lpmodal';m.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.55);display:grid;place-items:center;z-index:60;padding:16px';m.addEventListener('click',function(e){if(e.target===m)lpClose();});document.body.appendChild(m);}
+ m.innerHTML='<div class="card" style="width:min(460px,100%);max-height:90vh;overflow:auto">'+h+'</div>';m.style.display='grid';}
+function lpClose(){var m=document.getElementById('lpmodal');if(m)m.style.display='none';}
+function lpResTxt(r){if(!r)return '';var t=String(r.created_at||'').replace('T',' ').slice(11,16),k=LPK[r.kind]||'',x=r.result||{};
+ var hm='';try{hm=new Date(r.created_at).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false});}catch(e){hm=t;}
+ if(r.status==='sent')return hm+' '+k+' 알림 보냄: '+(x.sent||[]).join(', ')+((x.nosub||[]).length?' (알림 미등록: '+x.nosub.join(', ')+')':'');
+ if(r.status==='quiet')return hm+' 알림 금지시간'+(x.quiet?'('+x.quiet[1]+'~'+x.quiet[0]+')':'')+'이라 보내지 않았어요';
+ if(r.status==='nosub')return hm+' 앱 알림을 등록한 사람이 없어 보내지 못했어요';
+ if(r.status==='requested'||r.status==='processing')return hm+' 보내는 중…';
+ if(r.status==='expired')return hm+' 서버가 받지 못해 취소됐어요';
+ return hm+' 보내지 못했어요';}
+async function lpOpen(cid,kind){LP.co=cid;LP.kind=kind;var c=co(cid)||{};lpModal('<h3>🔔 '+esc(c.name||'')+'</h3><p class="muted">불러오는 중…</p>');
+ try{LP.info=await rpc('qo_admin_push_info',{p_company:cid});}catch(e){lpModal('<h3>불러오지 못했어요</h3><p class="muted">'+esc(e.message)+'</p><div class="row" style="justify-content:flex-end"><button class="btn" onclick="lpClose()">닫기</button></div>');return;}
+ var I=LP.info||{},subs=I.subs||{},ppl=(I.people||[]).filter(function(p){return p[kind];}),q=I.quiet||null;
+ var h='<h3>🔔 '+esc(c.name||'')+' — '+LPK[kind]+' 로그인 확인 요청</h3><div class="help">'+LPK[kind]+' 로그인 권한이 있는 사람에게만 보내요. 알림은 <b>그 업체 기사 앱</b>으로 가요.</div>';
+ if(!ppl.length)h+='<p class="muted">'+LPK[kind]+' 로그인 권한이 있는 계정이 없어요.</p>';
+ var any=false;ppl.forEach(function(p,i){var n=subs[p.name]||0;if(n)any=true;
+  h+='<label style="display:flex;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line2);cursor:pointer"><input type="checkbox" class="lpck" value="'+esc(p.name)+'" '+(n?'checked':'disabled')+' style="width:20px;height:20px;flex-shrink:0"><div style="flex:1;min-width:0"><b>'+esc(p.name)+'</b> <span class="muted">'+(LPR[p.role]||'')+' · '+LPK[kind]+' 권한 있음</span><br>'+(n?pill('ok','앱 알림 등록됨 ('+n+'대)'):pill('warn','앱 알림 미등록')+' <small class="muted">업체 앱에 로그인해 알림을 허용해야 받아요</small>')+'</div></label>';});
+ if(!I.subs_at)h+='<div class="help warn" style="margin-top:10px">알림 등록 현황을 아직 받지 못했어요. 잠시 뒤 다시 열어주세요.</div>';
+ var tx=kind==='teams'?['🔐 팀즈 로그인이 필요해요','퀵옵스 앱 → 로그인 시도에서 [로그인 시도]를 누르고 인증번호를 넣어주세요.']:['🔐 메타어드민 로그인이 필요해요','퀵옵스 앱 → 로그인 시도에서 메타어드민 [로그인 시도]를 눌러주세요.'];
+ h+='<div style="margin:12px 0 6px;font-weight:700;font-size:12px;color:var(--ink2)">보낼 내용</div><div class="help" style="margin:0 0 12px"><b>'+tx[0]+'</b><br>'+tx[1]+'</div>'+
+  '<div class="muted" style="font-size:12px;margin-bottom:10px;line-height:1.7">• 알림 금지시간'+(q?'('+esc(q.end)+'~'+esc(q.start)+')':'')+'에는 보내지 않아요<br>• 같은 업체·같은 종류는 10분에 한 번만 보낼 수 있어요<br>• 누가 언제 요청했는지 변경 기록에 남아요</div>';
+ var last=(I.last||[]).filter(function(r){return r.kind===kind;})[0];if(last)h+='<div class="muted" style="font-size:12px;margin-bottom:10px">마지막 요청: '+esc(lpResTxt(last))+'</div>';
+ h+='<div class="row" style="justify-content:flex-end"><button class="btn" onclick="lpClose()">취소</button><button class="btn pri" id="lpsend" '+(any?'':'disabled')+' onclick="lpSend()">알림 보내기</button></div>';
+ lpModal(h);}
+async function lpSend(){var names=[].slice.call(document.querySelectorAll('#lpmodal .lpck:checked')).map(function(e){return e.value;});if(!names.length){toast('받을 사람을 골라주세요',true);return;}
+ var b=document.getElementById('lpsend');if(b)b.disabled=true;var cid=LP.co,kind=LP.kind,key=cid+'/'+kind;
+ try{await rpc('qo_admin_login_push',{p_company:cid,p_kind:kind,p_names:names});}
+ catch(e){var m=e.message||'';toast(/too soon/.test(m)?'방금 보냈어요 — 10분 뒤에 다시 보낼 수 있어요':/no permission/.test(m)?'권한이 없는 사람이 포함돼 있어요':'요청 실패: '+m,true);if(b)b.disabled=false;return;}
+ lpClose();LP.last[key]='보내는 중…';toast('요청했어요 — 몇 초 안에 알림이 가요');render();
+ for(var i=0;i<6;i++){await new Promise(function(r){setTimeout(r,4000);});
+  try{var I=await rpc('qo_admin_push_info',{p_company:cid});var r=(I.last||[]).filter(function(x){return x.kind===kind;})[0];
+   if(r&&r.status!=='requested'&&r.status!=='processing'){LP.last[key]=lpResTxt(r);toast(LP.last[key],r.status!=='sent');render();return;}}catch(e){}}
+ LP.last[key]='서버 응답이 늦어요 — 잠시 뒤 다시 확인해주세요';render();}
+
+/* ── [r23] 업데이트 배포: 팀플 앱(원본) 버전 ↔ 업체 앱 버전 비교 + 배포 요청 기록 ── */
+var UPD=null;
+/* [r33] 퀵옵스가 전용 주소에 있어도 앱 버전은 앱이 있는 주소에서 확인 */
+var APP_ORIGIN=(location.hostname==='teamflex-cp.github.io')?'':'https://teamflex-cp.github.io';
+async function updLoad(){var o={tf:null,cos:{},req:null,log:[]};
+ try{var t=await (await fetch(APP_ORIGIN+'/index.html?x='+Date.now(),{cache:'no-store'})).text();var m=t.match(/TF_APPV='([^']+)'/);o.tf=m?m[1]:null;}catch(e){}
+ await Promise.all((D.companies||[]).filter(function(c){return !c.is_owner&&c.status!=='applied';}).map(async function(c){try{var t=await (await fetch(APP_ORIGIN+'/c/'+c.id+'/index.html?x='+Date.now(),{cache:'no-store'})).text();var m=t.match(/TF_CO_BUILD='([^']+)'/);o.cos[c.id]=m?m[1].split('/'):null;}catch(e){o.cos[c.id]=null;}}));
+ try{o.req=await coGet('qo_deploy_req');}catch(e){}try{o.log=(await coGet('qo_deploy_log'))||[];}catch(e){}
+ UPD=o;if(VIEW==='upd')render();}
+function vUpd(){var h='<h1>업데이트 배포</h1><p class="subt">팀플 앱에서 먼저 시험하고 확인이 끝나면, 여기서 <b>모든 업체 앱에 같은 업데이트</b>를 배포해요. 업체마다 로고·이름·창고·설정은 그대로 두고 기능만 바뀌어요.</p>';
+ if(!UPD){setTimeout(updLoad,0);return h+'<div class="card"><p class="muted">버전 확인 중…</p></div>';}
+ h+='<div class="card" style="margin-bottom:14px"><h3>지금 버전<span class="r"><button class="btn sm" onclick="UPD=null;render()">다시 확인</button></span></h3>'+row('<b>팀플 앱 (원본)</b>','<span class="mono">'+esc(UPD.tf||'—')+'</span>');
+ var behind=0;(D.companies||[]).filter(function(c){return !c.is_owner&&c.status!=='applied';}).forEach(function(c){var b=UPD.cos[c.id];var same=b&&b[1]===UPD.tf;if(b&&!same)behind++;h+=row(esc(c.name)+' <small class="muted">/c/'+esc(c.id)+'/</small>',b?('<span class="mono">'+esc(b[1])+'</span> '+(same?pill('ok','최신'):pill('warn','업데이트 필요'))):pill('unk','앱 없음'));});
+ h+='</div>';
+ var rq=UPD.req;h+='<div class="card" style="margin-bottom:14px"><h3>🚀 배포</h3>'+(rq&&rq.status==='requested'?'<div class="help warn">배포 요청 대기 중 · '+esc(rq.at||'')+' · '+esc(rq.from||'')+' → '+esc(rq.to||'')+'</div>':'')+
+  '<p class="muted" style="line-height:1.6">누르면 <b>배포 요청</b>이 기록돼요. 지금 단계에서는 요청을 받은 뒤 업체 앱을 만들어 올려요. (깃허브 열쇠를 정식으로 만들면 이 버튼만 눌러도 자동으로 올라가게 바뀌어요)</p>'+
+  '<button class="btn pri" '+(behind?'':'disabled')+' onclick="updReq()">'+(behind?'업데이트 배포 ('+behind+'곳)':'모두 최신이에요')+'</button></div>';
+ h+='<div class="card"><h3>배포 기록</h3>'+((UPD.log||[]).length?(UPD.log||[]).slice().reverse().slice(0,30).map(function(x){return row(esc(x.at||''),esc((x.by||'')+' · '+(x.from||'')+' → '+(x.to||'')+' · '+(x.note||'')));}).join(''):'<p class="muted">아직 없어요.</p>')+'</div>';
+ return h;}
+async function updReq(){if(!UPD||!UPD.tf)return;if(!confirm('팀플 앱 '+UPD.tf+' 버전을 모든 업체 앱에 배포할까요?\n(팀플 앱에서 시험·확인이 끝난 버전이어야 해요)'))return;
+ var cs=Object.keys(UPD.cos).filter(function(k){return UPD.cos[k]&&UPD.cos[k][1]!==UPD.tf;});var at=new Date().toLocaleString('ko-KR');var from=cs.map(function(k){return k+':'+UPD.cos[k][1];}).join(', ');
+ try{await coPut('qo_deploy_req',{status:'requested',at:at,by:(ME&&ME.name)||'',to:UPD.tf,from:from,companies:cs});var lg=(UPD.log||[]).concat([{at:at,by:(ME&&ME.name)||'',from:from,to:UPD.tf,note:'배포 요청'}]).slice(-100);await coPut('qo_deploy_log',lg);toast('배포 요청을 기록했어요');UPD=null;render();}catch(e){toast('실패: '+(e.message||e),true);}}
+
+/* [r24] 팀즈 방 이름에서 캠프 찾기: [일산4주간] 소원물류 → 일산4주간, [일산8캠프] 2W → 일산8캠프 */
+function coCampOf(t){var m=String(t||'').match(/\[\s*([가-힣]{1,6})\s*(\d{1,2})\s*(캠프|주간|야간)?[^\]]{0,10}\]/);if(m)return m[1]+m[2]+'캠프'+(m[3]==='야간'?' 야간':'');var m2=String(t||'').match(/([가-힣]{1,6})(\d{1,2})(캠프|주간|야간)/);return m2?m2[1]+m2[2]+'캠프'+(m2[3]==='야간'?' 야간':''):'';}
+function coCampList(rooms,sel){var s={};(rooms||[]).forEach(function(r){var c=coCampOf(r.title);if(c)s[c]=1;});((sel&&sel.rooms)||[]).forEach(function(r){if(r.camp&&r.camp!=='__none')s[r.camp]=1;});return Object.keys(s).sort(function(a,b){return a.localeCompare(b,'ko',{numeric:true});});}
+
+/* ── 4. 로그인 계정 (위탁 보관) ── */
+var KINDS=[['teams','Microsoft Teams','캠프 채팅방 감지 · 인입·각종요청·2회전 수량','회사 계정 (예: name@회사.onmicrosoft.com)'],['meta','쿠팡 메타어드민','신선·팀 수량 감지','메타어드민 로그인 아이디']];
+function credCards(cn,edit,fn,cid,can){
+ var h='<div class="grid g2">';
+ KINDS.forEach(function(k){
+  var x=cn.find(function(z){return z.kind===k[0];})||{};
+  if(cid&&can&&!can[k[0]]){h+=lockCard(k[1]);return;}
+  h+='<div class="card"><h3>'+k[1]+'<span class="r">'+connPill(x.status?x:null)+'</span></h3><p class="muted" style="margin:-6px 0 12px">'+k[2]+'</p>';
+  if(edit){h+=fld('아이디','<input id="cid_'+k[0]+'" value="'+esc(x.account_id||'')+'" placeholder="'+k[3]+'" autocomplete="off">')+'<div style="height:10px"></div>'+
+   fld('비밀번호 '+(x.has_secret?'<span class="pill ok" style="margin-left:6px">금고에 저장됨</span>':''),'<input id="cpw_'+k[0]+'" type="password" autocomplete="new-password" placeholder="'+(x.has_secret?'바꿀 때만 입력 (비워두면 그대로)':'비밀번호 입력')+'">')+
+   '<div class="row" style="margin-top:12px"><button class="btn pri" onclick="'+fn+'(\''+k[0]+'\')">금고에 저장</button><small class="muted">마지막 변경 '+(x.updated_at?new Date(x.updated_at).toLocaleString('ko-KR'):'—')+'</small></div>';}
+  else h+=row('아이디',esc(x.account_id||'—'))+row('비밀번호',x.has_secret?pill('ok','금고에 저장됨'):pill('unk','미입력'))+row('마지막 변경',x.updated_at?new Date(x.updated_at).toLocaleString('ko-KR'):'—');
+  if(k[0]==='teams'&&cid&&!can)h+=coLive(cid);   /* [r10] 서버 로그인 연동 */
+  if(k[0]==='meta'&&cid&&!can)h+=coLive(cid+'__meta');   /* [r12] 메타어드민 서버 로그인 */
+  if(k[0]==='meta'&&!cid)h+='<div class="help" style="margin:12px 0 0">메타어드민은 로그인할 때 <b>2차 인증 번호</b>를 받아요. 서버가 로그인을 시작하면 이 화면에 “인증 번호 입력” 칸이 떠요 (새 감지 전환 단계에서 연결돼요).</div>';
+  h+='</div>';
+ });
+ return h+'</div>';
+}
+
+/* ── [r10] 업체 팀즈 서버 로그인 연동: [로그인 시도] 버튼 · 인증 번호 입력 · 감지할 방 고르기 ── */
+var _coT={},_coDirty={},_coRoomsAt={};
+function _coH(){return {apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'}}
+async function coGet(k){try{var rr=await fetch(SB_URL+'/rest/v1/app_settings?select=value&key=eq.'+encodeURIComponent(k),{headers:_coH(),cache:'no-store'});var j=await rr.json();var v=j&&j[0]&&j[0].value;if(typeof v==='string'){try{return JSON.parse(v)}catch(e){return v}}return v||null}catch(e){return null}}
+async function coPut(k,v){var rr=await fetch(SB_URL+'/rest/v1/app_settings?on_conflict=key',{method:'POST',headers:Object.assign(_coH(),{Prefer:'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify({key:k,value:JSON.stringify(v)})});if(!rr.ok)throw new Error('HTTP '+rr.status+' '+(await rr.text()).slice(0,120));}
+function coLive(cid){setTimeout(function(){coLivePoll(cid,true)},60);return '<div id="colive_'+cid+'" style="margin-top:14px;border-top:1px dashed #e2e8f0;padding-top:12px"><span class="muted">서버 연결 상태 불러오는 중…</span></div>';}
+var CO_ST={logging:['run','서버가 로그인 중…'],need_code:['warn','인증 번호 필요'],ok:['ok','서버 연결 정상'],fail:['bad','로그인 필요']};
+async function coLivePoll(cid,force){
+ var el=document.getElementById('colive_'+cid);if(!el)return;
+ var isM=/__meta$/.test(cid);var st=await coGet('qo_co_state_'+cid)||{},rm=isM?null:await coGet('qo_co_rooms_'+cid),sel=isM?{rooms:[]}:(await coGet('qo_co_roomsel_'+cid)||{rooms:[]});
+ var fd=(MODE!=='company'&&st.stage==='ok'&&(sel.rooms||[]).length)?await coGet('qo_co_feed_'+cid):null;
+ var ae=document.activeElement;var busy=ae&&el.contains(ae)&&/^(INPUT|SELECT)$/.test(ae.tagName);
+ if(!busy&&(force||!_coDirty[cid]))el.innerHTML=coLiveHtml(cid,st,rm,sel)+(MODE!=='company'&&st.stage==='ok'&&(sel.rooms||[]).length?coFeedHtml(fd):'');
+ clearTimeout(_coT[cid]);var fast=st.stage==='logging'||st.stage==='need_code';
+ _coT[cid]=setTimeout(function(){coLivePoll(cid)},fast?3000:15000);
+}
+var CO_JC={'오배송':'#dc2626','미반납':'#d97706','오회수':'#7c3aed','수기회수':'#0891b2','기타':'#64748b','미스캔':'#2563eb','회수시도율':'#0d9488','물량':'#16a34a','공지':'#475569','사진':'#9333ea','일반':'#94a3b8'};
+function coFeedHtml(fd){
+ var it=(fd&&fd.items)||[];var h='<div style="margin-top:14px;border:1px solid #c7d2fe;background:#f8faff;border-radius:10px;padding:12px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><b>🧪 연습 모드 — 서버가 본 글과 판단</b><small class="muted">답글·따봉·기사 알림·앱 저장 없음'+(fd&&fd.at?' · 갱신 '+esc(fd.at):'')+'</small></div>';
+ if(!it.length)return h+'<div class="muted" style="margin-top:8px">아직 새 글이 없어요. 고른 방에 <b>지금부터</b> 올라오는 글을 보여줘요.</div></div>';
+ h+='<div class="muted" style="margin:4px 0 6px">오늘 '+(fd.n_today||0)+'건 · 최근 '+it.length+'건 (운영자만 보여요)</div><div style="max-height:340px;overflow:auto">';
+ it.slice(0,40).forEach(function(x){var c=CO_JC[x.judge]||'#94a3b8';h+='<div style="display:flex;gap:8px;padding:7px 2px;border-bottom:1px solid #eef2ff;align-items:flex-start"><small class="muted" style="width:76px;flex:none">'+esc(x.at||'')+'</small><div style="flex:1;min-width:0"><div style="font-size:12px;color:#64748b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+(x.camp?'<b>'+esc(/[가-힣]/.test(x.camp)?x.camp:x.camp+'캠프')+'</b> · ':'')+esc(x.room||'')+' · '+esc(x.who||'')+(x.lag!==''&&x.lag!=null?' · 감지 '+esc(String(x.lag))+'초':'')+'</div><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+(x.img?'🖼 ':'')+esc(x.txt||'(내용 없음)')+'</div></div><span style="flex:none;font-size:12px;font-weight:800;color:#fff;background:'+c+';border-radius:999px;padding:2px 9px">'+esc(x.judge||'')+'</span></div>';});
+ return h+'</div></div>';
+}
+function coLiveHtml(cid,st,rm,sel){
+ var m=CO_ST[st.stage]||['unk','로그인 전'];var h='<div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div><b>서버 로그인</b> '+pill(m[0]==='run'?'warn':m[0],m[1])+(st.at?' <small class="muted">'+esc(st.at)+'</small>':'')+'</div>'+
+  '<button class="btn '+(st.stage==='ok'?'':'pri')+'" '+(st.stage==='logging'?'disabled':'')+' onclick="coLogin(\''+cid+'\')">🔑 '+(st.stage==='ok'?'다시 로그인':'로그인 시도')+'</button></div>';
+ if(st.msg)h+='<div class="muted" style="margin-top:6px">'+esc(st.msg)+'</div>';
+ if(!st.stage)h+='<div class="help" style="margin:10px 0 0">아이디·비밀번호를 저장한 뒤 <b>[로그인 시도]</b>를 누르면 서버가 '+(/__meta$/.test(cid)?'메타어드민':'팀즈')+'에 로그인해요. 인증 번호가 오면 바로 받을 수 있을 때 눌러주세요.</div>';
+ if(st.stage==='need_code'){h+='<div class="help warn" style="margin:10px 0 0"><b>'+(/__meta$/.test(cid)?'쿠팡이':'마이크로소프트가')+' 인증 번호를 보냈어요.</b> 메일·문자·인증 앱으로 받은 번호를 넣어주세요. (10분 안에)'+(st.hint?'<br><small class="muted">'+esc(st.hint).slice(0,180)+'</small>':'')+'</div>'+
+  '<div class="row" style="margin-top:8px;gap:8px"><input id="cocode_'+cid+'" inputmode="numeric" maxlength="10" placeholder="인증 번호" style="max-width:170px;letter-spacing:4px;font-weight:800;text-align:center" onkeydown="if(event.key===\'Enter\')coCode(\''+cid+'\')"><button class="btn pri" onclick="coCode(\''+cid+'\')">확인</button></div>';}
+ if(st.stage==='ok'&&!/__meta$/.test(cid)&&MODE!=='company'){
+  var rooms=(rm&&rm.rooms)||[];var on={};(sel.rooms||[]).forEach(function(r){on[r.id]=r.camp||'';});var cps=coCampList(rooms,sel);
+  h+='<div style="margin-top:12px"><div class="row" style="justify-content:space-between"><b>📡 감지할 방 고르기</b><button class="btn" onclick="coRooms(\''+cid+'\')">방 목록 다시 불러오기</button></div>';
+  if(!rooms.length)h+='<div class="muted" style="margin-top:6px">방 목록을 불러오는 중이에요…</div>';
+  else{h+='<div class="muted" style="margin:4px 0 6px">감지할 캠프 방만 켜고 캠프를 골라주세요. 저장하면 <b>연습 모드(보기만)</b>로 시작돼요 — 답글·따봉·알림 없음.</div><div style="max-height:300px;overflow:auto;border:1px solid #e2e8f0;border-radius:8px">';
+   rooms.forEach(function(r,i){var c=on[r.id];h+='<div class="row" style="padding:7px 9px;border-bottom:1px solid #f1f5f9;gap:8px"><label style="flex:1;min-width:0;display:flex;gap:7px;align-items:center"><input type="checkbox" id="cor_'+cid+'_'+i+'" '+(c!==undefined?'checked':'')+' onchange="_coDirty[\''+cid+'\']=1"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(r.title)+'</span></label>'+
+    '<select id="coc_'+cid+'_'+i+'" style="width:118px" onchange="_coDirty[\''+cid+'\']=1">'+(function(){var cur=(c!==undefined&&c!=='')?c:(coCampOf(r.title)||'');var L=['','__none'].concat(cps);if(cur&&L.indexOf(cur)<0)L.push(cur);return L.map(function(v){return '<option value="'+esc(v)+'" '+(cur===v?'selected':'')+'>'+(v===''?'캠프 선택':v==='__none'?'캠프 아님(공지 등)':esc(v))+'</option>';}).join('');})()+'</select><small class="muted" style="width:92px;text-align:right">'+esc((r.last||'').replace('T',' ').slice(5,16))+'</small></div>';});
+   h+='</div><div class="row" style="margin-top:8px;gap:8px"><button class="btn pri" onclick="coRoomsSave(\''+cid+'\')">감지할 방 저장</button><small class="muted">'+((sel.rooms||[]).length?'저장됨 '+sel.rooms.length+'곳 · '+esc(sel.at||''):'아직 저장 안 함')+'</small></div>';}
+  h+='</div>';}
+ return h;
+}
+async function coLogin(cid){var isM=/__meta$/.test(cid);try{if(MODE==='company')await rpc('qo_my_co_login',{p_kind:isM?'meta':'teams'});else await coPut('qo_co_req_'+cid.replace(/__meta$/,''),{act:isM?'login_meta':'login',ts:Date.now(),by:(ME&&ME.name)||'운영자'});toast('서버에 로그인을 요청했어요 — 인증 번호가 오면 이 화면에 입력 칸이 떠요');setTimeout(function(){coLivePoll(cid,true)},2500);}catch(e){toast('요청 실패: '+(e.message||e),true);}}
+async function coCode(cid){var el=document.getElementById('cocode_'+cid);var v=(el&&el.value||'').replace(/\D/g,'');if(v.length<4)return toast('인증 번호를 확인해 주세요',true);try{if(MODE==='company')await rpc('qo_my_co_code',{p_kind:/__meta$/.test(cid)?'meta':'teams',p_code:v});else await coPut('qo_co_code_'+cid,{code:v,ts:Date.now()});el.value='';toast('인증 번호를 보냈어요 — 확인 중');setTimeout(function(){coLivePoll(cid,true)},3000);}catch(e){toast('전송 실패: '+(e.message||e),true);}}
+async function coRooms(cid){try{await coPut('qo_co_req_'+cid,{act:'rooms',ts:Date.now(),by:(ME&&ME.name)||''});toast('방 목록을 다시 불러와요');setTimeout(function(){coLivePoll(cid,true)},6000);}catch(e){toast('요청 실패',true);}}
+async function coRoomsSave(cid){var rm=await coGet('qo_co_rooms_'+cid);var rooms=(rm&&rm.rooms)||[];var out=[];
+ for(var i=0;i<rooms.length;i++){var cb=document.getElementById('cor_'+cid+'_'+i),se=document.getElementById('coc_'+cid+'_'+i);if(cb&&cb.checked){if(!se||!se.value)return toast('켠 방은 캠프를 골라주세요: '+rooms[i].title,true);out.push({id:rooms[i].id,title:rooms[i].title,camp:se.value});}}
+ try{await coPut('qo_co_roomsel_'+cid,{rooms:out,at:new Date().toLocaleString('ko-KR'),by:(ME&&ME.name)||''});_coDirty[cid]=0;toast('감지할 방 '+out.length+'곳 저장 — 연습 모드로 시작돼요');coLivePoll(cid,true);}catch(e){toast('저장 실패: '+(e.message||e),true);}}
+function vConn(){
+ var c=co(SELCO);if(!c)return '<h1>로그인 계정</h1>';
+ var cn=by(D.connections,c.id);
+ var h='<h1>로그인 계정</h1><p class="subt">팀즈·메타어드민 로그인 정보는 <b>각 업체의 대표·관리자가 QUICKOPS에 직접 로그인해서</b> 넣어요. 비밀번호는 암호화 금고에만 저장되고 운영자 화면에도 보이지 않아요. 여기서는 <b>입력됐는지·연결됐는지 상태만</b> 확인해요.</p>'+coTabs();
+ if(c.is_owner){h+='<div class="help">팀플렉스는 대표님 업체라서 여기서 직접 넣어요. 지금 서버는 이미 로그인된 상태로 운영 중이고, 이 값은 <b>새 감지 방식 전환 때</b> 자동 재로그인에 쓰여요. 비워둬도 지금 운영에는 영향이 없어요.</div>';return h+credCards(cn,true,'saveCred');}
+ h+='<div class="help warn">'+esc(c.name)+'의 로그인 정보는 업체가 직접 입력해요. 아직 비어 있으면 업체 대표에게 <b>QUICKOPS 로그인 → 로그인 계정</b>에서 넣어달라고 안내해주세요.</div>';
+ return h+credCards(cn,false,null,c.id)+teamsGuide();
+}
+async function saveCred(kind){var c=co(SELCO);var id=val('cid_'+kind),pw=document.getElementById('cpw_'+kind).value;
+ if(!id&&!pw)return toast('아이디나 비밀번호를 넣어주세요',true);
+ try{await rpc('qo_admin_set_credential',{p_company:c.id,p_kind:kind,p_account:id,p_secret:pw||null});document.getElementById('cpw_'+kind).value='';toast(pw?'금고에 안전하게 저장했어요':'아이디를 저장했어요');await load(true);}catch(e){toast('저장 실패: '+e.message,true);}}
+
+/* ── 가입 신청 (운영자) ── */
+function prof(cid){return (SU.profiles||[]).find(function(p){return p.company_id===cid;})||{};}
+function owner(cid){return (SU.accounts||[]).find(function(a){return a.company_id===cid&&a.role==='owner';});}
+function vApply(){
+ var ap=(D.companies||[]).filter(function(c){return c.status==='applied';});
+ var h='<h1>가입 신청</h1><p class="subt">업체 대표·책임자가 QUICKOPS 화면에서 가입 신청을 하면 여기에 쌓여요. <b>승인</b>하면 신청한 아이디가 그 업체의 <b>대표 계정</b>이 되고, 그 뒤 직원 계정·직급은 업체가 직접 정해요.</p>';
+ h+='<div class="help">업체에 보내줄 주소: <b class="mono">quickops-app.github.io</b> → “가입 신청” 탭</div>';
+ if(!ap.length)h+='<div class="card"><p class="muted" style="margin:0">대기 중인 가입 신청이 없어요.</p></div>';
+ ap.forEach(function(c){var p=prof(c.id),o=owner(c.id)||{};
+  h+='<div class="card" style="margin-bottom:12px"><h3>'+esc(c.name)+' '+pill('warn','승인 대기')+'<span class="r">신청 '+(p.applied_at?new Date(p.applied_at).toLocaleString('ko-KR'):'')+'</span></h3><div class="grid g3">'+
+   '<div>'+row('신청자',esc(p.contact_name||'')+' ('+esc(p.contact_title||'')+')')+row('연락처',esc(p.phone||''))+row('이메일',esc(p.email||'—'))+'</div>'+
+   '<div>'+row('대표자',esc(p.ceo_name||'—'))+row('사업자번호',esc(p.biz_no||'—'))+row('지역·기사 수',esc(c.region||'—')+' · '+(c.drivers||'—')+'명')+'</div>'+
+   '<div>'+row('신청 아이디','<span class="mono">'+esc(o.login_id||'')+'</span>')+row('희망 요금제',esc(plan(c.plan).name||c.plan))+row('요청 사항',esc(p.memo||'—'))+'</div></div>'+
+   '<div class="row" style="margin-top:12px"><select id="ap_'+c.id+'" style="border:1px solid var(--line);border-radius:8px;padding:7px">'+(D.plans||[]).map(function(pl){return '<option value="'+pl.code+'"'+(pl.code===c.plan?' selected':'')+'>'+esc(pl.name)+'</option>';}).join('')+'</select>'+
+   '<button class="btn pri" onclick="approve(\''+c.id+'\',true)">승인</button><button class="btn dan" onclick="approve(\''+c.id+'\',false)">거절</button></div></div>';});
+ return h;
+}
+async function approve(cid,ok){var c=co(cid);if(!confirm(ok?c.name+' 가입을 승인할까요? 신청한 아이디가 대표 계정이 돼요.':c.name+' 가입 신청을 거절할까요? 신청 내용은 삭제돼요.'))return;
+ try{await rpc('qo_admin_approve',{p_company:cid,p_plan:val('ap_'+cid),p_ok:ok});toast(ok?'승인했어요. 이제 로그인할 수 있어요':'거절했어요');await load(true);}catch(e){toast('실패: '+e.message,true);}}
+var INV={};
+async function setSt(cid,st){var c=co(cid);var msg=st==='active'?c.name+'을(를) 운영 시작할까요?\n\n• 기사 앱 기능이 요금제대로 켜져요\n• 팀즈·메타 감지 대상이 돼요\n• 이 시점부터 구독료 청구 대상이 돼요':c.name+'을(를) 일시 중지할까요?\n기사 앱 기능이 홈·설정만 남고 꺼지고, 청구도 멈춰요.';if(!confirm(msg))return;
+ try{await rpc('qo_admin_set_status',{p_company:cid,p_status:st});toast(st==='active'?'운영을 시작했어요':'일시 중지했어요');await load(true);}catch(e){toast('실패: '+e.message,true);}}
+async function mkInvite(cid){var c=co(cid);if(!confirm(c.name+' 대표 계정용 초대 코드를 만들까요?\n업체 대표가 이 코드로 아이디·비밀번호를 직접 만들어요. (7일 유효)'))return;try{INV[cid]=await rpc('qo_admin_invite',{p_company:cid});render();toast('초대 코드를 만들었어요. 업체 대표에게 전달해주세요');}catch(e){toast('실패: '+e.message,true);}}
+async function acctStatus(id,st){if(st==='disabled'&&!confirm('이 계정을 사용 중지할까요? 바로 로그아웃돼요.'))return;try{await rpc('qo_admin_account_status',{p_id:id,p_status:st});toast('변경했어요');await load(true);}catch(e){toast('실패: '+e.message,true);}}
+
+/* ── 업체 전용 화면 ── */
+function vMy(){
+ var c=D.company||{},cfg=D.cfg||{},ef=cfg.features||{},st=STAT[c.status]||[c.status,'unk'],pl=plan(c.plan);
+ var live=cfg.live!==false,pf=live?ef:(cfg.planned||{}),on=(D.features||[]).filter(function(f){return pf[f.id];}),cn=D.connections||[];
+ var h='<h1>'+esc(c.name)+'</h1><p class="subt">'+esc(ME.name)+'님 ('+esc(ROLE[ME.role]||'')+') · 요금제·기능 변경은 운영팀에 요청해주세요.</p>';
+ h+='<div class="grid g4" style="margin-bottom:14px">'+kpi('상태',pill(st[1],st[0]),c.status==='onboarding'?'운영팀이 앱을 준비하고 있어요':'')+kpi('요금제',esc(pl.name||c.plan),'월 '+won(pl.price_month)+' · VAT 별도')+kpi(live?'사용 중인 기능':'운영 시작 후 기능',on.length+'개',live?'아래 목록 참고':'아직 꺼져 있어요')+kpi('감지 계정',(cn.some(function(x){return x.locked;})?'—':cn.filter(function(x){return x.has_secret;}).length+' / 2'),'팀즈·메타어드민')+'</div>';
+ var nb=nextBill(c);if(live&&nb&&nb.left<=7)h+='<div class="help warn" style="font-size:14px">💳 <b>다음 결제일은 '+nb.label+' ('+dday(nb.left)+')이에요.</b> 결제 금액 '+won(nb.amount)+' ('+PAY[c.pay]+', VAT 별도). 결제일까지 매일 알려드려요.</div>';
+ if(!live)h+='<div class="help warn"><b>가입이 승인됐어요. 지금은 준비 단계예요.</b><br>로그인 계정(팀즈·메타어드민)과 직원 계정을 미리 넣어 두세요. <b>운영팀이 운영을 시작하면</b> 그때부터 기사 앱 기능·자동 감지가 켜지고 구독료가 청구돼요.</div>';
+ h+='<div class="grid g2"><div class="card"><h3>'+(live?'사용 중인 기능':'운영 시작하면 켜질 기능')+'</h3>'+(on.length?on.map(function(f){return '<span class="pill ok" style="margin:0 6px 6px 0">'+esc(f.name)+'</span>';}).join(''):'<p class="muted">없음</p>')+'</div>';
+ h+='<div class="card"><h3>감지 연결</h3>'+cn.map(function(x){return row(x.kind==='teams'?'Microsoft Teams':'쿠팡 메타어드민',x.locked?pill('unk','권한 없음'):connPill(x));}).join('')+(ME.role!=='staff'?'<div style="margin-top:10px"><a class="btn sm" href="#mconn">로그인 계정 넣기</a></div>':'')+'</div></div>';
+ return h;
+}
+function teamsGuide(){return '<div class="card" style="margin-top:14px"><h3>📘 팀즈 계정 준비 안내 (처음 한 번)</h3><ol style="margin:0;padding-left:20px;line-height:1.9">'+
+ '<li><b>Microsoft Teams Essentials</b>를 <b>1개만</b> 구매해요 (월 약 5,670원 + 부가세 ≈ <b>6,237원</b>). Business Standard 같은 다른 상품은 <b>필요 없어요.</b></li>'+
+ '<li>구매 수량은 꼭 <b>1</b>이에요. 2개 이상 사면 쓰지 않는 몫까지 매달 청구돼요.</li>'+
+ '<li><b>자동 결제(정기 청구)를 켜고</b>, 카드는 <b>해외 결제가 되는 카드</b>로 등록해요. 결제가 거부되면 구독이 만료돼서 <b>자동 감지가 멈춰요.</b></li>'+
+ '<li>만들어진 계정(예: <span class="mono">name@회사.onmicrosoft.com</span>)으로 <b>캠프 팀즈 방에 초대</b>를 받아요 (쿠팡 캠프 담당자에게 요청).</li>'+
+ '<li>그 <b>아이디·비밀번호를 위 칸에 넣고 “금고에 저장”</b>을 누르면 끝이에요. 연결 상태가 “연결 정상”이 되면 감지가 시작돼요.</li></ol>'+
+ '<p class="muted" style="margin:10px 0 0">메타어드민은 쿠팡에서 받은 아이디·비밀번호를 넣으면 돼요 (추가 구매 없음). 로그인할 때 2차 인증 번호가 필요해요.</p></div>';}
+/* ── [r27] 직원별 권한: 팀즈 · 메타어드민 · 직원·직급 · 변경 기록 · 정산 · 세금계산서 (대표가 눌러서 부여) ── */
+var PERMS_ALL=[['teams','팀즈'],['meta','메타어드민'],['mem','직원·직급'],['log','변경 기록'],['settle','정산'],['tax','세금계산서'],['route','라우트 지도'],['cafe','구인 홍보']],PERMS=PERMS_ALL;   /* [r36] 라우트 지도 권한 — 그 업체에 켜졌을 때만 보임 */
+function myCan(k,me){me=me||ME;if(!me)return false;if(me.role==='owner')return true;var p=me.perms;if(!p)return me.role==='manager'&&(k==='teams'||k==='meta'||k==='mem'||k==='log');return !!p[k];}
+function okNo(v){return v?pill('ok','허용'):pill('unk','불가');}
+function lockCard(title){return '<div class="card" style="position:relative;overflow:hidden;min-height:230px"><h3>'+title+'<span class="r">'+pill('unk','권한 없음')+'</span></h3><div style="filter:blur(6px);opacity:.45;pointer-events:none;user-select:none" aria-hidden="true">'+row('아이디','●●●●●●●●●●')+row('비밀번호','●●●●●●')+row('마지막 변경','●●●●. ●●. ●●.')+row('서버 로그인','●●●●●●')+'</div><div style="position:absolute;left:0;right:0;top:64px;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:0 16px"><div style="font-size:30px">🔒</div><b>볼 권한이 없는 계정이에요</b><small class="muted">대표가 [직원·직급]에서 허용하면 보여요.</small></div></div>';}
+function vMconn(){
+ var edit=ME.role!=='staff';var can={teams:myCan('teams'),meta:myCan('meta')};
+ return '<h1>로그인 계정</h1><p class="subt">자동 감지에 쓸 <b>팀즈·메타어드민</b> 아이디와 비밀번호를 넣어주세요. 비밀번호는 <b>암호화 금고</b>에만 저장되고, 저장한 뒤에는 이 화면과 운영팀을 포함해 <b>누구에게도 다시 보이지 않아요</b>.</p>'+
+  '<div class="help">여기는 <b>아이디·비밀번호를 넣는 곳</b>이에요. 로그인이 풀렸을 때 다시 로그인하는 것은 왼쪽 <a href="#mlogin"><b>🔓 로그인 시도</b></a> 메뉴에서 해요.</div>'+
+  ((can.teams||can.meta)?(edit?'':'<div class="help warn">담당자는 아이디·비밀번호를 바꿀 수 없어요.</div>'):'<div class="help warn">볼 수 있는 로그인 계정이 없어요. 권한은 대표에게 요청해주세요.</div>')+
+  credCards(D.connections||[],edit,'saveMyCred',ME.company_id,can)+(can.teams?teamsGuide():'');
+}
+/* [r27] 로그인 시도 — 따로 떼어낸 메뉴: 상태 확인 · [로그인 시도] · 인증 번호 입력만 */
+function vMlogin(){
+ var can={teams:myCan('teams'),meta:myCan('meta')},cid=ME.company_id,cn=D.connections||[];
+ var h='<h1>로그인 시도</h1><p class="subt">감지가 멈췄거나 상태가 <b>“로그인 필요”</b>일 때 여기서 다시 로그인해요.</p>'+
+  '<div class="help"><b>① [로그인 시도]</b>를 누르면 서버가 대신 로그인해요 &nbsp;→&nbsp; <b>② 인증 번호</b>가 필요하면 그 자리에 입력 칸이 떠요 &nbsp;→&nbsp; <b>③ “서버 연결 정상”</b>이 되면 끝이에요.<br><small class="muted">인증 번호는 메일·문자·인증 앱으로 와요. 바로 받을 수 있을 때 눌러주세요.</small></div>';
+ if(!can.teams&&!can.meta)return h+'<div class="card"><p class="muted" style="margin:0">로그인 시도 권한이 없어요. 대표에게 요청해주세요.</p></div>';
+ h+='<div class="grid g2">';
+ KINDS.forEach(function(k){
+  if(!can[k[0]]){h+=lockCard(k[1]);return;}
+  var x=cn.filter(function(z){return z.kind===k[0];})[0]||{};
+  h+='<div class="card"><h3>'+k[1]+'<span class="r">'+connPill(x.status?x:null)+'</span></h3><p class="muted" style="margin:-6px 0 12px">'+k[2]+'</p>'+row('아이디',esc(x.account_id||'—'))+
+   (x.has_secret?coLive(k[0]==='meta'?cid+'__meta':cid):'<div class="help warn" style="margin:12px 0 0">아이디·비밀번호가 아직 저장되지 않았어요. 대표·관리자가 [로그인 계정]에서 먼저 넣어야 해요.</div>')+'</div>';
+ });
+ return h+'</div>';
+}
+async function saveMyCred(kind){var id=val('cid_'+kind),pw=document.getElementById('cpw_'+kind).value;
+ if(!id&&!pw)return toast('아이디나 비밀번호를 넣어주세요',true);
+ try{await rpc('qo_my_set_credential',{p_kind:kind,p_account:id,p_secret:pw||null});document.getElementById('cpw_'+kind).value='';toast(pw?'금고에 안전하게 저장했어요':'아이디를 저장했어요');await load(true);}catch(e){toast('저장 실패: '+e.message,true);}}
+var MEDIT=null,MPERM=null;
+function permTog(k){if(!MPERM)return;MPERM[k]=!MPERM[k];var b=document.getElementById('mp_'+k);if(b){var on=MPERM[k];b.style.background=on?'#4f46e5':'#fff';b.style.color=on?'#fff':'#475569';b.style.borderColor=on?'#4f46e5':'#cbd5e1';b.querySelector('i').textContent=on?'✓ 허용':'불가';}}
+function vMem(){
+ if(!myCan('mem'))return '<h1>직원·직급</h1><div class="card"><p class="muted" style="margin:0">이 화면은 대표와, 대표가 허용한 사람만 볼 수 있어요.</p></div>';
+ var own=ME.role==='owner';
+ var h='<h1>직원·직급</h1><p class="subt">QUICKOPS를 함께 쓸 직원 계정을 만들고, <b>무엇을 볼 수 있는지</b> 사람마다 정해요.</p>'+
+  '<div class="help"><b>대표·책임자</b>는 모든 메뉴를 항상 볼 수 있어요. 그 외에는 <b>대표가 허용한 것만</b> 보여요 — 허용하지 않은 메뉴는 아예 보이지 않고, 허용하지 않은 로그인 계정은 가려져요.<br>직원 계정을 만들고 고치는 것은 대표만 할 수 있어요. 기사 앱 안의 팀장·조장 지정은 앱 관리자 화면에서 해요.</div>';
+ h+='<div class="card" style="margin-bottom:14px"><h3>계정 '+(D.members||[]).length+'개'+(own?'<span class="r"><button class="btn sm pri" onclick="MEDIT=\'\';MPERM=null;render()">+ 직원 추가</button></span>':'')+'</h3><div class="tw"><table><thead><tr><th>이름</th><th>아이디</th><th>직급</th><th>직책</th>'+PERMS.map(function(p){return '<th>'+p[1]+'</th>';}).join('')+'<th>상태</th><th>마지막 로그인</th><th></th></tr></thead><tbody>';
+ (D.members||[]).forEach(function(m){h+='<tr><td><b>'+esc(m.name)+'</b></td><td class="mono">'+esc(m.login_id)+'</td><td>'+pill(m.role==='owner'?'acc':m.role==='manager'?'ok':'unk',ROLE[m.role])+'</td><td>'+esc(m.title||'')+'</td>'+PERMS.map(function(p){return '<td>'+okNo(myCan(p[0],m))+'</td>';}).join('')+'<td>'+(m.status==='active'?pill('ok','사용'):pill('unk','중지'))+'</td><td class="muted">'+(m.last_login?new Date(m.last_login).toLocaleString('ko-KR'):'—')+'</td><td>'+(own&&m.role!=='owner'?'<button class="btn sm" onclick="MEDIT=\''+m.id+'\';MPERM=null;render()">수정</button>':'')+'</td></tr>';});
+ h+='</tbody></table></div></div>';
+ if(MEDIT!==null&&own){var m=MEDIT?(D.members||[]).find(function(x){return x.id===MEDIT;}):{role:'staff',status:'active',perms:{}};
+  if(!MPERM){MPERM={};PERMS.forEach(function(p){MPERM[p[0]]=MEDIT?myCan(p[0],m):false;});}
+  h+='<div class="card"><h3>'+(MEDIT?esc(m.name)+' 수정':'직원 추가')+'</h3><div class="grid g3">'+
+   fld('아이디','<input id="m_id" value="'+esc(m.login_id||'')+'"'+(MEDIT?' disabled':' placeholder="영문 소문자·숫자 4자 이상"')+'>')+fld('이름','<input id="m_name" value="'+esc(m.name||'')+'">')+fld('직책','<input id="m_title" value="'+esc(m.title||'')+'" placeholder="예: 실장">')+
+   fld('연락처','<input id="m_phone" value="'+esc(m.phone||'')+'">')+fld('직급','<select id="m_role"><option value="manager"'+(m.role==='manager'?' selected':'')+'>관리자</option><option value="staff"'+(m.role==='staff'?' selected':'')+'>담당자</option></select>')+
+   fld('상태','<select id="m_st"><option value="active"'+(m.status==='active'?' selected':'')+'>사용</option><option value="disabled"'+(m.status==='disabled'?' selected':'')+'>사용 중지</option></select>')+
+   fld(MEDIT?'비밀번호 재설정 (바꿀 때만)':'처음 비밀번호','<input id="m_pw" type="password" autocomplete="new-password" placeholder="8자 이상">')+'</div>'+
+   '<div style="margin-top:14px"><label style="font-weight:700;display:block;margin-bottom:8px">볼 수 있는 것 <small class="muted">— 눌러서 허용/불가를 바꿔요</small></label><div style="display:flex;gap:8px;flex-wrap:wrap">'+
+   PERMS.map(function(p){var on=MPERM[p[0]];return '<button type="button" id="mp_'+p[0]+'" onclick="permTog(\''+p[0]+'\')" style="font:inherit;font-weight:800;padding:10px 14px;border-radius:10px;cursor:pointer;border:1.5px solid '+(on?'#4f46e5':'#cbd5e1')+';background:'+(on?'#4f46e5':'#fff')+';color:'+(on?'#fff':'#475569')+'">'+p[1]+' <i style="font-style:normal;font-weight:600;font-size:12px;margin-left:4px;opacity:.9">'+(on?'✓ 허용':'불가')+'</i></button>';}).join('')+'</div>'+
+   '<div class="help" style="margin:12px 0 0"><b>팀즈·메타어드민</b>: 그 로그인 계정 카드를 보고 [로그인 시도]·인증 번호 입력을 할 수 있어요 (아이디·비밀번호 저장은 대표·관리자만).<br><b>직원·직급 · 변경 기록 · 정산 · 세금계산서</b>: 허용한 사람에게만 메뉴가 보여요.</div></div>'+
+   '<div class="row" style="margin-top:14px"><button class="btn pri" onclick="saveMem()">저장</button><button class="btn" onclick="MEDIT=null;MPERM=null;render()">닫기</button><small class="muted">처음 비밀번호는 직원에게 직접 전달하고, 직원이 로그인 후 “내 비밀번호”에서 바꾸게 해주세요.</small></div></div>';}
+ return h;
+}
+async function saveMem(){var pm=Object.assign({},(MEDIT&&((D.members||[]).find(function(x){return x.id===MEDIT;})||{}).perms)||{});PERMS.forEach(function(p){pm[p[0]]=!!(MPERM&&MPERM[p[0]]);});
+ var p={id:MEDIT||'',login_id:val('m_id').toLowerCase(),name:val('m_name'),title:val('m_title'),phone:val('m_phone'),role:val('m_role'),status:val('m_st'),password:document.getElementById('m_pw').value,perms:pm};
+ if(!MEDIT&&!/^[a-z0-9][a-z0-9_.-]{3,29}$/.test(p.login_id))return toast('아이디는 영문 소문자·숫자 4~30자예요',true);
+ if(!MEDIT&&p.password.length<8)return toast('처음 비밀번호는 8자 이상이에요',true);
+ if(p.password&&p.password.length<8)return toast('비밀번호는 8자 이상이에요',true);
+ try{await rpc('qo_my_member_save',{p:p});toast('저장했어요');MEDIT=null;MPERM=null;await load(true);}catch(e){toast('저장 실패: '+e.message,true);}}
+function vMsetl(){
+ if(!myCan('settle'))return '<h1>정산</h1><div class="card"><p class="muted" style="margin:0">정산 화면은 대표와, 대표가 허용한 사람만 볼 수 있어요.</p></div>';
+ return '<h1>정산</h1><p class="subt">대표와, 대표가 [직원·직급]에서 허용한 사람만 이 메뉴가 보여요.</p><div class="card"><h3>정산 시스템</h3><p class="muted" style="margin:0">정산 연동이 준비되면 이 자리에 열려요. (지금은 자리만 잡아둔 화면)</p></div>';
+}
+function vMtax(){
+ if(!myCan('tax'))return '<h1>세금계산서 발행</h1><div class="card"><p class="muted" style="margin:0">세금계산서 화면은 대표와, 대표가 허용한 사람만 볼 수 있어요.</p></div>';
+ return '<h1>세금계산서 발행</h1><p class="subt">대표와, 대표가 [직원·직급]에서 허용한 사람만 이 메뉴가 보여요.</p><div class="card"><h3>세금계산서</h3><p class="muted" style="margin:0">세금계산서 발행 기능이 준비되면 이 자리에 열려요. (지금은 자리만 잡아둔 화면)</p></div>';
+}
+function myNav(){var o=[],lg=myCan('teams')||myCan('meta');CNAV.forEach(function(n){if(n[0]==='mconn'){if(lg)o.push(['mlogin','🔓','로그인 시도']);if(ME.role!=='staff')o.push(n);}else if(n[0]==='mem'){if(myCan('mem'))o.push(n);if(myCan('settle'))o.push(['msetl','🧾','정산']);if(myCan('tax'))o.push(['mtax','📑','세금계산서 발행']);}else if(n[0]==='mlog'){if(myCan('log'))o.push(n);}else o.push(n);});if(rzOn()&&myCan('route'))o.splice(1,0,['mroute','🗺️','라우트 지도']);if(cfOn()&&myCan('cafe'))o.splice(1,0,['mcafe','📣','구인 홍보']);return o;}
+function vMpw(){
+ var h='<h1>내 계정</h1><p class="subt">'+esc(ME.name)+' · <span class="mono">'+esc(ME.login_id)+'</span></p>';
+ if(ME.must_change)h+='<div class="help warn"><b>운영팀이 비밀번호를 초기화했어요.</b> 받은 임시 비밀번호를 “지금 비밀번호”에 넣고 새 비밀번호로 바꿔주세요. 바꾸기 전에는 다른 화면을 쓸 수 없어요.</div>';
+ h+='<div class="grid g2" style="max-width:980px"><div class="card"><h3>비밀번호 바꾸기</h3><div class="grid" style="gap:10px">'+fld('지금 비밀번호','<input id="pw0" type="password" autocomplete="current-password">')+fld('새 비밀번호 (8자 이상)','<input id="pw1" type="password" autocomplete="new-password">')+fld('새 비밀번호 확인','<input id="pw2" type="password" autocomplete="new-password">')+'<button class="btn pri" onclick="chPw()">바꾸기</button></div></div>';
+ h+='<div class="card"><h3>👆 지문·얼굴 로그인</h3>';
+ if(!window.PublicKeyCredential)h+='<p class="muted">이 브라우저는 지문·얼굴 로그인을 지원하지 않아요. 휴대폰(크롬·사파리)이나 지문 센서가 있는 PC에서 써주세요.</p>';
+ else h+='<p class="muted" style="margin-top:-4px;line-height:1.6">이 기기를 등록하면 다음부터 비밀번호 없이 <b>지문·얼굴 확인만으로</b> 로그인해요. 기기마다 한 번씩 등록해요 (최대 5대).</p><button class="btn pri" onclick="bioReg()">이 기기 등록하기</button>';
+ h+='<div id="biolist" style="margin-top:12px"></div></div></div>';
+ setTimeout(bioList,0);
+ return h;
+}
+async function chPw(){var a=document.getElementById('pw0').value,b=document.getElementById('pw1').value,c=document.getElementById('pw2').value;if(b.length<8)return toast('새 비밀번호는 8자 이상이에요',true);if(b!==c)return toast('새 비밀번호 확인이 달라요',true);
+ try{await rpc('qo_my_change_pw',{p_old:a,p_new:b});toast('비밀번호를 바꿨어요');['pw0','pw1','pw2'].forEach(function(i){document.getElementById(i).value='';});if(ME.must_change){ME.must_change=false;location.hash=MODE==='company'?'my':'dash';}}catch(e){toast(e.message,true);}}
+
+/* ── 지문·얼굴 로그인 (WebAuthn: 지문은 기기 안에서만 확인되고 서버로 가지 않아요) ── */
+function b64u(buf){var b=new Uint8Array(buf),s='';for(var i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+function ub64(t){t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';var s=atob(t),b=new Uint8Array(s.length);for(var i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return b;}
+function bioSaved(){try{var v=JSON.parse(localStorage.getItem('qo_bio')||'null');return v&&v.cred&&v.tok?v:null;}catch(e){return null;}}
+function devLabel(){var u=navigator.userAgent;return /iPhone/.test(u)?'아이폰':/iPad/.test(u)?'아이패드':/Android/.test(u)?'안드로이드':/Mac/.test(u)?'맥':/Windows/.test(u)?'윈도우 PC':'기기';}
+async function bioReg(){
+ try{if(!window.PublicKeyCredential)throw new Error('지원하지 않는 브라우저예요');
+  var ok=await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();if(!ok)return toast('이 기기에는 지문·얼굴 인식이 없거나 꺼져 있어요',true);
+  var cr=await navigator.credentials.create({publicKey:{rp:{name:'QUICKOPS',id:location.hostname},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:ME.login_id,displayName:ME.name||ME.login_id},challenge:crypto.getRandomValues(new Uint8Array(32)),
+   pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},timeout:60000}});
+  var cid=b64u(cr.rawId);var tok=await rpc('qo_bio_register',{p_cred_id:cid,p_label:devLabel()});
+  try{localStorage.setItem('qo_bio',JSON.stringify({cred:cid,tok:tok,login_id:ME.login_id}));}catch(e){}
+  toast('이 기기를 등록했어요. 다음부터 지문으로 로그인돼요');bioList();
+ }catch(e){toast(e.name==='NotAllowedError'?'등록을 취소했어요':'등록 실패: '+e.message,true);}}
+async function bioList(){var el=document.getElementById('biolist');if(!el)return;try{var l=await rpc('qo_bio_list');var mine=bioSaved();
+ el.innerHTML=l.length?l.map(function(d){return row(esc(d.label||'기기')+' <small class="muted">· 등록 '+new Date(d.created_at).toLocaleDateString('ko-KR')+(d.last_used?' · 최근 '+new Date(d.last_used).toLocaleDateString('ko-KR'):'')+'</small>','<a href="javascript:void(0)" onclick="bioDel(\''+d.id+'\')">삭제</a>');}).join(''):'<p class="muted" style="margin:0">등록된 기기가 없어요.</p>';}catch(e){el.textContent='';}}
+async function bioDel(id){if(!confirm('이 기기의 지문 로그인을 지울까요?'))return;try{await rpc('qo_bio_remove',{p_id:id});toast('지웠어요');bioList();}catch(e){toast(e.message,true);}}
+async function doBio(){var e=document.getElementById('l_err');e.textContent='';var v=bioSaved();if(!v)return;
+ try{await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rpId:location.hostname,allowCredentials:[{type:'public-key',id:ub64(v.cred)}],userVerification:'required',timeout:60000}});
+  var r=await rpc('qo_bio_login',{p_cred_id:v.cred,p_token:v.tok});if(r&&r.err){e.textContent=r.err;if(/없어요/.test(r.err)){try{localStorage.removeItem('qo_bio');}catch(x){}}return;}
+  ME=r;document.getElementById('gbox').className='box';await enter();
+ }catch(x){e.textContent=x.name==='NotAllowedError'?'지문 확인을 취소했어요':'지문 로그인 실패: '+x.message;}}
+
+/* ── 계정 관리 (운영자): 비밀번호 보기·초기화 ── */
+function modal(html){var m=document.getElementById('qomodal');if(!m){m=document.createElement('div');m.id='qomodal';m.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.55);display:grid;place-items:center;z-index:60;padding:16px';document.body.appendChild(m);}
+ m.innerHTML='<div class="card" style="width:min(420px,100%)">'+html+'</div>';m.style.display='grid';m.onclick=function(ev){if(ev.target===m)closeModal();};}
+function closeModal(){var m=document.getElementById('qomodal');if(m){m.innerHTML='';m.style.display='none';}}
+function acc(id){return (SU.accounts||[]).find(function(a){return a.id===id;})||{};}
+function askReveal(id){var a=acc(id);modal('<h3>🔒 비밀번호 보기 · '+esc(a.login_id)+'</h3><p class="muted" style="margin-top:-6px">확인을 위해 <b>운영자 비밀번호</b>를 한 번 더 넣어주세요. 볼 때마다 기록이 남아요.</p>'+fld('운영자 비밀번호','<input id="rv_pw" type="password" autocomplete="current-password" onkeydown="if(event.key===\'Enter\')doReveal(\''+id+'\')">')+'<div class="err" id="rv_err" style="color:var(--bad);font-weight:700;min-height:18px;margin-top:6px"></div><div class="row"><button class="btn pri" onclick="doReveal(\''+id+'\')">보기</button><button class="btn" onclick="closeModal()">닫기</button></div>');setTimeout(function(){var i=document.getElementById('rv_pw');if(i)i.focus();},50);}
+async function doReveal(id){var e=document.getElementById('rv_err');try{var r=await rpc('qo_admin_reveal_pw',{p_account:id,p_my_pw:document.getElementById('rv_pw').value});if(r.err){e.textContent=r.err;return;}
+ modal('<h3>🔑 '+esc(r.login_id)+'</h3>'+row('아이디','<span class="mono">'+esc(r.login_id)+'</span>')+row('비밀번호','<span class="mono" style="font-size:16px">'+esc(r.password)+'</span>')+'<p class="muted">30초 뒤 자동으로 닫혀요.</p><button class="btn" onclick="closeModal()">닫기</button>');setTimeout(closeModal,30000);}catch(x){e.textContent=x.message;}}
+async function doReset(id){var a=acc(id);if(!confirm(a.login_id+' 비밀번호를 초기화할까요?\n임시 비밀번호가 만들어지고, 그 계정은 다음 로그인 때 새 비밀번호로 바꿔야 해요. 등록된 지문 로그인도 지워져요.'))return;
+ try{var r=await rpc('qo_admin_reset_pw',{p_account:id});modal('<h3>✅ 초기화 완료</h3>'+row('아이디','<span class="mono">'+esc(r.login_id)+'</span>')+row('임시 비밀번호','<span class="mono" style="font-size:16px">'+esc(r.password)+'</span>')+'<p class="muted" style="line-height:1.6">이 임시 비밀번호를 업체 대표에게 전달해주세요. 로그인하면 바로 새 비밀번호로 바꾸게 돼요.</p><button class="btn" onclick="closeModal()">닫기</button>');await load(false);}catch(x){toast('실패: '+x.message,true);}}
+function acctBtns(a){return '<a href="javascript:void(0)" onclick="askReveal(\''+a.id+'\')">비번 보기</a> · <a href="javascript:void(0)" onclick="doReset(\''+a.id+'\')">초기화</a>';}
+function vAcct(){
+ var h='<h1>계정 관리</h1><p class="subt">모든 업체의 QUICKOPS 계정이에요. <b>비번 보기</b>는 운영자 비밀번호를 한 번 더 확인한 뒤 보여주고, 볼 때마다 변경 기록에 남아요. <b>초기화</b>하면 임시 비밀번호가 나오고, 그 계정은 다음 로그인 때 새 비밀번호로 바꿔야 해요.</p>';
+ h+=tfMgrCard();
+ h+='<div class="card"><div class="tw"><table><thead><tr><th>업체</th><th>이름</th><th>아이디</th><th>직급</th><th>상태</th><th>지문</th><th>마지막 로그인</th><th>비밀번호</th></tr></thead><tbody>';
+ var list=(SU.accounts||[]).slice().sort(function(x,y){return (x.company_id>y.company_id?1:-1)||(x.role==='owner'?-1:1);});
+ if(!list.length)h+='<tr><td colspan="8" class="muted">계정이 없어요</td></tr>';
+ list.forEach(function(a){var c=co(a.company_id)||{};var meRow=ME&&a.id===ME.id;
+  h+='<tr><td><b>'+esc(c.name||a.company_id)+'</b>'+(c.is_owner?' <span class="pill acc">본사</span>':'')+'</td><td>'+esc(a.name)+'</td><td class="mono">'+esc(a.login_id)+'</td><td>'+(c.is_owner&&a.role==='owner'?pill('acc','운영자'):pill(a.role==='owner'?'acc':a.role==='manager'?'ok':'unk',ROLE[a.role]))+'</td>'+
+   '<td>'+(a.status==='active'?pill('ok','사용'):a.status==='pending'?pill('warn','승인 대기'):pill('unk','중지'))+(a.locked?' '+pill('bad','잠김'):'')+(a.must_change?' '+pill('warn','비번 변경 대기'):'')+'</td><td>'+(a.devices?'👆 '+a.devices+'대':'—')+'</td><td class="muted">'+(a.last_login?new Date(a.last_login).toLocaleString('ko-KR'):'—')+'</td>'+
+   '<td>'+(meRow?'<a href="#mpw">내 계정에서 변경</a>':acctBtns(a))+'</td></tr>';});
+ return h+'</tbody></table></div></div>';
+}
+
+function vMlog(){if(!myCan('log'))return '<h1>변경 기록</h1><div class="card"><p class="muted" style="margin:0">이 화면은 대표와, 대표가 허용한 사람만 볼 수 있어요.</p></div>';var h='<h1>변경 기록</h1><p class="subt">우리 업체에서 일어난 로그인·변경 기록이에요. (비밀번호는 기록되지 않아요)</p><div class="card"><div class="tw"><table><thead><tr><th>시각</th><th>누가</th><th>무엇을</th><th>내용</th></tr></thead><tbody>';
+ (D.audit||[]).forEach(function(a){h+='<tr><td class="mono" style="white-space:nowrap">'+new Date(a.at).toLocaleString('ko-KR')+'</td><td>'+esc(a.actor)+'</td><td><b>'+esc(a.action)+'</b></td><td class="muted" style="word-break:break-all">'+esc(a.detail)+'</td></tr>';});
+ return h+'</tbody></table></div></div>';}
+
+/* ── 5. 로고·아이콘 ── */
+var NEWLOGO=null;
+function vBrand(){
+ var c=co(SELCO);if(!c)return '<h1>로고·아이콘</h1>';
+ var b=by(D.branding,c.id)[0]||{};
+ var h='<h1>로고·아이콘</h1><p class="subt">기사들 휴대폰 홈 화면에 보이는 <b>앱 아이콘과 이름</b>을 업체별로 정해요. 업체 대표 화면은 QUICKOPS, 기사 앱 아이콘은 각 업체 로고를 따라가요.</p>'+coTabs();
+ if(c.is_owner)h+='<div class="help">팀플렉스 앱은 지금 쓰는 아이콘(tf-512.png)을 그대로 유지해요. 여기서 바꾼 값은 <b>업체별 주소(/c/업체코드/) 단계</b>에서 적용돼요.</div>';
+ h+='<div class="grid g2"><div class="card"><h3>설정</h3>'+
+  fld('앱 이름 (홈 화면에 보이는 이름)','<input id="b_name" value="'+esc(b.app_name||'')+'" maxlength="20" oninput="brandPreview()">')+'<div style="height:10px"></div>'+
+  fld('대표 색','<div class="row"><input id="b_color" type="color" value="'+esc(b.color||'#3b5bfd')+'" style="width:60px;height:36px;padding:2px" oninput="brandPreview()"><span class="muted">상단바·버튼 색</span></div>')+'<div style="height:10px"></div>'+
+  fld('로고 파일 (PNG·JPG, 정사각형 권장)','<input id="b_file" type="file" accept="image/png,image/jpeg,image/webp" onchange="brandFile(this)">')+
+  '<div class="row" style="margin-top:14px"><button class="btn pri" onclick="saveBrand()">저장</button><small class="muted">아이폰 180·안드로이드 192/512 크기는 자동으로 만들어져요</small></div></div>'+
+  '<div class="card"><h3>미리보기</h3><div class="icons" id="b_icons"></div><div style="height:16px"></div><div class="phone" id="b_phone"></div></div></div>';
+ return h;
+}
+function brandSrc(){var c=co(SELCO);var b=by(D.branding,c.id)[0]||{};var lp=NEWLOGO||b.logo_path||'';if(lp&&!/^data:|^https?:|^\//.test(lp))lp='/'+lp;return lp;}
+function brandPreview(){var el=document.getElementById('b_icons');if(!el)return;var c=co(SELCO);var nm=val('b_name')||c.name,col=val('b_color')||'#3b5bfd',src=brandSrc();
+ var ic=function(sz,r,l){return '<div class="icn"><div class="im" style="width:'+sz+'px;height:'+sz+'px;border-radius:'+r+'px;background-color:'+esc(col)+';'+(src?'background-image:url(\''+esc(src)+'\')':'')+'">'+(src?'':esc(nm.slice(0,1)))+'</div>'+l+'</div>';};
+ el.innerHTML=ic(60,14,'아이폰 180')+ic(56,28,'안드로이드 192')+ic(88,20,'설치 화면 512');
+ var apps=['📞','💬','📷','🗺️','','📅','⚙️','🎵'];
+ document.getElementById('b_phone').innerHTML=apps.map(function(a,i){if(i===4)return '<div class="ap"><span style="background-color:'+esc(col)+';'+(src?'background-image:url(\''+esc(src)+'\')':'')+'">'+(src?'':esc(nm.slice(0,1)))+'</span>'+esc(nm.length>7?nm.slice(0,7)+'…':nm)+'</div>';return '<div class="ap"><span>'+a+'</span>앱</div>';}).join('');}
+function brandFile(inp){var f=inp.files&&inp.files[0];if(!f)return;if(f.size>8*1024*1024)return toast('8MB 이하 파일을 올려주세요',true);
+ var img=new Image();img.onload=function(){var out=null;[512,384,256].some(function(S){var cv=document.createElement('canvas');cv.width=cv.height=S;var x=cv.getContext('2d');var s=Math.min(img.width,img.height);x.drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,S,S);out=cv.toDataURL('image/png');return out.length<650000;});
+  NEWLOGO=out;URL.revokeObjectURL(img.src);brandPreview();toast('로고를 불러왔어요. 저장을 눌러야 반영돼요');};
+ img.onerror=function(){toast('이미지를 읽을 수 없어요',true);};img.src=URL.createObjectURL(f);}
+async function saveBrand(){var c=co(SELCO);try{await rpc('qo_admin_set_branding',{p_company:c.id,p_app_name:val('b_name')||null,p_color:val('b_color')||null,p_logo:NEWLOGO});NEWLOGO=null;toast('저장했어요');await load(true);}catch(e){toast('저장 실패: '+e.message,true);}}
+
+/* ── 6. 요금제 ── */
+function vPlan(){
+ var h='<h1>요금제</h1><p class="subt">금액을 바꾸면 업체 관리의 청구 금액이 바로 다시 계산돼요. (VAT 별도) 카드 연 구독은 <b>N개월 값으로 12개월</b>, 현금 1년도 <b>N개월 값으로 12개월</b>이에요.</p>';
+ h+='<div class="grid g3">';
+ (D.plans||[]).forEach(function(p){var nf=(D.features||[]).filter(function(f){return !f.is_ops&&!f.is_own&&!f.is_opt&&(f.is_lock||(plan(f.min_plan).rank||99)<=p.rank);}).length;
+  var cnt=(D.companies||[]).filter(function(c){return c.plan===p.code;}).length;
+  h+='<div class="card"><h3>'+esc(p.name)+'<span class="r">업체 '+cnt+'곳 · 기능 '+nf+'개</span></h3>'+
+   fld('이름','<input id="p_n_'+p.code+'" value="'+esc(p.name)+'">')+'<div style="height:8px"></div>'+
+   fld('월 요금 (원)','<input id="p_m_'+p.code+'" type="number" step="1000" value="'+p.price_month+'" oninput="planCalc(\''+p.code+'\')">')+'<div style="height:8px"></div>'+
+   '<div class="grid g2">'+fld('카드 연 구독 (개월 값)','<input id="p_a_'+p.code+'" type="number" min="1" max="12" value="'+p.annual_months_paid+'" oninput="planCalc(\''+p.code+'\')">')+fld('현금 1년 (개월 값)','<input id="p_c_'+p.code+'" type="number" min="1" max="12" value="'+p.cash_months_paid+'" oninput="planCalc(\''+p.code+'\')">')+'</div>'+
+   '<div class="help" style="margin:12px 0" id="p_calc_'+p.code+'"></div><button class="btn pri" onclick="savePlan(\''+p.code+'\')">저장</button></div>';});
+ h+='</div><div class="help" style="margin-top:14px">정산 프로그램 단독: 영구 사용 50만 원 · 1주 수정 기간 · 이후 수정 1회 5만 원 · 구독 업체는 초기 세팅 무료 (엑셀 기준)</div>';
+ setTimeout(function(){(D.plans||[]).forEach(function(p){planCalc(p.code);});},0);
+ return h;
+}
+function planCalc(c){var m=+val('p_m_'+c)||0,a=+val('p_a_'+c)||0,k=+val('p_c_'+c)||0;var e=document.getElementById('p_calc_'+c);if(e)e.innerHTML='월 결제 <b>'+won(m)+'</b><br>카드 연 구독 <b>'+won(m*a)+'</b> (월 환산 '+won(Math.round(m*a/12))+')<br>현금 1년 <b>'+won(m*k)+'</b> (월 환산 '+won(Math.round(m*k/12))+')';}
+async function savePlan(c){var m=parseInt(val('p_m_'+c),10),a=parseInt(val('p_a_'+c),10),k=parseInt(val('p_c_'+c),10);
+ if(!(m>0)||!(a>=1&&a<=12)||!(k>=1&&k<=12))return toast('금액과 개월 수를 확인해주세요',true);
+ try{await rpc('qo_admin_set_plan',{p_code:c,p_name:val('p_n_'+c),p_price:m,p_annual:a,p_cash:k});toast('요금제를 저장했어요');await load(true);}catch(e){toast('저장 실패: '+e.message,true);}}
+
+/* ── 7. 정산 연동 ── */
+function vSetl(){
+ var h='<h1>정산 연동</h1><p class="subt">업체마다 정산서를 어떻게 앱에 올릴지 정해요.</p><div class="help"><b>통합 정산</b>: 하나로 통일된 정산 프로그램을 써요. 대표님이 업데이트하면 업체 PC에서 프로그램을 켤 때 자동으로 새 버전이 받아져요.<br><b>결과 파일 연동</b>: 업체가 쓰던 정산 프로그램을 그대로 쓰고, 나온 결과 엑셀만 앱에 올려요 (소원물류처럼 방식이 다른 곳 추천).<br><b>미사용</b>: 정산서 탭을 쓰지 않아요.</div>';
+ h+='<div class="card"><div class="tw"><table><thead><tr><th>업체</th><th>연동 방식</th><th>정산 프로그램 라이선스</th><th>마지막 변경</th></tr></thead><tbody>';
+ (D.companies||[]).forEach(function(c){var s=by(D.settlement,c.id)[0]||{mode:'none'};
+  h+='<tr><td><b>'+esc(c.name)+'</b></td><td><div class="seg">'+[['builtin','통합 정산'],['file','결과 파일 연동'],['none','미사용']].map(function(m){return '<button class="'+(s.mode===m[0]?'on':'')+'" onclick="setSetl(\''+c.id+'\',\''+m[0]+'\','+(!!s.has_license)+')">'+m[1]+'</button>';}).join('')+'</div></td>'+
+   '<td><label class="row"><input type="checkbox" '+(s.has_license?'checked':'')+' onchange="setSetl(\''+c.id+'\',\''+s.mode+'\',this.checked)"> 보유</label></td><td class="muted">'+(s.updated_at?new Date(s.updated_at).toLocaleString('ko-KR'):'—')+'</td></tr>';});
+ return h+'</tbody></table></div></div>';
+}
+async function setSetl(id,mode,lic){var c=co(id);if(c.is_owner&&mode!=='builtin'&&!confirm('팀플렉스 정산 연동 방식을 바꿀까요?'))return render();
+ try{await rpc('qo_admin_set_settlement',{p_company:id,p_mode:mode,p_license:lic});toast('저장했어요');await load(true);}catch(e){toast('저장 실패: '+e.message,true);}}
+
+/* ── 8. 새 감지 전환 ── */
+function vS3(){
+ var hb=ndHb(),inf=(hb&&hb.info)||{},cm=inf.cmp||{};
+ var h='<h1>새 감지 방식 전환</h1><p class="subt">지금 운영 감지(방을 열어서 화면을 읽는 방식) 옆에서 <b>새 방식(방을 열지 않고 글 번호로 바로 읽는 방식)</b>을 같이 돌리면서 결과를 비교하고 있어요. 새 방식은 지금 <b>읽기만</b> 해서 기사들은 아무것도 느끼지 못해요.</p>';
+ h+='<div class="grid g4" style="margin-bottom:14px">'+kpi('새 방식 상태',hb?(hb.age_s<60?'🟢 작동 중':'🟡 신호 늦음'):'—','마지막 신호 '+(hb?ago(hb.age_s):'—'))+kpi('새 방식이 읽은 글',(cm.new_count!=null?cm.new_count:inf.seen||0)+'건','보는 방 '+(inf.rooms||0)+'곳')+kpi('평균 감지 속도',cm.new_avg!=null?cm.new_avg+'초':'집계 중','95%가 '+(cm.new_p95!=null?cm.new_p95+'초':'—')+' 안에 감지')+kpi('새 방식이 놓친 글',cm.prod_only_n!=null?cm.prod_only_n+'건':'집계 중','운영이 처리한 글 중 새 방식이 못 잡은 글')+'</div>';
+ h+='<div class="grid g2"><div class="card"><h3>운영과 비교</h3>'+row('운영이 처리 대상으로 잡은 글 (같은 방)',cm.prod_count!=null?cm.prod_count+'건':'—')+row('둘 다 잡은 글',cm.both!=null?cm.both+'건':'—')+row('운영 평균 처리 시점',cm.prod_avg!=null?cm.prod_avg+'초':'—')+row('새 방식 평균',cm.new_avg!=null?cm.new_avg+'초':'—')+row('오류',inf.errs?pill('warn',inf.errs+'회 (자동 재시도)'):pill('ok','0'))+'<p class="muted" style="margin:10px 0 0;line-height:1.6">새 방식은 방의 <b>모든 글</b>을 읽고, 운영은 그중 <b>인입·요청처럼 처리할 글</b>만 기록해요. 그래서 중요한 건 ‘새 방식이 놓친 글 = 0건’이에요. 새 감지는 재시작하면 건수를 0부터 다시 세요.<br>비교 기준 시각 '+esc(cm.at||'—')+'</p></div>';
+ h+='<div class="card"><h3>전환 순서</h3><ol class="chk" style="margin:0;padding-left:18px;line-height:1.6">'+
+  '<li>✅ 새 방식 병행 시작 (읽기 전용, 시험 계정)</li>'+
+    '<li>'+(hb&&hb.worker==="newdetect_tf"?'✅':'⏳')+' 팀플렉스 공식 계정으로 <b>감시하는 방 전체</b> 병행 (여전히 읽기 전용)</li>'+
+  '<li>'+(cm.prod_only_n===0&&cm.both>0?'🟡 진행 중':'⏳')+' 놓친 글 0건 확인 (하루 이상)</li>'+
+  '<li>⏳ 새 방식이 기사 알림·팀즈 답글 담당 → 기존 방식은 5분 간격 <b>예비</b>로 남김</li>'+
+  '<li>⏳ 일주일 이상 문제없으면 기존 방식 정리</li></ol>'+
+  '<div class="help" style="margin:12px 0 0">문제가 생기면 언제든 <b>기존 방식이 그대로 담당</b>하도록 되돌려요. 기존 방식은 전환이 끝날 때까지 꺼지지 않아요.</div></div></div>';
+ return h;
+}
+
+/* ── 9. 변경 기록 ── */
+function vLog(){
+ var h='<h1>변경 기록</h1><p class="subt">QUICKOPS에서 바꾼 모든 내용이 남아요. (비밀번호는 기록되지 않아요)</p><div class="card"><div class="tw"><table><thead><tr><th>시각</th><th>누가</th><th>업체</th><th>무엇을</th><th>내용</th></tr></thead><tbody>';
+ (D.audit||[]).forEach(function(a){var c=co(a.company_id);h+='<tr><td class="mono" style="white-space:nowrap">'+new Date(a.at).toLocaleString('ko-KR')+'</td><td>'+esc(a.actor)+'</td><td>'+esc(c?c.name:(a.company_id||'전체'))+'</td><td><b>'+esc(a.action)+'</b></td><td class="muted" style="max-width:520px;word-break:break-all">'+esc(a.detail)+'</td></tr>';});
+ return h+'</tbody></table></div></div>';
+}
+/* [r34] */ if('serviceWorker' in navigator){try{navigator.serviceWorker.register('/quickops_sw.js',{scope:'/quickops'});}catch(e){}}
+/* ── [r28] 앱으로 설치: 크롬·엣지(PC·안드로이드)는 설치 창, 아이폰은 '홈 화면에 추가' 안내 ── */
+(function(){var dp=null;
+ function ios(){return /iphone|ipad|ipod/i.test(navigator.userAgent);}
+ function alone(){try{return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||!!navigator.standalone;}catch(e){return false;}}
+ function inst(){if(dp){dp.prompt();dp.userChoice.then(function(){dp=null;paint();});}else if(ios()){alert('아이폰·아이패드: 사파리 아래쪽 [공유] 버튼 → [홈 화면에 추가]를 누르면 QUICKOPS 앱이 생겨요.');}}
+ function paint(){['meOut','gbox'].forEach(function(hid,i){var h=document.getElementById(hid),id='qoInst'+i,e=document.getElementById(id);
+   if(!h||alone()||(!dp&&!ios())){if(e)e.remove();return;}
+   if(!e){e=document.createElement('div');e.id=id;e.style.cssText=i?'text-align:center;margin-top:12px':'margin-top:8px';h.parentNode.insertBefore(e,h.nextSibling);
+    var b=document.createElement('button');b.className='btn sm';b.textContent='📲 앱으로 설치';if(!i)b.style.cssText='background:#1e293b;color:#e2e8f0;border-color:#334155';b.onclick=inst;e.appendChild(b);}});}
+ window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;paint();});
+ window.addEventListener('appinstalled',function(){dp=null;paint();try{toast('QUICKOPS 앱이 설치됐어요');}catch(e){}});
+ setInterval(paint,2500);setTimeout(paint,800);
+})();
+
+boot();
+</script>
+<script>/* [r50] 라우트 사진: 지도 위에서 드래그로 범위를 직접 그려서 저장 (화면 그대로·저장 크기는 비율별로 같게)
+   - 사진 틀 중에도 라우트 체크/해제 가능 (예전엔 막혀서 다른 메뉴 갔다 와야 했음) */
+(function(){
+var OUT={f:0,p:[4,5,1080,'세로'],s:[1,1,1080,'정사각'],l:[4,3,1440,'가로']};
+RZ.FR.f=[4,3,1440,'자유'];
+function W(){var F=RZ.fr;if(F.r!=='f')return RZ.FR[F.r][2];var R=F.rect;if(!R)return 1440;var w=R.w>=R.h?1440:Math.round(1440*R.w/R.h);return Math.max(600,Math.min(2000,w));}
+RZ.outW=W;
+var _paint=RZ.paint;
+RZ.paint=function(){_paint.apply(RZ,arguments);if(RZ.fr&&!RZ._syncing){var a=RZ.chk.join(','),b=(RZ.fr.ids||[]).join(',');if(a!==b){RZ.fr.ids=RZ.chk.slice();RZ._syncing=1;try{if(!RZ.fr.ids.length)RZ.frameEnd();else RZ.frameDraw(false);}finally{RZ._syncing=0;}}}};
+RZ.toggle=function(id){if(RZ.draw||RZ.edit)return;var i=RZ.chk.indexOf(id);if(i<0)RZ.chk.push(id);else RZ.chk.splice(i,1);RZ.paint();RZ.side();if(RZ.chk.length&&!RZ.fr)RZ.fitSel();};
+RZ.bz=function(){if(RZ.edit||RZ.draw){toast('하던 것을 먼저 지도 위 [완료] 또는 [취소] 해주세요',true);return true;}return false;};
+RZ.shot=function(ids){ids=(ids||[]).filter(function(id){return RZ.zones.some(function(z){return z.id===id;});});if(!ids.length||RZ._shooting||RZ.bz())return;
+ if(RZ.fr)RZ.frameEnd();RZ.chk=ids.slice();RZ.paint();RZ.side();RZ.fitSel();
+ RZ.fr={ids:ids,r:(RZ._fr_r&&OUT.hasOwnProperty(RZ._fr_r)?RZ._fr_r:'l'),mode:'draw',rect:null};RZ.qload();RZ.frameDraw(false);};
+RZ.frameBox=function(){if(RZ.fr&&RZ.fr.r==='f')RZ.FR.f[2]=W();var el=document.getElementById('rzmap'),mw=el.clientWidth,mh=el.clientHeight,R=RZ.fr&&RZ.fr.rect;if(!R)return {mw:mw,mh:mh,l:0,t:0,w:0,h:0,bh:0};var w=Math.round(R.w),h=Math.round(R.h);return {mw:mw,mh:mh,l:Math.round(R.l),t:Math.round(R.t),w:w,h:h,bh:Math.round(w*190/W())};};
+RZ.topY=function(){var b=document.getElementById('rzban');return (b&&b.classList.contains('on')?b.offsetTop+b.offsetHeight:0)+8;};
+RZ.frameMask=function(f){var host=document.getElementById('rzmap').parentNode,o=document.getElementById('rzfr');if(!o){o=document.createElement('div');o.id='rzfr';o.style.cssText='position:absolute;inset:0;z-index:3;pointer-events:none';host.appendChild(o);}
+ var L=document.getElementById('rzdl');if(!L){L=document.createElement('div');L.id='rzdl';L.style.cssText='position:absolute;inset:0;z-index:2;touch-action:none;cursor:crosshair';host.appendChild(L);RZ.dlBind(L);}
+ L.style.pointerEvents=RZ.fr&&RZ.fr.mode==='draw'?'auto':'none';
+ if(!RZ.fr||!RZ.fr.rect){o.innerHTML=RZ.fr&&RZ.fr.mode==='draw'?'<div style="position:absolute;left:50%;top:'+(RZ.topY()+40)+'px;transform:translateX(-50%);background:rgba(15,23,42,.88);color:#fff;border-radius:12px;padding:10px 16px;font-weight:800;font-size:14px;white-space:nowrap">✍️ 사진으로 남길 범위를 지도 위에서 드래그하세요</div>':'';return;}
+ var m='background:rgba(15,23,42,.45);position:absolute;',T=Math.max(0,f.t-f.bh-4);
+ o.innerHTML='<div style="'+m+'left:0;top:0;right:0;height:'+T+'px"></div><div style="'+m+'left:0;top:'+(f.t+f.h)+'px;right:0;bottom:0"></div><div style="'+m+'left:0;top:'+T+'px;width:'+f.l+'px;height:'+(f.t+f.h-T)+'px"></div><div style="'+m+'left:'+(f.l+f.w)+'px;top:'+T+'px;right:0;height:'+(f.t+f.h-T)+'px"></div>'+
+  '<div id="rzbp" style="position:absolute;left:'+f.l+'px;top:'+T+'px;width:'+f.w+'px;height:'+f.bh+'px;overflow:hidden;border-radius:4px 4px 0 0"></div>'+
+  '<div style="position:absolute;left:'+f.l+'px;top:'+f.t+'px;width:'+f.w+'px;height:'+f.h+'px;border:3px solid #fff;box-shadow:0 0 0 1px #0f172a;border-radius:4px;box-sizing:border-box"></div>'+
+  '<div style="position:absolute;left:'+(f.l+f.w-8)+'px;top:'+(f.t+f.h+6)+'px;transform:translateX(-100%);background:rgba(15,23,42,.85);color:#fff;font-size:11.5px;font-weight:700;border-radius:6px;padding:2px 7px;white-space:nowrap">저장 '+W()+'×'+Math.round(W()*f.h/f.w)+' + 위 띠</div>';
+ RZ.bandDraw();};
+RZ.dlBind=function(L){var st=null;
+ function pt(e){var r=L.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top,mw:r.width,mh:r.height};}
+ L.addEventListener('pointerdown',function(e){if(!RZ.fr||RZ.fr.mode!=='draw')return;var p=pt(e);if(p.y<RZ.topY())return;st=p;L.setPointerCapture(e.pointerId);e.preventDefault();});
+ L.addEventListener('pointermove',function(e){if(!st)return;var p=pt(e),F=RZ.fr,top=RZ.topY(),x=Math.max(0,Math.min(p.mw,p.x)),y=Math.max(top,Math.min(p.mh,p.y)),dx=x-st.x,dy=y-st.y,w=Math.abs(dx),h=Math.abs(dy);
+  if(F.r!=='f'){var R=RZ.FR[F.r],k=R[0]/R[1];if(w/k>=h)h=w/k;else w=h*k;}
+  var l=dx<0?st.x-w:st.x,t=dy<0?st.y-h:st.y;if(l<0){w+=l;l=0;}if(t<top){h-=top-t;t=top;}if(l+w>p.mw)w=p.mw-l;if(t+h>p.mh)h=p.mh-t;
+  if(F.r!=='f'){var R2=RZ.FR[F.r],k2=R2[0]/R2[1];if(w/k2>h)w=h*k2;else h=w/k2;if(dx<0)l=st.x-w;if(dy<0)t=st.y-h;}
+  F.rect={l:l,t:t,w:Math.max(1,w),h:Math.max(1,h)};RZ.frameMask(RZ.frameBox());});
+ function up(){if(!st)return;st=null;var R=RZ.fr&&RZ.fr.rect;if(R&&(R.w<60||R.h<60)){RZ.fr.rect=null;toast('범위가 너무 작아요 — 조금 더 크게 드래그해 주세요',true);}RZ.frameDraw(false);}
+ L.addEventListener('pointerup',up);L.addEventListener('pointercancel',up);
+ L.addEventListener('wheel',function(e){if(!RZ.map)return;e.preventDefault();RZ.map.setLevel(RZ.map.getLevel()+(e.deltaY>0?1:-1));},{passive:false});};
+RZ.frameMode=function(m){if(!RZ.fr)return;RZ.fr.mode=m;RZ.frameDraw(false);};
+RZ.frameRatio=function(r){if(!RZ.fr)return;RZ._fr_r=RZ.fr.r=r;var R=RZ.fr.rect;if(R&&r!=='f'){var k=RZ.FR[r][0]/RZ.FR[r][1],cx=R.l+R.w/2,cy=R.t+R.h/2,a=Math.sqrt(R.w*R.h),w=a*Math.sqrt(k),h=a/Math.sqrt(k);RZ.fr.rect={l:cx-w/2,t:cy-h/2,w:w,h:h};}RZ.frameDraw(false);};
+RZ.frameFit=function(){RZ.fitSel();};
+RZ.frameDraw=function(){if(!RZ.fr)return;var b=document.getElementById('rzban');b.classList.add('on');var F=RZ.fr,qd=RZ.qd&&RZ.qd.r?RZ.qd:null,sm=(document.getElementById('rzmap')||{}).clientWidth<=600;
+ var on=' style="background:#fff;color:#0f172a"',ip='type="number" inputmode="numeric" min="1" max="99999" style="width:'+(sm?62:86)+'px;padding:6px 8px;border-radius:8px;border:0;font-size:15px"',sel='style="padding:6px;border-radius:8px;border:0;font-size:14px;font-weight:700"';
+ var h=(sm?'':'<b>📷 사진 범위 정하기</b> · <b>✍️ 범위 그리기</b>에서 지도 위를 드래그 · 지도를 옮기려면 <b>✋ 지도 움직이기</b> (＋− 확대는 언제든) · 오른쪽 목록에서 라우트를 체크·해제해도 돼요')+
+  '<div class="r2"'+(sm?' style="margin-top:0"':'')+'>'+['f','p','s','l'].map(function(k){return '<button onclick="RZ.frameRatio(\''+k+'\')"'+(F.r===k?on:'')+'>'+RZ.FR[k][3]+'</button>';}).join('')+
+  '<button onclick="RZ.frameMode(\'draw\')"'+(F.mode==='draw'?on:'')+'>✍️ 범위 그리기</button><button onclick="RZ.frameMode(\'move\')"'+(F.mode==='move'?on:'')+'>✋ 지도 움직이기</button>'+
+  '<button onclick="RZ.frameEnd()">취소</button><button class="p" onclick="RZ.frameGo()"'+(F.rect?'':' style="opacity:.45"')+'>📷 이 범위로 저장</button></div>'+
+  '<div class="r2" style="align-items:center"><b style="color:#e9cf9b">평균 수량</b>'+(sm?'<select '+sel+' onchange="RZ.qmode(this.value)">'+[['none','넣지 않음'],['range','○ ~ ○건'],['one','○건'],['auto','앱 수량 자동']].map(function(m){return '<option value="'+m[0]+'"'+(F.qm===m[0]?' selected':'')+(m[0]==='auto'&&!qd?' disabled':'')+'>'+m[1]+'</option>';}).join('')+'</select>':
+   [['none','넣지 않음'],['range','○ ~ ○건'],['one','○건'],['auto','앱 수량 자동']].map(function(m){return '<button onclick="RZ.qmode(\''+m[0]+'\')"'+(F.qm===m[0]?on:(m[0]==='auto'&&!qd?' style="opacity:.45"':''))+'>'+m[1]+'</button>';}).join(''));
+ if(F.qm==='range')h+='<input '+ip+' placeholder="120" value="'+esc(F.qa||'')+'" oninput="RZ.fr.qa=this.value;RZ.qsave();RZ.bandDraw()"> ~ <input '+ip+' placeholder="150" value="'+esc(F.qb||'')+'" oninput="RZ.fr.qb=this.value;RZ.qsave();RZ.bandDraw()"> 건';
+ if(F.qm==='one')h+='<input '+ip+' placeholder="500" value="'+esc(F.q1||'')+'" oninput="RZ.fr.q1=this.value;RZ.qsave();RZ.bandDraw()"> 건';
+ if(F.qm==='auto'&&qd){var A=RZ.qsum(F.ids,F.bs);h+='<select '+sel+' onchange="RZ.fr.bs=this.value;RZ.qsave();RZ.frameDraw()"><option value="m"'+(F.bs!=='a'?' selected':'')+'>최근 달 '+RZ.ym(qd.base)+'</option><option value="a"'+(F.bs==='a'?' selected':'')+'>올해 평균</option></select><b style="color:#fde68a">= '+A.tot.toLocaleString()+'건</b>'+(A.miss.length?' <span style="color:#fca5a5;font-size:12px">자료 없음 '+esc(A.miss.join(','))+'</span>':'');}
+ h+='</div>';b.innerHTML=h;RZ.frameMask(RZ.frameBox());};
+RZ.frameGo=function(){if(!RZ.fr)return;if(!RZ.fr.rect)return toast('먼저 지도 위에서 사진 범위를 드래그해 주세요',true);var q=RZ.qval();if(q&&q.err)return toast(q.err,true);
+ var f=RZ.frameBox(),Wo=W();if(Wo/f.w>8)return toast('범위가 너무 작아요 — 지도를 ＋로 확대한 뒤 다시 그려주세요',true);
+ var c=RZ.map.getProjection().coordsFromContainerPoint(new kakao.maps.Point(f.l+f.w/2,f.t+f.h/2));
+ var v={lat:+c.getLat().toFixed(7),lng:+c.getLng().toFixed(7),level:RZ.map.getLevel(),w:f.w,h:f.h,W:Wo};if(q){v.qa=q.a;if(q.b)v.qb=q.b;if(q.s)v.qs=q.s;}var ids=RZ.fr.ids.slice();RZ.frameEnd();RZ.shotGo(ids,v);};
+var _end=RZ.frameEnd;RZ.frameEnd=function(){_end.apply(RZ,arguments);var L=document.getElementById('rzdl');if(L)L.remove();};
+})();
+</script>
+<script>/* [r51] 사진 범위: 기본 '자유'(가로·세로 마음대로) + 그린 네모의 가장자리·모서리를 끌어서 넓이·높이 따로 조절, 안쪽을 끌면 네모 이동 */
+(function(){
+var _shot=RZ.shot;
+RZ.shot=function(ids){if(!RZ._fr_r51){RZ._fr_r='f';RZ._fr_r51=1;}_shot.call(RZ,ids);};
+var _fd=RZ.frameDraw;RZ.frameDraw=function(){_fd.apply(RZ,arguments);var b=document.getElementById('rzban');if(b&&b.firstChild&&b.firstChild.nodeName==='B'){var x=b.innerHTML;b.innerHTML=x.replace('에서 지도 위를 드래그','에서 지도 위를 드래그 · <b>네모 가장자리·모서리를 끌면 넓이·높이 따로 조절</b>, 안쪽을 끌면 이동');}var m=RZ.frameBox&&RZ.fr&&RZ.fr.rect;};
+var _mask=RZ.frameMask;
+RZ.frameMask=function(f){_mask.call(RZ,f);var o=document.getElementById('rzfr');if(!o||!RZ.fr||!RZ.fr.rect||RZ.fr.mode!=='draw')return;
+ var H=[[0,0],[.5,0],[1,0],[0,.5],[1,.5],[0,1],[.5,1],[1,1]];
+ o.insertAdjacentHTML('beforeend',H.map(function(p){return '<div style="position:absolute;left:'+(f.l+f.w*p[0]-7)+'px;top:'+(f.t+f.h*p[1]-7)+'px;width:14px;height:14px;background:#fff;border:2px solid #4f46e5;border-radius:4px;box-sizing:border-box"></div>';}).join(''));};
+RZ.dlBind=function(L){var st=null;
+ function pt(e){var r=L.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top,mw:r.width,mh:r.height};}
+ function hit(p){var R=RZ.fr&&RZ.fr.rect;if(!R)return null;var g=window.innerWidth<=600?18:11,x=p.x,y=p.y,inX=x>R.l-g&&x<R.l+R.w+g,inY=y>R.t-g&&y<R.t+R.h+g;if(!inX||!inY)return null;
+  var e=(Math.abs(x-R.l)<g?'w':'')+(Math.abs(x-R.l-R.w)<g?'e':''),v=(Math.abs(y-R.t)<g?'n':'')+(Math.abs(y-R.t-R.h)<g?'s':'');if(e||v)return v+e;
+  if(x>R.l&&x<R.l+R.w&&y>R.t&&y<R.t+R.h)return 'move';return null;}
+ var CUR={n:'ns-resize',s:'ns-resize',e:'ew-resize',w:'ew-resize',ne:'nesw-resize',sw:'nesw-resize',nw:'nwse-resize',se:'nwse-resize',move:'move'};
+ L.addEventListener('pointerdown',function(e){if(!RZ.fr||RZ.fr.mode!=='draw')return;var p=pt(e);if(p.y<RZ.topY())return;var h=hit(p),R=RZ.fr.rect;
+  st={p:p,h:h||'new',r:R?{l:R.l,t:R.t,w:R.w,h:R.h}:null};L.setPointerCapture(e.pointerId);e.preventDefault();});
+ L.addEventListener('pointermove',function(e){var p=pt(e);if(!st){if(RZ.fr&&RZ.fr.mode==='draw'){var h=hit(p);L.style.cursor=h?CUR[h]:'crosshair';}return;}
+  var F=RZ.fr,top=RZ.topY(),x=Math.max(0,Math.min(p.mw,p.x)),y=Math.max(top,Math.min(p.mh,p.y)),lk=F.r!=='f'?RZ.FR[F.r][0]/RZ.FR[F.r][1]:0,r;
+  if(st.h==='new'){var dx=x-st.p.x,dy=y-st.p.y,w=Math.abs(dx),hh=Math.abs(dy);if(lk){if(w/lk>=hh)hh=w/lk;else w=hh*lk;}r={l:dx<0?st.p.x-w:st.p.x,t:dy<0?st.p.y-hh:st.p.y,w:w,h:hh};}
+  else if(st.h==='move'){var o=st.r;r={l:Math.max(0,Math.min(p.mw-o.w,o.l+x-st.p.x)),t:Math.max(top,Math.min(p.mh-o.h,o.t+y-st.p.y)),w:o.w,h:o.h};}
+  else{var o2=st.r,L2=o2.l,T2=o2.t,R2=o2.l+o2.w,B2=o2.t+o2.h;if(st.h.indexOf('w')>=0)L2=Math.min(x,R2-40);if(st.h.indexOf('e')>=0)R2=Math.max(x,L2+40);if(st.h.indexOf('n')>=0)T2=Math.min(y,B2-40);if(st.h.indexOf('s')>=0)B2=Math.max(y,T2+40);
+   r={l:L2,t:T2,w:R2-L2,h:B2-T2};if(lk){if(st.h==='n'||st.h==='s')r.w=r.h*lk;else r.h=r.w/lk;}}
+  if(r.l<0){r.w+=r.l;r.l=0;}if(r.t<top){r.h-=top-r.t;r.t=top;}if(r.l+r.w>p.mw)r.w=p.mw-r.l;if(r.t+r.h>p.mh)r.h=p.mh-r.t;
+  F.rect={l:r.l,t:r.t,w:Math.max(1,r.w),h:Math.max(1,r.h)};RZ.frameMask(RZ.frameBox());});
+ function up(){if(!st)return;st=null;var R=RZ.fr&&RZ.fr.rect;if(R&&(R.w<60||R.h<60)){RZ.fr.rect=null;toast('범위가 너무 작아요 — 조금 더 크게 드래그해 주세요',true);}RZ.frameDraw(false);}
+ L.addEventListener('pointerup',up);L.addEventListener('pointercancel',up);
+ L.addEventListener('wheel',function(e){if(!RZ.map)return;e.preventDefault();RZ.map.setLevel(RZ.map.getLevel()+(e.deltaY>0?1:-1));},{passive:false});};
+})();
+</script>
+</body>
+</html>
