@@ -312,7 +312,7 @@ function lgAlert(){try{
 var KAKAO_JS_KEY='44dfca7e04fbeab03c032fdfda264910';
 var RZC=['#3b5bfd','#ef4444','#10b981','#f59e0b','#8b5cf6','#ec4899','#0ea5e9','#84cc16','#64748b','#b45309'];
 function rzOn(){return MODE==='company'?!!(D&&D.cfg&&D.cfg.features&&D.cfg.features.qo_route):MODE!=='tf';}
-var RZ={co:null,map:null,zones:[],sel:null,draw:null,edit:null,shown:[],tmp:[],can:false,busy:false,
+var RZ={chk:[],SC:['#2563eb','#dc2626','#16a34a','#f59e0b','#9333ea','#db2777','#0891b2','#65a30d','#ea580c','#475569'],co:null,map:null,zones:[],sel:null,draw:null,edit:null,shown:[],tmp:[],can:false,busy:false,
  sdk:function(){if(window.kakao&&kakao.maps&&kakao.maps.LatLng)return Promise.resolve();if(RZ._p)return RZ._p;
   RZ._p=new Promise(function(ok,no){var s=document.createElement('script');s.src='https://dapi.kakao.com/v2/maps/sdk.js?appkey='+KAKAO_JS_KEY+'&autoload=false&libraries=services';s.onload=function(){try{kakao.maps.load(ok);}catch(e){no(e);}};s.onerror=function(){RZ._p=null;no(new Error('카카오 지도를 불러오지 못했어요'));};document.head.appendChild(s);});return RZ._p;},
  keep:function(){var c=MODE==='company'?ME.company_id:SELCO;return !!(RZ.map&&RZ.co===c&&document.getElementById('rzmap')&&document.getElementById('rzmap').firstChild);},
@@ -332,13 +332,13 @@ var RZ={co:null,map:null,zones:[],sel:null,draw:null,edit:null,shown:[],tmp:[],c
    '<div class="rzw"><div class="rzm"><div id="rzmap"></div><div class="rzban" id="rzban"></div><div class="rzz"><button onclick="RZ.zoom(-1)" aria-label="확대">+</button><button onclick="RZ.zoom(1)" aria-label="축소">−</button></div>'+
    '<div class="rzq"><input id="rzq" placeholder="지역·주소·아파트 이름으로 찾기" onkeydown="if(event.key===\'Enter\')RZ.find()"><button onclick="RZ.find()">찾기</button></div></div><div class="rzs" id="rzside"><p class="muted">지도를 불러오는 중…</p></div></div>';},
  fit:function(){var w=document.querySelector('.rzw');if(!w)return;var top=w.getBoundingClientRect().top;var h=Math.max(window.innerWidth<=900?520:420,Math.floor(window.innerHeight-top-(window.innerWidth<=600?8:14)));w.style.height=h+'px';if(RZ.map)RZ.map.relayout();},
- mount:function(){var c=MODE==='company'?ME.company_id:SELCO;var el=document.getElementById('rzmap');if(!el)return;RZ.fit();if(!RZ._rs){RZ._rs=1;window.addEventListener('resize',function(){clearTimeout(RZ._rt);RZ._rt=setTimeout(RZ.fit,120);});}
+ mount:function(){var c=MODE==='company'?ME.company_id:SELCO;var el=document.getElementById('rzmap');if(!el)return;if(RZ.co!==c)RZ.chk=[];RZ.fit();if(!RZ._rs){RZ._rs=1;window.addEventListener('resize',function(){clearTimeout(RZ._rt);RZ._rt=setTimeout(RZ.fit,120);});}
   RZ.sdk().then(function(){var K=kakao.maps;RZ.co=c;RZ.sel=null;RZ.draw=null;RZ.edit=null;RZ.shown=[];RZ.tmp=[];
    RZ.map=new K.Map(el,{center:new K.LatLng(37.5665,126.978),level:7});
    K.event.addListener(RZ.map,'click',function(e){if(RZ.draw){RZ.draw.push([e.latLng.getLat(),e.latLng.getLng()]);RZ.pv();}});
    window.addEventListener('resize',function(){if(RZ.map)RZ.map.relayout();});
    return RZ.load(true);}).catch(function(e){var s=document.getElementById('rzside');if(s)s.innerHTML='<div class="help warn">'+esc(e.message||e)+'</div>';});},
- load:function(fit){return rpc('qo_route_zones',{p_company:MODE==='company'?null:RZ.co}).then(function(r){RZ.zones=(r&&r.zones)||[];RZ.paint();RZ.side();
+ load:function(fit){return rpc('qo_route_zones',{p_company:MODE==='company'?null:RZ.co}).then(function(r){RZ.zones=(r&&r.zones)||[];RZ.chk=RZ.chk.filter(function(id){return RZ.zones.some(function(z){return z.id===id;});});RZ.paint();RZ.side();
    if(fit&&RZ.zones.length){var b=new kakao.maps.LatLngBounds();RZ.zones.forEach(function(z){z.polygon.forEach(function(p){b.extend(new kakao.maps.LatLng(p[0],p[1]));});});RZ.map.setBounds(b,40,40,40,40);}
   }).catch(function(e){var s=document.getElementById('rzside');if(s)s.innerHTML='<div class="help warn">'+esc(e.message)+'</div>';});},
  LL:function(p){return new kakao.maps.LatLng(p[0],p[1]);},
@@ -347,24 +347,31 @@ var RZ={co:null,map:null,zones:[],sel:null,draw:null,edit:null,shown:[],tmp:[],c
  find:function(){var q=(document.getElementById('rzq')||{}).value||'';if(!q.trim()||!RZ.map)return;
   new kakao.maps.services.Places().keywordSearch(q,function(d,st){if(st===kakao.maps.services.Status.OK&&d[0]){RZ.map.setLevel(4);RZ.map.setCenter(new kakao.maps.LatLng(+d[0].y,+d[0].x));}else{
    new kakao.maps.services.Geocoder().addressSearch(q,function(a,s2){if(s2===kakao.maps.services.Status.OK&&a[0]){RZ.map.setLevel(4);RZ.map.setCenter(new kakao.maps.LatLng(+a[0].y,+a[0].x));}else toast('찾는 곳이 없어요',true);});}});},
- paint:function(){var K=kakao.maps;RZ.shown.forEach(function(o){o.setMap(null);});RZ.shown=[];
-  RZ.zones.forEach(function(z){if(RZ.edit&&RZ.edit.id===z.id)return;var on=RZ.sel===z.id;
-   var pg=new K.Polygon({map:RZ.map,path:z.polygon.map(RZ.LL),strokeWeight:on?4:3,strokeColor:z.color,strokeOpacity:1,fillColor:z.color,fillOpacity:on?.25:.14});
-   K.event.addListener(pg,'click',function(){if(!RZ.draw&&!RZ.edit){RZ.sel=z.id;RZ.paint();RZ.side();}});
-   var el=document.createElement('div');el.className='rzlb';el.style.background=z.color;el.textContent=z.code;el.onclick=function(){if(!RZ.draw&&!RZ.edit){RZ.sel=z.id;RZ.paint();RZ.side();}};
-   RZ.shown.push(pg,new K.CustomOverlay({map:RZ.map,position:RZ.ctr(z.polygon),content:el,yAnchor:.5,clickable:true}));});},
+ scol:function(id){var i=RZ.chk.indexOf(id);return i<0?null:RZ.SC[i%RZ.SC.length];},
+ toggle:function(id){if(RZ.draw||RZ.edit)return;var i=RZ.chk.indexOf(id);if(i<0)RZ.chk.push(id);else RZ.chk.splice(i,1);RZ.paint();RZ.side();},
+ paint:function(){var K=kakao.maps;RZ.shown.forEach(function(o){o.setMap(null);});RZ.shown=[];var any=RZ.chk.length>0;   /* [r38] 고른 것만 진하게 */
+  RZ.zones.forEach(function(z){if(RZ.edit&&RZ.edit.id===z.id)return;var sc=RZ.scol(z.id),on=!!sc||RZ.sel===z.id,dim=any&&!sc;var col=sc||(dim?'#94a3b8':z.color);
+   var pg=new K.Polygon({map:RZ.map,path:z.polygon.map(RZ.LL),strokeWeight:sc?5:(dim?2:3),strokeColor:col,strokeOpacity:dim?.7:1,strokeStyle:dim?'shortdash':'solid',fillColor:col,fillOpacity:sc?.28:(dim?.04:.14),zIndex:sc?3:1});
+   K.event.addListener(pg,'click',function(){RZ.toggle(z.id);});
+   var el=document.createElement('div');el.className='rzlb';el.style.background=col;if(dim){el.style.opacity='.55';el.style.fontSize='11px';}el.textContent=z.code;el.onclick=function(){RZ.toggle(z.id);};
+   RZ.shown.push(pg,new K.CustomOverlay({map:RZ.map,position:RZ.ctr(z.polygon),content:el,yAnchor:.5,clickable:true,zIndex:sc?3:1}));});},
  side:function(){var s=document.getElementById('rzside');if(!s)return;var z=RZ.zones.find(function(x){return x.id===RZ.sel;});
   if(z){var h='<button class="rzb g" onclick="RZ.sel=null;RZ.paint();RZ.side()">← 구역 목록</button>';
-   var shot='<button class="rzb" style="background:#0f172a" onclick="RZ.shot(\''+z.id+'\')">📷 이 구역 사진으로 저장</button>';
+   var shot='<button class="rzb" style="background:#0f172a" onclick="RZ.shot([\''+z.id+'\'])">📷 이 라우트만 사진으로 저장</button>';
    if(!RZ.can){s.innerHTML=h+'<h3 style="margin:6px 0">'+esc(z.code)+'</h3><div class="help">'+esc(z.memo||'설명 없음').replace(/\n/g,'<br>')+'</div>'+shot;return;}
    s.innerHTML=h+'<b>구역 정보</b><label>라우트 이름</label><input id="rzf_c" maxlength="30" value="'+esc(z.code)+'"><label>색상</label><div class="rzc">'+RZC.map(function(c){return '<button type="button" data-c="'+c+'" class="'+(c===z.color?'on':'')+'" style="background:'+c+'"></button>';}).join('')+'</div>'+
     '<label>구역 설명 (구인공고용 · 동네·아파트·특이사항)</label><textarea id="rzf_m" maxlength="1000">'+esc(z.memo||'')+'</textarea>'+
     shot+'<button class="rzb" onclick="RZ.save(\''+z.id+'\')">저장</button><button class="rzb g" onclick="RZ.startEdit(\''+z.id+'\')">경계 수정 (점 끌어서 옮기기)</button><button class="rzb r" id="rzdel" onclick="RZ.del(\''+z.id+'\',this)">구역 삭제</button>'+
     '<p class="muted" style="font-size:12px">마지막 수정: '+esc(z.updated_by||'')+' · '+(z.updated_at?new Date(z.updated_at).toLocaleString('ko-KR'):'')+'</p>';
    RZ._col=z.color;s.querySelectorAll('.rzc button').forEach(function(b){b.onclick=function(){RZ._col=b.dataset.c;s.querySelectorAll('.rzc button').forEach(function(x){x.classList.toggle('on',x===b);});};});return;}
-  s.innerHTML='<b style="font-size:16px">라우트 구역 '+RZ.zones.length+'개</b><p class="muted" style="margin:2px 0 0;font-size:12.5px">구인공고 때 보여줄 라우트 구역이에요. 구역을 누르면 이름·색·설명을 바꿀 수 있어요.</p>'+
-   (RZ.can?'<button class="rzb" onclick="RZ.startDraw()">＋ 새 구역 그리기</button>':'')+
-   (RZ.zones.length?RZ.zones.map(function(x){return '<button class="rzit" onclick="RZ.pick(\''+x.id+'\')"><i style="background:'+x.color+'"></i><div><b>'+esc(x.code)+'</b><small>'+esc((x.memo||'').split('\n')[0].slice(0,32))+'</small></div></button>';}).join(''):'<p class="muted">아직 구역이 없어요. 아래 검색으로 동네를 찾은 뒤 [＋ 새 구역 그리기]를 눌러 보세요.</p>');},
+  var n=RZ.chk.length;   /* [r38] 고르기·사진 */
+  var top=n?'<div style="background:#eef2ff;border:1px solid #c7d2fe;border-radius:12px;padding:10px;margin:6px 0 10px"><b style="color:#3730a3">'+n+'개 골랐어요</b> <span class="muted" style="font-size:12px">— 고른 라우트만 진하게 보여요</span>'+
+    '<button class="rzb" style="background:#0f172a;margin-top:8px" onclick="RZ.shot(RZ.chk.slice())">📷 고른 라우트만 사진으로 저장</button><div style="display:flex;gap:6px"><button class="rzb g" style="margin:0" onclick="RZ.fitSel()">고른 곳 크게 보기</button><button class="rzb g" style="margin:0" onclick="RZ.chk=[];RZ.paint();RZ.side()">선택 해제</button></div></div>'
+   :'<p class="muted" style="font-size:12.5px;margin:6px 0 8px">사진에 넣을 라우트를 <b>지도에서 누르거나 ☐</b>를 눌러 고르세요. 고른 순서대로 색이 달라져요.</p>'+(RZ.zones.length>1?'<button class="rzb g" style="margin:0 0 8px" onclick="RZ.chk=RZ.zones.map(function(z){return z.id;});RZ.paint();RZ.side()">전체 고르기</button>':'');
+  s.innerHTML='<b style="font-size:16px">라우트 구역 '+RZ.zones.length+'개</b>'+(RZ.can?'<button class="rzb" style="margin:8px 0 2px" onclick="RZ.startDraw()">＋ 새 구역 그리기</button>':'')+top+
+   (RZ.zones.length?RZ.zones.map(function(x){var sc=RZ.scol(x.id);return '<div style="display:flex;gap:6px;align-items:stretch;margin-bottom:8px"><button onclick="RZ.toggle(\''+x.id+'\')" aria-label="'+esc(x.code)+' 고르기" style="flex:none;width:44px;border-radius:12px;border:2px solid '+(sc||'#cbd5e1')+';background:'+(sc||'#fff')+';color:#fff;font-size:20px;font-weight:900;cursor:pointer">'+(sc?'✓':'')+'</button>'+
+     '<button class="rzit'+(sc?' on':'')+'" style="margin:0" onclick="RZ.pick(\''+x.id+'\')"><i style="background:'+(sc||x.color)+'"></i><div><b>'+esc(x.code)+'</b><small>'+esc((x.memo||'').split('\n')[0].slice(0,30))+'</small></div><em style="margin-left:auto;font-style:normal;font-size:11px;color:#64748b">수정 ›</em></button></div>';}).join(''):'<p class="muted">아직 구역이 없어요. 위 검색으로 동네를 찾은 뒤 [＋ 새 구역 그리기]를 눌러 보세요.</p>');},
+ fitSel:function(){var b=new kakao.maps.LatLngBounds(),k=0;RZ.zones.forEach(function(z){if(RZ.chk.indexOf(z.id)>=0)z.polygon.forEach(function(p){b.extend(RZ.LL(p));k++;});});if(k)RZ.map.setBounds(b,40,40,40,40);},
  pick:function(id){RZ.sel=id;var z=RZ.zones.find(function(x){return x.id===id;});if(z){var b=new kakao.maps.LatLngBounds();z.polygon.forEach(function(p){b.extend(RZ.LL(p));});RZ.map.setBounds(b,50,50,50,50);}RZ.paint();RZ.side();},
  startDraw:function(){RZ.sel=null;RZ.draw=[];RZ.paint();RZ.side();RZ.pv();},
  startEdit:function(id){var z=RZ.zones.find(function(x){return x.id===id;});RZ.edit={id:id,code:z.code,color:z.color,pts:z.polygon.map(function(p){return p.slice();}),orig:z.polygon.map(function(p){return p.slice();})};RZ.paint();RZ.pv();},
@@ -390,14 +397,15 @@ var RZ={co:null,map:null,zones:[],sel:null,draw:null,edit:null,shown:[],tmp:[],c
   RZ.put({id:id,code:c,color:RZ._col||z.color,memo:document.getElementById('rzf_m').value,polygon:z.polygon},'저장했어요');},
  put:function(p,msg,after){if(RZ.busy)return;RZ.busy=true;if(MODE!=='company')p.company=RZ.co;
   rpc('qo_route_zone_save',{p:p}).then(function(id){toast(msg);if(after)after(id);return RZ.load(false);}).catch(function(e){toast('저장 실패: '+e.message,true);RZ.paint();RZ.side();}).then(function(){RZ.busy=false;});},
- shot:function(id){var z=RZ.zones.find(function(x){return x.id===id;});if(!z||RZ._shooting)return;RZ._shooting=1;
-  var ov=document.createElement('div');ov.className='rzov';ov.innerHTML='<div class="bx"><div style="font-size:36px">📷</div><b>'+esc(z.code)+' 구역 사진을 만들고 있어요…</b><p class="muted" style="font-size:12.5px">5~15초 걸려요</p></div>';document.body.appendChild(ov);
+ shot:function(ids){ids=(ids||[]).filter(function(id){return RZ.zones.some(function(z){return z.id===id;});});if(!ids.length||RZ._shooting)return;RZ._shooting=1;   /* [r38] 고른 라우트 여러 개를 한 장으로 */
+  var zs=ids.map(function(id){return RZ.zones.find(function(z){return z.id===id;});}),cols=zs.map(function(z){return RZ.scol(z.id)||z.color;}),names=zs.map(function(z){return z.code;}).join(', ');
+  var ov=document.createElement('div');ov.className='rzov';ov.innerHTML='<div class="bx"><div style="font-size:36px">📷</div><b>'+esc(names)+' 사진을 만들고 있어요…</b><p class="muted" style="font-size:12.5px">5~15초 걸려요</p></div>';document.body.appendChild(ov);
   var co=MODE==='company'?null:RZ.co,t0=Date.now();
   function fin(html){RZ._shooting=0;ov.innerHTML='<div class="bx">'+html+'<button class="rzb g" onclick="this.closest(\'.rzov\').remove()">닫기</button></div>';}
-  rpc('qo_route_shot_req',{p_zone:id,p_company:co}).then(function(rid){
+  rpc('qo_route_shot_req2',{p_zones:ids,p_colors:cols,p_company:co}).then(function(rid){
    (function poll(){setTimeout(function(){rpc('qo_route_shot_get',{p_id:rid,p_company:co}).then(function(r){
-    if(r.status==='done'){var fn=(z.code||'route').replace(/[^0-9A-Za-z가-힣_-]/g,'')+'_라우트.png';
-     fin('<img src="'+esc(r.url)+'" alt="'+esc(z.code)+' 구역 사진"><button class="rzb" onclick="RZ.dl(\''+esc(r.url)+'\',\''+esc(fn)+'\')">⬇ 사진 내려받기</button><p class="muted" style="font-size:12px;margin:0 0 4px">휴대폰은 사진을 꾹 눌러 저장해도 돼요</p>');}
+    if(r.status==='done'){var fn=zs.map(function(z){return (z.code||'').replace(/[^0-9A-Za-z가-힣_-]/g,'');}).join('_').slice(0,60)+'_라우트.png';
+     fin('<img src="'+esc(r.url)+'" alt="'+esc(names)+' 라우트 사진"><button class="rzb" onclick="RZ.dl(\''+esc(r.url)+'\',\''+esc(fn)+'\')">⬇ 사진 내려받기</button><p class="muted" style="font-size:12px;margin:0 0 4px">휴대폰은 사진을 꾹 눌러 저장해도 돼요</p>');}
     else if(r.status==='fail'||r.status==='expired'||Date.now()-t0>60000)fin('<b>사진을 만들지 못했어요</b><p class="muted">'+esc(r.err||'시간 초과 — 잠시 뒤 다시 눌러주세요')+'</p>');
     else poll();}).catch(function(e){fin('<b>사진 만들기 실패</b><p class="muted">'+esc(e.message)+'</p>');});},2000);})();
   }).catch(function(e){fin('<b>사진 만들기 실패</b><p class="muted">'+esc(e.message)+'</p>');});},
