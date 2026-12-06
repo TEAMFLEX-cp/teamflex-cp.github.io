@@ -313,6 +313,7 @@ var KAKAO_JS_KEY='44dfca7e04fbeab03c032fdfda264910';
 var RZC=['#3b5bfd','#ef4444','#10b981','#f59e0b','#8b5cf6','#ec4899','#0ea5e9','#84cc16','#64748b','#b45309'];
 function rzOn(){return MODE==='company'?!!(D&&D.cfg&&D.cfg.features&&D.cfg.features.qo_route):MODE!=='tf';}
 var RZ={chk:[],SC:['#2563eb','#dc2626','#16a34a','#f59e0b','#9333ea','#db2777','#0891b2','#65a30d','#ea580c','#475569'],co:null,map:null,zones:[],sel:null,draw:null,edit:null,shown:[],tmp:[],can:false,busy:false,
+ bz:function(){if(RZ.edit||RZ.draw){toast('하던 것을 먼저 지도 위 [완료] 또는 [취소] 해주세요',true);return true;}return false;},   /* [r41] */
  sdk:function(){if(window.kakao&&kakao.maps&&kakao.maps.LatLng)return Promise.resolve();if(RZ._p)return RZ._p;
   RZ._p=new Promise(function(ok,no){var s=document.createElement('script');s.src='https://dapi.kakao.com/v2/maps/sdk.js?appkey='+KAKAO_JS_KEY+'&autoload=false&libraries=services';s.onload=function(){try{kakao.maps.load(ok);}catch(e){no(e);}};s.onerror=function(){RZ._p=null;no(new Error('카카오 지도를 불러오지 못했어요'));};document.head.appendChild(s);});return RZ._p;},
  keep:function(){var c=MODE==='company'?ME.company_id:SELCO;return !!(RZ.map&&RZ.co===c&&document.getElementById('rzmap')&&document.getElementById('rzmap').firstChild);},
@@ -378,8 +379,8 @@ var RZ={chk:[],SC:['#2563eb','#dc2626','#16a34a','#f59e0b','#9333ea','#db2777','
      '<button class="rzit'+(sc?' on':'')+'" style="margin:0" onclick="RZ.pick(\''+x.id+'\')"><i style="background:'+(sc||x.color)+'"></i><div><b>'+esc(x.code)+'</b><small>'+esc((x.memo||'').split('\n')[0].slice(0,30))+'</small></div><em style="margin-left:auto;font-style:normal;font-size:11px;color:#64748b">수정 ›</em></button></div>';}).join(''):'<p class="muted">아직 구역이 없어요. 위 검색으로 동네를 찾은 뒤 [＋ 새 구역 그리기]를 눌러 보세요.</p>');},
  fitSel:function(){var b=new kakao.maps.LatLngBounds(),k=0;RZ.zones.forEach(function(z){if(RZ.chk.indexOf(z.id)>=0)RZ.pts(z).forEach(function(p){b.extend(RZ.LL(p));k++;});});if(k)RZ.map.setBounds(b,40,40,40,40);},
  pick:function(id){RZ.sel=id;var z=RZ.zones.find(function(x){return x.id===id;});if(z){var b=new kakao.maps.LatLngBounds();RZ.pts(z).forEach(function(p){b.extend(RZ.LL(p));});RZ.map.setBounds(b,50,50,50,50);}RZ.paint();RZ.side();},
- startDraw:function(){RZ.sel=null;RZ.addTo=null;RZ._new=null;RZ._nf=null;RZ._col=null;RZ.draw=[];RZ.paint();RZ.side();RZ.pv();},
- addPart:function(id){RZ.addTo=id;RZ.draw=[];RZ.pv();RZ.side();},   /* [r39] 있는 라우트에 떨어진 부분 더 */
+ startDraw:function(){if(RZ.bz())return;RZ.sel=null;RZ.addTo=null;RZ._new=null;RZ._nf=null;RZ._col=null;RZ.draw=[];RZ.paint();RZ.side();RZ.pv();},
+ addPart:function(id){if(RZ.bz())return;RZ.addTo=id;RZ.draw=[];RZ.pv();RZ.side();},   /* [r39] 있는 라우트에 떨어진 부분 더 */
  moreNew:function(){RZ._nf={c:(document.getElementById('rzf_c')||{}).value||'',m:(document.getElementById('rzf_m')||{}).value||''};RZ.draw=[];RZ.pv();RZ.side();},
  partsHtml:function(z){var rs=RZ.R(z.polygon),h='<div style="border:1px dashed #cbd5e1;border-radius:12px;padding:10px;margin-top:10px"><b style="font-size:13px">구역 조각 '+rs.length+'개</b>'+(rs.length>1?' <span class="muted" style="font-size:12px">— 떨어진 부분도 한 라우트예요</span>':'')+
    '<button class="rzb g" style="margin:8px 0 4px" onclick="RZ.addPart(\''+z.id+'\')">＋ 떨어진 부분 더 그리기</button>';
@@ -395,7 +396,7 @@ var RZ={chk:[],SC:['#2563eb','#dc2626','#16a34a','#f59e0b','#9333ea','#db2777','
   RZ.busy=true;var co=MODE==='company'?null:RZ.co,p={id:z.id,code:z.code,color:z.color,memo:memo,polygon:RZ.pack(rs)};if(co)p.company=co;
   rpc('qo_route_zone_save',{p:p}).then(function(){return same.reduce(function(pr,x){return pr.then(function(){return rpc('qo_route_zone_delete',{p_id:x.id,p_company:co});});},Promise.resolve());})
    .then(function(){RZ.chk=RZ.chk.filter(function(c){return !same.some(function(x){return x.id===c;});});toast(z.code+' 하나로 합쳤어요');return RZ.load(false);}).catch(function(e){toast('합치기 실패: '+e.message,true);return RZ.load(false);}).then(function(){RZ.busy=false;});},
- startEdit:function(id){setTimeout(function(){RZ.side();},0);var z=RZ.zones.find(function(x){return x.id===id;});var rs=RZ.R(z.polygon);RZ.edit={id:id,code:z.code,color:z.color,rings:rs.map(function(r){return r.map(function(p){return p.slice();});}),orig:rs.map(function(r){return r.map(function(p){return p.slice();});})};RZ.paint();RZ.pv();},
+ startEdit:function(id){if(RZ.bz())return;setTimeout(function(){RZ.side();},0);var z=RZ.zones.find(function(x){return x.id===id;});var rs=RZ.R(z.polygon);RZ.edit={id:id,code:z.code,color:z.color,rings:rs.map(function(r){return r.map(function(p){return p.slice();});}),orig:rs.map(function(r){return r.map(function(p){return p.slice();});})};RZ.paint();RZ.pv();},
  pv:function(){var K=kakao.maps;RZ.tmp.forEach(function(o){o.setMap(null);});RZ.tmp=[];var col=RZ.edit?RZ.edit.color:'#4f46e5';
   var img=new K.MarkerImage('data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22"><circle cx="11" cy="11" r="8" fill="#fff" stroke="'+col+'" stroke-width="3"/></svg>'),new K.Size(22,22),{offset:new K.Point(11,11)});
   function ring(pts,dash,drag){if(pts.length>1)RZ.tmp.push(new K.Polygon({map:RZ.map,path:pts.map(RZ.LL),strokeWeight:3,strokeColor:col,strokeStyle:dash?'dash':'solid',fillColor:col,fillOpacity:.15}));
@@ -411,7 +412,8 @@ var RZ={chk:[],SC:['#2563eb','#dc2626','#16a34a','#f59e0b','#9333ea','#db2777','
  done:function(){if(RZ.draw){if(RZ.draw.length<3)return;var pts=RZ.draw;RZ.draw=null;RZ.endTmp();
    if(RZ.addTo){var z=RZ.zones.find(function(x){return x.id===RZ.addTo;});RZ.addTo=null;var rs=RZ.R(z.polygon).concat([pts]);RZ.put({id:z.id,code:z.code,color:z.color,memo:z.memo,polygon:RZ.pack(rs)},z.code+'에 떨어진 부분을 더했어요');return;}
    RZ._new=(RZ._new||[]).concat([pts]);RZ.newForm();return;}
-  var e=RZ.edit,z2=RZ.zones.find(function(x){return x.id===e.id;});RZ.edit=null;RZ.endTmp();RZ.put({id:z2.id,code:z2.code,color:z2.color,memo:z2.memo,polygon:RZ.pack(e.rings)},'경계를 고쳤어요');},
+  var e=RZ.edit,z2=RZ.zones.find(function(x){return x.id===e.id;});RZ.edit=null;RZ.endTmp();
+  if(!z2||JSON.stringify(RZ.R(z2.polygon).map(function(r){return r.length;}))!==JSON.stringify(e.orig.map(function(r){return r.length;}))){toast('그 사이 조각이 바뀌어서 이번 경계 수정은 저장하지 않았어요. 다시 [경계 수정]을 눌러주세요',true);RZ.paint();RZ.side();return;}   /* [r41] 덮어쓰기 막기 */RZ.put({id:z2.id,code:z2.code,color:z2.color,memo:z2.memo,polygon:RZ.pack(e.rings)},'경계를 고쳤어요');},
  newForm:function(){var s=document.getElementById('rzside'),f=RZ._nf||{c:'',m:''};if(!RZ._col)RZ._col=RZC[RZ.zones.length%RZC.length];RZ.endTmp();
   RZ._new.forEach(function(r){RZ.tmp.push(new kakao.maps.Polygon({map:RZ.map,path:r.map(RZ.LL),strokeWeight:3,strokeColor:'#4f46e5',strokeStyle:'dash',fillColor:'#4f46e5',fillOpacity:.15}));});
   s.innerHTML='<b>새 구역 저장</b> <span class="muted" style="font-size:12px">조각 '+RZ._new.length+'개</span><label>라우트 이름</label><input id="rzf_c" maxlength="30" placeholder="예: 853A" value="'+esc(f.c)+'"><label>구역 설명 (구인공고용)</label><textarea id="rzf_m" maxlength="1000" placeholder="예: 망원2동 · 아파트 위주 · 엘리베이터 있음">'+esc(f.m)+'</textarea>'+
