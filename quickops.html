@@ -1321,5 +1321,35 @@ RZ.frameGo=function(){if(!RZ.fr)return;if(!RZ.fr.rect)return toast('먼저 지�
 var _end=RZ.frameEnd;RZ.frameEnd=function(){_end.apply(RZ,arguments);var L=document.getElementById('rzdl');if(L)L.remove();};
 })();
 </script>
+<script>/* [r51] 사진 범위: 기본 '자유'(가로·세로 마음대로) + 그린 네모의 가장자리·모서리를 끌어서 넓이·높이 따로 조절, 안쪽을 끌면 네모 이동 */
+(function(){
+var _shot=RZ.shot;
+RZ.shot=function(ids){if(!RZ._fr_r51){RZ._fr_r='f';RZ._fr_r51=1;}_shot.call(RZ,ids);};
+var _fd=RZ.frameDraw;RZ.frameDraw=function(){_fd.apply(RZ,arguments);var b=document.getElementById('rzban');if(b&&b.firstChild&&b.firstChild.nodeName==='B'){var x=b.innerHTML;b.innerHTML=x.replace('에서 지도 위를 드래그','에서 지도 위를 드래그 · <b>네모 가장자리·모서리를 끌면 넓이·높이 따로 조절</b>, 안쪽을 끌면 이동');}var m=RZ.frameBox&&RZ.fr&&RZ.fr.rect;};
+var _mask=RZ.frameMask;
+RZ.frameMask=function(f){_mask.call(RZ,f);var o=document.getElementById('rzfr');if(!o||!RZ.fr||!RZ.fr.rect||RZ.fr.mode!=='draw')return;
+ var H=[[0,0],[.5,0],[1,0],[0,.5],[1,.5],[0,1],[.5,1],[1,1]];
+ o.insertAdjacentHTML('beforeend',H.map(function(p){return '<div style="position:absolute;left:'+(f.l+f.w*p[0]-7)+'px;top:'+(f.t+f.h*p[1]-7)+'px;width:14px;height:14px;background:#fff;border:2px solid #4f46e5;border-radius:4px;box-sizing:border-box"></div>';}).join(''));};
+RZ.dlBind=function(L){var st=null;
+ function pt(e){var r=L.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top,mw:r.width,mh:r.height};}
+ function hit(p){var R=RZ.fr&&RZ.fr.rect;if(!R)return null;var g=window.innerWidth<=600?18:11,x=p.x,y=p.y,inX=x>R.l-g&&x<R.l+R.w+g,inY=y>R.t-g&&y<R.t+R.h+g;if(!inX||!inY)return null;
+  var e=(Math.abs(x-R.l)<g?'w':'')+(Math.abs(x-R.l-R.w)<g?'e':''),v=(Math.abs(y-R.t)<g?'n':'')+(Math.abs(y-R.t-R.h)<g?'s':'');if(e||v)return v+e;
+  if(x>R.l&&x<R.l+R.w&&y>R.t&&y<R.t+R.h)return 'move';return null;}
+ var CUR={n:'ns-resize',s:'ns-resize',e:'ew-resize',w:'ew-resize',ne:'nesw-resize',sw:'nesw-resize',nw:'nwse-resize',se:'nwse-resize',move:'move'};
+ L.addEventListener('pointerdown',function(e){if(!RZ.fr||RZ.fr.mode!=='draw')return;var p=pt(e);if(p.y<RZ.topY())return;var h=hit(p),R=RZ.fr.rect;
+  st={p:p,h:h||'new',r:R?{l:R.l,t:R.t,w:R.w,h:R.h}:null};L.setPointerCapture(e.pointerId);e.preventDefault();});
+ L.addEventListener('pointermove',function(e){var p=pt(e);if(!st){if(RZ.fr&&RZ.fr.mode==='draw'){var h=hit(p);L.style.cursor=h?CUR[h]:'crosshair';}return;}
+  var F=RZ.fr,top=RZ.topY(),x=Math.max(0,Math.min(p.mw,p.x)),y=Math.max(top,Math.min(p.mh,p.y)),lk=F.r!=='f'?RZ.FR[F.r][0]/RZ.FR[F.r][1]:0,r;
+  if(st.h==='new'){var dx=x-st.p.x,dy=y-st.p.y,w=Math.abs(dx),hh=Math.abs(dy);if(lk){if(w/lk>=hh)hh=w/lk;else w=hh*lk;}r={l:dx<0?st.p.x-w:st.p.x,t:dy<0?st.p.y-hh:st.p.y,w:w,h:hh};}
+  else if(st.h==='move'){var o=st.r;r={l:Math.max(0,Math.min(p.mw-o.w,o.l+x-st.p.x)),t:Math.max(top,Math.min(p.mh-o.h,o.t+y-st.p.y)),w:o.w,h:o.h};}
+  else{var o2=st.r,L2=o2.l,T2=o2.t,R2=o2.l+o2.w,B2=o2.t+o2.h;if(st.h.indexOf('w')>=0)L2=Math.min(x,R2-40);if(st.h.indexOf('e')>=0)R2=Math.max(x,L2+40);if(st.h.indexOf('n')>=0)T2=Math.min(y,B2-40);if(st.h.indexOf('s')>=0)B2=Math.max(y,T2+40);
+   r={l:L2,t:T2,w:R2-L2,h:B2-T2};if(lk){if(st.h==='n'||st.h==='s')r.w=r.h*lk;else r.h=r.w/lk;}}
+  if(r.l<0){r.w+=r.l;r.l=0;}if(r.t<top){r.h-=top-r.t;r.t=top;}if(r.l+r.w>p.mw)r.w=p.mw-r.l;if(r.t+r.h>p.mh)r.h=p.mh-r.t;
+  F.rect={l:r.l,t:r.t,w:Math.max(1,r.w),h:Math.max(1,r.h)};RZ.frameMask(RZ.frameBox());});
+ function up(){if(!st)return;st=null;var R=RZ.fr&&RZ.fr.rect;if(R&&(R.w<60||R.h<60)){RZ.fr.rect=null;toast('범위가 너무 작아요 — 조금 더 크게 드래그해 주세요',true);}RZ.frameDraw(false);}
+ L.addEventListener('pointerup',up);L.addEventListener('pointercancel',up);
+ L.addEventListener('wheel',function(e){if(!RZ.map)return;e.preventDefault();RZ.map.setLevel(RZ.map.getLevel()+(e.deltaY>0?1:-1));},{passive:false});};
+})();
+</script>
 </body>
 </html>
