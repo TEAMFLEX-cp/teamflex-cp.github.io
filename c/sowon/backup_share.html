@@ -54,6 +54,10 @@
   .t-all{background:#e9f7ee;color:#2e7d32}.t-all.on{background:#2e7d32;color:#fff}
   .cbrow{display:flex;align-items:center;gap:10px;background:#f4f8fc;border:1.5px solid #cfe0f5;border-radius:11px;padding:11px;margin-top:8px;cursor:pointer}
   .cbrow input{width:20px;height:20px}
+  .dpk{position:relative}.dpk input{padding-right:34px}.dpk .x{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:#90a4ae;font-weight:900;cursor:pointer}.dpl{border:1.5px solid #d5e2f0;border-radius:10px;margin-top:5px;background:#fff;max-height:220px;overflow:auto}.dpl div{padding:10px 13px;font-size:14px;font-weight:800;color:#123a6b;border-bottom:1px solid #eef2f6;cursor:pointer}.dpl div:active,.dpl div:hover{background:#e8f2ff}.dpl .no{color:#90a4ae;font-weight:600;cursor:default}
+  .g2r{display:grid;grid-template-columns:1fr 1fr;gap:8px}.g2r label.f{margin-top:11px}
+  .minib{font-size:11.5px;font-weight:800;padding:4px 9px;border-radius:8px;border:1.5px solid #b39ddb;background:#f3e5f5;color:#5e35b1;cursor:pointer;float:right;margin-top:-3px}
+  .qbig{text-align:center;font-size:24px!important;font-weight:900!important;color:#0d47a1;border:2.5px solid #1565c0!important;background:#f5f9ff!important;padding:12px!important;letter-spacing:1px}
   .stp{display:flex;gap:8px;align-items:center;flex-wrap:nowrap;margin-top:8px}
   .stp button{width:52px;height:46px;border:1.5px solid #cfe0f5;border-radius:11px;background:#eef4ff;font-size:22px;font-weight:900;color:#1565c0;cursor:pointer;flex-shrink:0}
   .stp .v{flex:1;text-align:center;font-weight:900;font-size:16px;color:#1565c0}
@@ -477,6 +481,12 @@ function supCalcInner(){var u=supUnit(),q=draft.qty||0,h='';var cash=draft.settl
   return h;}
 function supCalcUpd(){var c=document.getElementById('sup-calc');if(c)c.innerHTML=supCalcInner();}
 function sExtraStep(d){draft.extra=(draft.extra||0)+d;render();}
+/* [bs-v4 1208] 기사 이름 검색 선택 — 입력하면 아래에 바로 걸러진 명단, 누르면 선택 */
+function drvPick(key,ph){var v=draft[key]||'';return '<div class="dpk"><input type="search" id="dpk-'+key+'" autocomplete="off" placeholder="'+ph+'" value="'+v.replace(/"/g,'&quot;')+'" oninput="dpkFilter(\''+key+'\',this.value)" onfocus="dpkFilter(\''+key+'\',this.value===draft[\''+key+'\']?\'\':this.value)">'+(v?'<span class="x" onclick="draft[\''+key+'\']=\'\';render()">✕</span>':'')+'</div><div class="dpl" id="dpl-'+key+'" style="display:none"></div>';}
+function dpkFilter(key,q){var el=document.getElementById('dpl-'+key);if(!el)return;q=String(q||'').replace(/\s/g,'');var L=DRIVERS.filter(function(n){return !q||n.indexOf(q)>=0;});
+  el.style.display='block';el.innerHTML=L.length?L.slice(0,40).map(function(n){return '<div onmousedown="event.preventDefault()" onclick="dpkSel(\''+key+'\',\''+n.replace(/'/g,"\\'")+'\')">'+n+'</div>';}).join(''):'<div class="no">\''+q+'\' 이름의 기사가 없어요</div>';}
+function dpkSel(key,n){draft[key]=n;render();}
+document.addEventListener('click',function(e){if(!e.target.closest||e.target.closest('.dpk')||e.target.closest('.dpl'))return;document.querySelectorAll('.dpl').forEach(function(x){x.style.display='none';});});
 function supRegHtml(){
   var u=supUnit();
   var _dopt=function(cur){return '<option value="">기사 선택</option>'+DRIVERS.map(function(n){return '<option value="'+n+'"'+(cur===n?' selected':'')+'>'+n+'</option>';}).join('');};
@@ -484,18 +494,16 @@ function supRegHtml(){
   if(draft.adm){
     h+='<div class="card" style="border:2px dashed #7e57c2;background:#f7f3ff;padding:12px"><div style="font-weight:900;color:#4527a0;font-size:14px">📥 엑셀로 한꺼번에 적용</div><div style="font-size:11.5px;color:#6a5a8c;margin:4px 0 8px;line-height:1.5">양식: 일자 · 근무자 · 라우트 · 지원자(이름/아이디) · 수량 · 스캔/미스캔 · 적용단가 · 추가단가<br>올리면 먼저 미리보기로 보여드리고, 확인 후 반영해요.</div><input type="file" id="bpxl-file" accept=".xlsx,.xls" style="display:none" onchange="bpXlFile(this)"><button class="btn" style="background:#5e35b1;color:#fff;font-weight:900;margin:0" onclick="bpXlPick()">📂 엑셀 파일 선택</button></div>';
     h+='<div class="note" style="background:#ede7f6;color:#4527a0">요청 등록·확정 요청 없이 <b>관리자가 바로 반영</b>해요. <b>지원받은 기사</b>와 <b>지원한 기사</b>를 고르면 <b>완료·정산 확정</b>으로 바로 들어가고, 두 기사에게 알림이 가요.</div>';
-    h+='<label class="f">🙋 지원받은 기사 (도움 받은 사람)</label><select onchange="draft.who=this.value;render()">'+_dopt(draft.who)+'</select>';
-    h+='<label class="f">🚚 지원한 기사 (도와준 사람)</label><select onchange="draft.sup=this.value;render()">'+_dopt(draft.sup)+'</select>';
+    h+='<label class="f">🙋 지원받은 기사 (도움 받은 사람)</label>'+drvPick('who','이름 검색 (예: 김)');
+    h+='<label class="f">🚚 지원한 기사 (도와준 사람)</label>'+drvPick('sup','이름 검색 (예: 김)');
   } else {
   h+='<div class="note">요청 등록 없이 내가 <b>먼저 도와준 건</b>을 역으로 등록해요. 상대 기사에게 <b>확정 요청</b>이 가고, 상대가 확정하면 정산 반영됩니다.</div>';
-  h+='<label class="f">요청 기사 (등록된 기사 선택)</label><select onchange="draft.who=this.value;render()">'+_dopt(draft.who)+'</select>';
+  h+='<label class="f">요청 기사 <span style="font-weight:400;color:#8a97a4">이름으로 검색</span></label>'+drvPick('who','이름 검색 (예: 김)');
   }
-  h+='<label class="f">지원한 날짜</label><input type="date" max="'+TODAY+'" value="'+(draft.date||TODAY)+'" onchange="draft.date=this.value||TODAY">';
-  h+='<label class="f">라우트 <span style="font-weight:400;color:#8a97a4">(1개만)</span></label><select onchange="draft.route=this.value;render()">'+routeOptions(draft.route)+'</select>';
-  h+='<label class="f">단가 방식</label><div class="seg"><div class="'+(draft.pm!=='fixed'?'on':'')+'" onclick="draft.pm=\'base\';render()">🧮 기본단가 + 추가</div><div class="'+(draft.pm==='fixed'?'on':'')+'" onclick="draft.pm=\'fixed\';render()">🎯 특정 단가</div></div>';
-  if(draft.pm==='fixed')h+='<label class="f">특정 단가 (개당, 협의된 금액)</label><input type="number" inputmode="numeric" placeholder="예: 900" value="'+(draft.fixed||'')+'" oninput="draft.fixed=parseInt(this.value||0,10)||0;supCalcUpd()"><div class="note" style="margin-top:7px;margin-bottom:0">ℹ️ 특정 단가는 라우트 기본단가·추가단가·스캔 여부와 상관없이 <b>이 금액 그대로</b> 정산됩니다.</div>';
-  else h+='<label class="f">추가 단가 +@ (50원, 협의된 경우)</label><div class="stp"><button onclick="sExtraStep(-50)">−</button><div class="v">'+money(draft.extra||0)+'</div><button onclick="sExtraStep(50)">＋</button></div>';
-  h+='<label class="f">완료 수량 (실제)</label><input type="number" placeholder="'+(draft.adm?'지원한 기사가 배송한 수량':'내가 배송한 수량')+'" value="'+(draft.qty||'')+'" oninput="draft.qty=parseInt(this.value||0,10)||0;supCalcUpd()">';
+  h+='<div class="g2r"><div><label class="f">지원한 날짜</label><input type="date" max="'+TODAY+'" value="'+(draft.date||TODAY)+'" onchange="draft.date=this.value||TODAY"></div><div><label class="f">라우트 <span style="font-weight:400;color:#8a97a4">(1개)</span></label><select onchange="draft.route=this.value;render()">'+routeOptions(draft.route)+'</select></div></div>';
+  if(draft.pm==='fixed')h+='<label class="f">🎯 특정 단가 (개당, 협의된 금액) <span class="minib" onclick="draft.pm=\'base\';render()">↩ 추가단가로</span></label><input type="number" inputmode="numeric" placeholder="예: 900" value="'+(draft.fixed||'')+'" oninput="draft.fixed=parseInt(this.value||0,10)||0;supCalcUpd()"><div class="note" style="margin-top:7px;margin-bottom:0">ℹ️ 특정 단가는 라우트 기본단가·추가단가·스캔 여부와 상관없이 <b>이 금액 그대로</b> 정산됩니다.</div>';
+  else h+='<label class="f">추가 단가 +@ <span style="font-weight:400;color:#8a97a4">(50원씩)</span> <span class="minib" onclick="draft.pm=\'fixed\';render()">🎯 특정 단가</span></label><div class="stp"><button onclick="sExtraStep(-50)">−</button><div class="v">'+money(draft.extra||0)+'</div><button onclick="sExtraStep(50)">＋</button></div>';
+  h+='<label class="f" style="text-align:center;font-size:13px">📦 완료 수량 (실제)</label><input class="qbig" type="number" inputmode="numeric" placeholder="'+(draft.adm?'지원한 기사가 배송한 수량':'내가 배송한 수량')+'" value="'+(draft.qty||'')+'" oninput="draft.qty=parseInt(this.value||0,10)||0;supCalcUpd()">';
   h+='<label class="f">정산 방식</label><div class="seg"><div class="'+(draft.settle==='정산일'?'on':'')+'" onclick="draft.settle=\'정산일\';render()">📅 정산일</div><div class="'+(draft.settle==='개인'?'on':'')+'" onclick="draft.settle=\'개인\';render()">💵 개인</div></div>';
   if(draft.pm!=='fixed')h+='<label class="f">스캔 여부</label><div class="seg"><div class="'+(!draft.scan?'on':'')+'" onclick="draft.scan=false;render()">📦 미스캔 <small>(원단가+추가)</small></div><div class="'+(draft.scan?'on':'')+'" onclick="draft.scan=true;render()">📷 스캔 <small>(추가단가만)</small></div></div>';
   h+='<div class="calc" id="sup-calc">'+supCalcInner()+'</div>';
