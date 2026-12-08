@@ -339,7 +339,7 @@ function render(){
  if((VIEW==='msetl'||VIEW==='qsetl')&&stKeep()){document.getElementById('crumb').textContent='정산';return;}   /* [r62] 계산 중 20초 새로고침에 화면이 다시 그려지지 않게 */
  if((VIEW==='mcafe'||VIEW==='cafe')&&CF.keep()){document.getElementById('crumb').textContent='구인 홍보';return;}   /* [r49] 쓰던 글이 20초 새로고침에 지워지지 않게 */   /* [r36] 20초 새로고침 때 지도를 다시 그리지 않음 */
  document.getElementById('crumb').textContent=(curNav().find(function(n){return n[0]===VIEW;})||[])[2]||'';
- var me=(D.audit||[])[0];document.getElementById('meAt').textContent='QUICKOPS r71 · 데이터 '+new Date(D.now).toLocaleString('ko-KR');
+ var me=(D.audit||[])[0];document.getElementById('meAt').textContent='QUICKOPS r72 · 데이터 '+new Date(D.now).toLocaleString('ko-KR');
  var f=MODE==='company'?({my:vMy,mconn:vMconn,mem:vMem,mpw:vMpw,mlog:vMlog,msetl:vMsetl,mtax:vMtax,mlogin:vMlogin,mroute:vMroute,mcafe:vMcafe}[VIEW]||vMy):(MODE==='tf'?({dash:vDash,msetl:vMsetl,bill:vBill,mpw:vMpw}[VIEW]||vDash):{mpw:vMpw,acct:vAcct,dash:vDash,route:vRoute,cafe:vCafe,co:vCo,apply:vApply,feat:vFeat,share:vShare,conn:vConn,brand:vBrand,plan:vPlan,setl:vSetl,qsetl:vMsetl,s3:vS3,upd:vUpd,log:vLog}[VIEW]||vDash);
  var y=document.querySelector('.main').scrollTop;
  document.getElementById('page').classList.toggle('pfull',VIEW==='route'||VIEW==='mroute');   /* [r37] */
@@ -1522,8 +1522,8 @@ function fgBankRow(){if(!BK.d){fgBankLoad().then(stPaint);return '<div class="mu
  var d=BK.d,ok=d.status==='ok'&&d.cols,boss=d._boss,j=STV.job&&STV.job.id;
  return '<div class="st-row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">'+
   (ok?btn('⬇ '+E(d.bank||'출금 은행')+' 대량이체 엑셀','fgXfer(\'bank\')','pri'):'<button class="btn" disabled style="opacity:.5" title="출금 은행 양식을 먼저 등록해 주세요">⬇ '+E(d.bank||'출금 은행')+' 대량이체 엑셀 (양식 등록 필요)</button>')+
-  btn('⬇ 기본 목록 엑셀','fgXfer(\'list\')',ok?'':'pri')+btn('🏦 출금 은행 · 양식 설정','FG.bks=!FG.bks;stPaint()')+
-  (j?'':'<span class="muted" style="font-size:12px">계산 결과가 있어야 받을 수 있어요</span>')+(boss?'':'<span class="muted" style="font-size:12px">이체 엑셀은 대표만 받을 수 있어요</span>')+'</div>'+(F.bks||!d.bank||d.status!=='ok'?fgBankSet():'');}
+  btn('⬇ 기본 목록 엑셀','fgXfer(\'list\')',ok?'':'pri')+btn('🏦 출금 은행 · 양식 설정 '+(F.bks||!ok?'▴':'▾'),'FG.bks=!FG.bks;stPaint()')+
+  (j?'':'<span class="muted" style="font-size:12px">계산 결과가 있어야 받을 수 있어요</span>')+(boss?'':'<span class="muted" style="font-size:12px">이체 엑셀은 대표만 받을 수 있어요</span>')+'</div>'+(F.bks||!d.bank||!ok?fgBankSet():'');}
 function fgBankSet(){var d=BK.d||{},boss=d._boss;
  var st={none:['gy','양식 없음'],parsing:['wn','양식 읽는 중…'],check:['wn','칸 확인 필요'],ok:['ok','✓ 사용 중'],error:['wn','못 읽음']}[d.status||'none']||['gy',d.status];
  var map=(d.cols||[]).length?'<h4 style="margin:12px 0 6px">양식 칸 맞추기 <span class="muted" style="font-size:12px;font-weight:600">— 제목 줄 '+(d.header_row||'-')+'번째 · 내용은 '+(d.data_row||'-')+'번째 줄부터</span></h4>'+
@@ -1540,7 +1540,7 @@ function fgBankSet(){var d=BK.d||{},boss=d._boss;
 window.fgBankSave=function(){var v=(document.getElementById('bkB')||{}).value||'';if(!v){toast('출금 은행을 골라 주세요',true);return;}var a=v.split('|');
  rpc('qo_settle_bank_set',{p_company:stCo(),p_bank:a[0],p_code:a[1],p_memo_in:document.getElementById('bkMi').value,p_memo_out:document.getElementById('bkMo').value}).then(function(d){BK.d=d;toast('저장했어요');stPaint();}).catch(function(e){toast(e.message,true);});};
 window.fgBankTpl=function(){var f=(document.getElementById('bkF')||{}).files;f=f&&f[0];if(!f){toast('은행에서 받은 양식 파일(xls/xlsx)을 골라 주세요',true);return;}var rd=new FileReader();
- rd.onload=function(){rpc('qo_settle_bank_tpl',{p_company:stCo(),p_name:f.name,p_b64:String(rd.result).split(',')[1]}).then(function(d){BK.d=d;F.bks=1;toast('올렸어요 — 양식 칸을 읽는 중이에요');fgBankLoad().then(stPaint);}).catch(function(e){toast(e.message,true);});};rd.readAsDataURL(f);};
+ rd.onload=function(){rpc('qo_settle_bank_tpl',{p_company:stCo(),p_name:f.name,p_b64:String(rd.result).split(',')[1]}).then(function(d){BK.d=d;F.bks=0;toast('올렸어요 — 양식 칸을 읽는 중이에요');fgBankLoad().then(stPaint);}).catch(function(e){toast(e.message,true);});};rd.readAsDataURL(f);};
 window.fgBankMap=function(){var cols=[].slice.call(document.querySelectorAll('.bkf')).map(function(s){return {i:+s.dataset.i,title:s.dataset.t,field:s.value};});var fs=cols.map(function(c){return c.field;});
  if(fs.indexOf('acct')<0||fs.indexOf('amount')<0||(fs.indexOf('bank_name')<0&&fs.indexOf('bank_code')<0)){toast('입금은행·입금계좌번호·이체금액 칸은 꼭 골라 주세요',true);return;}
  rpc('qo_settle_bank_map',{p_company:stCo(),p_cols:cols,p_header_row:+document.getElementById('bkH').value||0,p_data_row:+document.getElementById('bkD').value||1}).then(function(d){BK.d=d;F.bks=0;toast('양식 저장했어요');stPaint();}).catch(function(e){toast(e.message,true);});};
