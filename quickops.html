@@ -339,7 +339,7 @@ function render(){
  if((VIEW==='msetl'||VIEW==='qsetl')&&stKeep()){document.getElementById('crumb').textContent='정산';return;}   /* [r62] 계산 중 20초 새로고침에 화면이 다시 그려지지 않게 */
  if((VIEW==='mcafe'||VIEW==='cafe')&&CF.keep()){document.getElementById('crumb').textContent='구인 홍보';return;}   /* [r49] 쓰던 글이 20초 새로고침에 지워지지 않게 */   /* [r36] 20초 새로고침 때 지도를 다시 그리지 않음 */
  document.getElementById('crumb').textContent=(curNav().find(function(n){return n[0]===VIEW;})||[])[2]||'';
- var me=(D.audit||[])[0];document.getElementById('meAt').textContent='QUICKOPS r69 · 데이터 '+new Date(D.now).toLocaleString('ko-KR');
+ var me=(D.audit||[])[0];document.getElementById('meAt').textContent='QUICKOPS r70 · 데이터 '+new Date(D.now).toLocaleString('ko-KR');
  var f=MODE==='company'?({my:vMy,mconn:vMconn,mem:vMem,mpw:vMpw,mlog:vMlog,msetl:vMsetl,mtax:vMtax,mlogin:vMlogin,mroute:vMroute,mcafe:vMcafe}[VIEW]||vMy):(MODE==='tf'?({dash:vDash,msetl:vMsetl,bill:vBill,mpw:vMpw}[VIEW]||vDash):{mpw:vMpw,acct:vAcct,dash:vDash,route:vRoute,cafe:vCafe,co:vCo,apply:vApply,feat:vFeat,share:vShare,conn:vConn,brand:vBrand,plan:vPlan,setl:vSetl,qsetl:vMsetl,s3:vS3,upd:vUpd,log:vLog}[VIEW]||vDash);
  var y=document.querySelector('.main').scrollTop;
  document.getElementById('page').classList.toggle('pfull',VIEW==='route'||VIEW==='mroute');   /* [r37] */
@@ -1312,14 +1312,28 @@ window.fgEdList=function(){var ST={pending:['wn','대기'],applied:['ok','반영
 window.fgEdCancel=function(id){rpc('qo_settle_edit_cancel',{p_company:stCo(),p_id:id}).then(function(){document.querySelectorAll('.st-dlg').forEach(function(x){x.remove();});return fgEdLoad();}).then(fgEdList);};
 var EDN={new:'선지급 등록',gen:'일정 생성',month:'월 추가',rank:'직급',extra_rate:'추가단가',hidden_rate:'숨은단가',ins_burden:'보험',show_prepay:'선지급 표시',simplified:'간이',team_pay:'팀장수당',car_support:'차량지원',other_pay:'기타 수당',tax_exempt:'세금계산서 여부',base_price:'기본단가',weight1:'가중1',weight2:'가중2',shift:'주야',note:'메모',is_issued:'세금계산서 발행',status:'상태',amount:'차감액',add:'추가',del:'삭제',close:'완납 처리'};
 function fgEdName(e){return (e.kind==='prepay_sch'?'선지급 회차 ':/^prepay_(close|add|gen|month|del)$/.test(e.kind)?'선지급 묶음 ':e.kind==='setting'?'':'')+e.target+' '+(EDN[e.field]||e.field||'')+(e.ym?' ('+e.ym+')':'');}
+var PPK={'완료':'paid','정산 외 회수':'paid_ext','이번달':'current','미정':'pending','건너뜀':'skip'};
+function ppCalc(g){var P1=PAY1.slice(0,7),paid=0,cur=0,co=0,pend=0,late=0;g.sch.forEach(function(x){var a=+x.a||0;
+  if(x.st==='paid'||x.st==='paid_ext')paid+=a;
+  if((x.st==='current'||x.st==='paid')&&(x.pay||'').slice(0,7)===P1&&a>0)cur+=a;
+  if(x.st==='current'&&(x.pay||'').slice(0,7)===P1&&a>0)co+=a;
+  if(x.st==='pending'&&(x.pay||'')>=TODAY)pend+=a;
+  if(x.st==='pending'&&(x.pay||'')<TODAY&&a>0)late+=a;});
+ g.paid=paid;g.cur=cur;g.cur_open=co;g.pend=pend;g.late=late;}
+/* 선지급 회차를 바꾸면 서버 저장과 함께 화면 숫자도 바로 다시 계산 */
+function fgLocal(x,v){if(x.kind==='prepay_sch'){var sid=String(x.target),g=null;(B.prepay||[]).forEach(function(q){q.sch.forEach(function(s){if(String(s.id)===sid){g=q;if(x.field==='status')s.st=PPK[v]||v;else s.a=+v||0;}});});
+  if(g){ppCalc(g);var open=document.querySelector('.st-dlg');if(open){var sc=open.querySelector('.st-sh');var top=sc?sc.scrollTop:0;open.remove();fgPP(g.gid);var n=document.querySelector('.st-dlg .st-sh');if(n)n.scrollTop=top;}stPaint();}}
+ if(x.kind==='prepay_close'){(B.prepay||[]).forEach(function(q){if(q.gid===String(x.target)){q.closed=1;q.closed_date=v;}});document.querySelectorAll('.st-dlg').forEach(function(d){d.remove();});stPaint();}}
+window.fgSave=function(a,b,c,d,e){return fgSave(a,b,c,d,e);};   /* 화면 버튼(onclick)에서 부를 수 있게 */
+window.fgPPClose=function(gid,dt){fgSave('prepay_close',gid,'close',dt).then(function(){fgLocal({kind:'prepay_close',target:gid},dt);toast('완납 처리했어요 — 완료 목록으로 옮겼어요');});};
 function fgSave(kind,target,field,val,ym){if(!ym&&(kind==='driver'||kind==='route'))ym=F.eym||null;return rpc('qo_settle_edit',{p_company:stCo(),p_kind:kind,p_target:String(target),p_field:field,p_val:val,p_ym:ym||null}).then(function(){toast('저장했어요 — 서버 원본에 바로 반영돼요');return fgEdLoad();}).catch(function(e){toast(e.message||String(e),true);throw e;});}
 function fgK(el){var k=el.getAttribute('data-k');if(!k)return null;var a=k.split('|');return {kind:a[0],target:a[1],field:a[2]||null,ym:el.getAttribute('data-ym')||null,num:el.getAttribute('data-num')==='1'};}
 function fgVal(x,v){if(x.num){var n=String(v).replace(/[^0-9.\-]/g,'');return n===''?0:+n;}return v;}
 window.fgEdit=function(el,label){var x=fgK(el);if(!x){fgMock();return;}var v=prompt((label||'값')+' 바꾸기',el.textContent.replace(/^—$/,''));if(v==null)return;
- fgSave(x.kind,x.target,x.field,fgVal(x,v),x.ym).then(function(){el.textContent=v;el.style.background='#fef9c3';});};
+ fgSave(x.kind,x.target,x.field,fgVal(x,v),x.ym).then(function(){el.textContent=v;el.style.background='#fef9c3';fgLocal(x,fgVal(x,v));});};
 function fgRevert(el){if(el.tagName==='SELECT'){for(var i=0;i<el.options.length;i++)if(el.options[i].defaultSelected)el.selectedIndex=i;}else el.value=el.defaultValue;}
 window.fgChg=function(el,label){var x=fgK(el);if(!x){fgRevert(el);fgMock();return;}
- fgSave(x.kind,x.target,x.field,fgVal(x,el.value),x.ym).then(function(){el.classList.add('fchg');el.style.background='#fef9c3';}).catch(function(){fgRevert(el);});};
+ fgSave(x.kind,x.target,x.field,fgVal(x,el.value),x.ym).then(function(){el.classList.add('fchg');el.style.background='#fef9c3';fgLocal(x,fgVal(x,el.value));}).catch(function(){fgRevert(el);});};
 function sel(v,opts,label,k){if(opts.indexOf(v)<0)opts=[v].concat(opts);return '<select class="fsel"'+(k?' data-k="'+E(k)+'"':'')+' onchange="fgChg(this,\''+E(label)+'\')">'+opts.map(function(o){return '<option'+(o===v?' selected':'')+'>'+E(o)+'</option>';}).join('')+'</select>';}
 function num(v,label,w,k){return '<input class="fnum"'+(k?' data-k="'+E(k)+'" data-num="1"':'')+' inputmode="numeric" value="'+(v?W(Math.round(v)):'')+'" placeholder="—" onfocus="this.value=this.value.replace(/,/g,\'\')" onblur="if(this.value)this.value=(+this.value.replace(/[^0-9-]/g,\'\')||0).toLocaleString(\'ko-KR\')" style="'+(w?'width:'+w+'px':'')+'" onchange="fgChg(this,\''+E(label)+'\')">';}
 function ed(v,label,k,ym,isnum){return '<span class="ed"'+(k?' data-k="'+E(k)+'"'+(ym?' data-ym="'+ym+'"':'')+(isnum?' data-num="1"':''):'')+' onclick="fgEdit(this,\''+E(label||'')+'\')">'+E(v==null||v===''?'—':v)+'</span>';}
@@ -1437,7 +1451,7 @@ window.fgAlDel=function(id){if(!confirm('이 수기 줄을 지울까요? (PC 정
 /* ───── 5. 선지급 ───── */
 window.fgPP=function(gid){var g=B.prepay.filter(function(x){return x.gid===gid;})[0];if(!g)return;var Y={};g.sch.forEach(function(s){(Y[s.y||'?']=Y[s.y||'?']||[]).push(s);});var ST={paid:['ok','완료'],paid_ext:['ok','정산 외 회수'],current:['acc','이번달'],pending:['gy','미정'],skip:['gy','건너뜀']};
  var h='<div class="st-dlg" onclick="if(event.target===this)this.remove()"><div class="st-sh"><div class="st-row" style="justify-content:space-between"><b style="font-size:17px">'+E(g.name)+' · 선지급 묶음 '+g.gid+(g.closed?' '+pill('gy','종료'):'')+'</b><button class="btn" onclick="this.closest(\'.st-dlg\').remove()">닫기</button></div>'+
-  row(btn('＋ 선지급 추가','fgPPAdd(\''+g.gid+'\')'),btn('+ 일정 생성','fgPPGen(\''+g.gid+'\')'),btn('＋ 월 추가','fgPPMonth(\''+g.gid+'\')'),(g.closed?'':btn('완납 처리 →','if(confirm(\''+E(g.name)+' 선지급을 완납 처리할까요? (완납일 '+TODAY+')\'))fgSave(\'prepay_close\',\''+g.gid+'\',\'close\',\''+TODAY+'\')')),(B._boss?btn('🗑 묶음 삭제','fgPPDel(\''+g.gid+'\')'):''))+
+  row(btn('＋ 선지급 추가','fgPPAdd(\''+g.gid+'\')'),btn('+ 일정 생성','fgPPGen(\''+g.gid+'\')'),btn('＋ 월 추가','fgPPMonth(\''+g.gid+'\')'),(g.closed?'':btn('완납 처리 →','if(confirm(\''+E(g.name)+' 선지급을 완납 처리할까요? (완납일 '+TODAY+')\'))fgPPClose(\''+g.gid+'\',\''+TODAY+'\')')),(B._boss?btn('🗑 묶음 삭제','fgPPDel(\''+g.gid+'\')'):''))+
   '<h4>받아간 선지급</h4>'+tbl([['지급일','l'],['사유','l'],['금액']],g.pp.map(function(p){return '<tr><td class="l">'+E(p.d||'—')+'</td><td class="l">'+E(p.r||'')+'</td><td>'+W(p.a)+'</td></tr>';}),380)+
   (function(){var nx=ppNext(g);return '<div class="ppn" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr))"><div><small>총 선지급</small><b style="color:#0f2a52">'+W(g.tot)+'</b></div><div style="background:#f0fdf4"><small>갚은 금액</small><b style="color:#047857">'+W(g.paid)+'</b></div><div style="background:#fef2f2"><small>남은 금액</small><b style="color:#b91c1c">'+W(g.tot-g.paid-nx[2])+'</b></div><div style="background:#eff6ff"><small>'+MN+'월 차감</small><b style="color:#1e40af">'+W(nx[0])+'</b></div><div style="background:#fffbeb"><small>'+NX+'월 차감 예정</small><b style="color:#92400e">'+W(nx[1])+'</b></div></div>';})()+
   Object.keys(Y).sort().reverse().map(function(y,i){var L=Y[y];return '<details'+(i===0?' open':'')+' style="margin-top:8px"><summary><b>'+y+'년</b> <span class="muted" style="font-size:12px">'+L.length+'회 · '+W(L.reduce(function(a,s){return a+(+s.a||0);},0))+'원</span></summary>'+
