@@ -1484,7 +1484,7 @@ function _tfAskMaster(after){
 /* 자동로그인 된 폰 → 저장된 정보로 출입증 받기 (받기 전까지 서버 요청은 잠깐 대기) */
 var _tfBindRetry=0;
 /* [v991] 앱 버전 보고: 누가 아직 예전 버전을 쓰는지 서버에서 확인 → 모두 새 버전일 때만 잠금을 다시 켬 */
-var TF_APPV='v1022';
+var TF_APPV='v1023';
 /* [v992] 화면 위 이름 아래 줄에 버전 표시 (예: 관리자 · v992) */
 setInterval(function(){try{var h=document.getElementById('har');if(h&&!document.getElementById('tf-ver-tag')){var t=document.createElement('span');t.id='tf-ver-tag';t.textContent=TF_APPV;t.style.cssText='display:inline-block;margin-left:5px;font-size:10px;font-weight:800;opacity:.55;vertical-align:middle;white-space:nowrap';h.appendChild(t);}}catch(e){}},1500);
 function _tfReportVer(){try{if(!window.CU||!CU.name||!sbClient)return;var k='appver:'+CU.name;var v=JSON.stringify({v:TF_APPV,at:new Date().toISOString(),bound:!!(_tfBindSt&&_tfBindSt.ok),role:CU.role||''});
@@ -22406,23 +22406,49 @@ function hcExportAll(){try{if(typeof XLSX==='undefined'){showToast('엑셀 모�
       for(var k in f){try{g[k]=f[k];}catch(e){}}g._sg=1;window.mdOpenDetail=g;try{mdOpenDetail=g;}catch(e){}
     }catch(e){}
   }
+  /* [s25] 결과 버튼 = 전송 (내용·사진 → 회수완료/미회수 누르면 바로 전송, 타라우트는 사진 없이) */
+  var SGB={};
+  function sgMemo(v){return String(v||'').replace(/^(✅ 회수 완료|❌ 미회수[^\n]*|↪️ 타라우트[^\n]*(\n확인 부탁드립니다\.)?)\n?/,'').trim();}
+  window.sgGo=async function(id,kind,reason){
+    if(SGB[id])return;var ta=document.getElementById('md-ta-'+id);if(!ta)return;
+    var memo=sgMemo(ta.value),head;
+    if(kind==='ok')head='✅ 회수 완료';
+    else if(kind==='no'){var why=reason;if(reason==='직접 입력'){why=(prompt('미회수 사유를 입력하세요','')||'').trim();if(!why)return;}head='❌ 미회수 — 사유: '+why;}
+    else{var rr=((document.getElementById('sg-trr-'+id)||{}).value||'').toUpperCase().trim();head='↪️ 타라우트 — 당사 담당 라우트가 아닙니다.'+(rr?' (실제 라우트: '+rr+')':'')+'\n확인 부탁드립니다.';}
+    if(kind!=='tara'){var ph=(window._mdReplyPhotos&&window._mdReplyPhotos[id])||[];try{if(!ph.length&&typeof _mdReplyPhotos!=='undefined')ph=_mdReplyPhotos[id]||[];}catch(e){}
+      if(!ph.length){alert('⚠️ 사진을 1장 이상 첨부한 뒤 눌러주세요. (📷 촬영 / 🖼️ 사진첩)\n\n'+(kind==='ok'?'✅ 회수 완료':'❌ 미회수')+'는 사진이 있어야 전송돼요.');return;}}
+    ta.value=head+(memo?'\n'+memo:'');
+    SGB[id]=1;var q=document.getElementById('sg-q-'+id);if(q){q.style.opacity='.55';q.style.pointerEvents='none';}
+    var st=document.getElementById('sg-st-'+id);if(st)st.textContent='⏳ 전송 중…';
+    try{await mdSendReplyFromModal(id);}catch(e){alert('전송하지 못했어요: '+((e&&e.message)||e));}
+    finally{SGB[id]=0;var q2=document.getElementById('sg-q-'+id);if(q2){q2.style.opacity='';q2.style.pointerEvents='';}var st2=document.getElementById('sg-st-'+id);if(st2)st2.textContent='';}
+  };
+  window.sgTog=function(id,w){['why','tr'].forEach(function(k){var e=document.getElementById('sg-'+k+'-'+id);if(e)e.style.display=(k===w&&e.style.display==='none')?'flex':'none';});
+    ['no','tara'].forEach(function(k){var b=document.getElementById('sg-b'+k+'-'+id),on=(k==='no'&&w==='why'||k==='tara'&&w==='tr')&&document.getElementById('sg-'+w+'-'+id).style.display!=='none';if(b){b.style.background=on?(k==='no'?'#c62828':'#475569'):'#fff';b.style.color=on?'#fff':(k==='no'?'#c62828':'#475569');}});};
   function injectQuick(id,c){
     var ta=document.getElementById('md-ta-'+id);if(!ta||document.getElementById('sg-q-'+id))return;
+    var box=ta.parentNode,send=box.querySelector('.md-send-btn');
     var d=document.createElement('div');d.id='sg-q-'+id;
-    d.innerHTML='<div style="background:#f5f3ff;border:1.5px solid #c4b5fd;border-radius:10px;padding:9px 10px;margin-bottom:8px">'+
-      '<div style="font-size:12px;font-weight:800;color:#6d28d9;margin-bottom:6px">🔁 수기회수 · '+esc(rt(c))+' — 결과 선택 (회수·미회수는 사진 필수)</div>'+
+    var B='flex:1;padding:10px 4px;border-radius:9px;font-size:13px;font-weight:900;cursor:pointer;line-height:1.25';
+    d.innerHTML='<div style="background:#f5f3ff;border:1.5px solid #c4b5fd;border-radius:10px;padding:9px 10px;margin-top:8px">'+
+      '<div style="font-size:12px;font-weight:800;color:#6d28d9;margin-bottom:6px">🔁 수기회수 · '+esc(rt(c))+' — 내용·사진을 넣고 결과를 누르면 바로 전송돼요</div>'+
       '<div style="display:flex;gap:6px">'+
-        '<button type="button" onclick="sgPick('+id+',\'ok\')" style="flex:1;padding:10px 4px;background:#16a34a;color:#fff;border:none;border-radius:9px;font-size:13px;font-weight:900;cursor:pointer">✅ 회수 완료</button>'+
-        '<button type="button" onclick="sgShowWhy('+id+')" style="flex:1;padding:10px 4px;background:#fff;color:#c62828;border:2px solid #ef9a9a;border-radius:9px;font-size:13px;font-weight:900;cursor:pointer">❌ 미회수</button>'+
-        '<button type="button" id="sg-tara-'+id+'" onclick="sgPick('+id+',\'tara\')" style="flex:1;padding:10px 4px;background:#fff;color:#475569;border:2px solid #cbd5e1;border-radius:9px;font-size:13px;font-weight:900;cursor:pointer">↪️ 타라우트</button>'+
+        '<button type="button" onclick="sgGo('+id+',\'ok\')" style="'+B+';background:#16a34a;color:#fff;border:none">✅ 회수 완료<div style="font-size:10.5px;font-weight:700;opacity:.9">눌러서 전송</div></button>'+
+        '<button type="button" id="sg-bno-'+id+'" onclick="sgTog('+id+',\'why\')" style="'+B+';background:#fff;color:#c62828;border:2px solid #ef9a9a">❌ 미회수<div style="font-size:10.5px;font-weight:700;opacity:.85">사유 고르면 전송</div></button>'+
+        '<button type="button" id="sg-btara-'+id+'" onclick="sgTog('+id+',\'tr\')" style="'+B+';background:#fff;color:#475569;border:2px solid #cbd5e1">↪️ 타라우트<div style="font-size:10.5px;font-weight:700;opacity:.85">사진 없이</div></button>'+
       '</div>'+
-      '<div style="font-size:10.5px;color:#7c3aed;margin-top:6px">우리 라우트가 아니면 ↪️ 타라우트 (사진 없이 전송 가능)</div>'+
-      '<div id="sg-tr-'+id+'" style="display:none;gap:6px;align-items:center;margin-top:8px"><span style="font-size:11.5px;color:#475569;font-weight:700;white-space:nowrap">실제 라우트</span><input id="sg-trr-'+id+'" placeholder="모르면 비워두세요 (예: 512C)" oninput="sgPick('+id+',\'tara\')" style="flex:1;min-width:0;padding:7px 9px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:13px;font-weight:700;text-transform:uppercase"></div>'+
-      '<div id="sg-why-'+id+'" style="display:none;flex-wrap:wrap;gap:5px;margin-top:7px">'+
-        REASONS.concat(['직접 입력']).map(function(w){return '<span onclick="sgPick('+id+',\'no\',\''+w+'\')" style="cursor:pointer;font-size:11.5px;border:1px solid #d5dbe6;border-radius:14px;padding:4px 9px;background:#fff">'+w+'</span>';}).join('')+
-      '</div></div>';
-    ta.parentNode.insertBefore(d,ta);
+      '<div id="sg-why-'+id+'" style="display:none;flex-wrap:wrap;gap:6px;margin-top:8px">'+
+        REASONS.concat(['직접 입력']).map(function(w){return '<span onclick="sgGo('+id+',\'no\',\''+w+'\')" style="cursor:pointer;font-size:12.5px;font-weight:700;color:#c62828;border:1.5px solid #ef9a9a;border-radius:16px;padding:6px 11px;background:#fff">'+w+' ➤</span>';}).join('')+
+      '</div>'+
+      '<div id="sg-tr-'+id+'" style="display:none;gap:6px;align-items:center;margin-top:8px"><input id="sg-trr-'+id+'" placeholder="실제 라우트 (모르면 비워두세요, 예: 512C)" style="flex:1;min-width:0;padding:8px 9px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:13px;font-weight:700;text-transform:uppercase">'+
+        '<button type="button" onclick="sgGo('+id+',\'tara\')" style="padding:9px 12px;background:#475569;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:900;white-space:nowrap;cursor:pointer">↪️ 전송</button></div>'+
+      '<div style="font-size:10.5px;color:#7c3aed;margin-top:7px">회수 완료·미회수는 사진 1장 이상 필수 · 우리 라우트가 아니면 ↪️ 타라우트 (사진 없이 전송)</div>'+
+      '<div id="sg-st-'+id+'" style="font-size:12.5px;font-weight:800;color:#6d28d9;margin-top:4px"></div>'+
+    '</div>';
+    if(send&&send.parentNode){send.parentNode.insertBefore(d,send);send.style.display='none';}
+    else{var fp=document.getElementById('md-fpreview-'+id);if(fp&&fp.parentNode)fp.parentNode.insertBefore(d,fp.nextSibling);else box.insertBefore(d,ta.nextSibling);}
   }
+
   function wrapSend(){
     try{var f=window.mdSendReply;if(typeof f!=='function'||f._sg)return;
       var g=async function(caseId){
@@ -24764,7 +24790,7 @@ h+=step('✅','기사가 열어서 확인',o&&o.at?hm(o.at):'아직 안 봄',!!(
 })();
 </script>
 <script>/* [s03] 빈칸 수정 */</script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='307f088e6a';
+window.__TFB='3b7efe7c17';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
