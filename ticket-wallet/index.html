@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>티켓 지갑</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#e2412b">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="티켓 지갑">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="claude:search" content="여행용 e티켓 지갑 앱. 나라, 도시, 관광지 순서로 정리하고 관광지마다 e티켓 PDF나 종이 티켓 사진을 올리면 QR을 자동으로 찾아 잘라 저장한다. 가족 한 명 한 명의 티켓을 옆으로 넘기며 QR 화면과 원본 화면을 바꿔 보고, 날짜가 지난 티켓은 흐리게 표시된다. 모바일 지갑, 보딩패스 보관함과 비슷하다.">
+<style>
+/* VOICE: 차분하고 빠른 여행 도구 — 입구 앞에서 한 손으로 쓴다
+   IDEA: 절취선이 있는 종이 입장권 묶음, 지갑 속 티켓을 옆으로 넘김
+   PICTURE: 흰 티켓 카드 위 큰 QR(입구 스캐너용), 원본은 페이지 그대로
+   COLOUR/TYPE: 종이색 바탕, 잉크 검정, 입장권 스텁의 토마토 빨강 / IBM Plex Sans KR
+   LAYOUT: 나라 → 도시 → 관광지 목록 → 티켓 넘김 화면, 휴대폰 우선·넓으면 가운데 */
+:root{color-scheme:light dark;--bg:light-dark(#ebe6dd,#15161a);--ink:light-dark(#17181c,#f1eee8);--mute:light-dark(#6d675d,#a29d94);--card:light-dark(#fffdf9,#22242a);--line:light-dark(#d8d1c5,#34363d);--acc:#e2412b;--acc2:light-dark(#fbe3dd,#3a221d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.hide{display:none!important}
+.wrap{max-width:1180px;margin:0 auto;padding:env(safe-area-inset-top) max(4vw,14px,env(safe-area-inset-right)) 120px max(4vw,14px,env(safe-area-inset-left))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.a2hs{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:30;background:var(--ink);color:var(--bg);border-radius:16px;padding:14px 48px 14px 16px;display:grid;gap:2px;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.a2hs b{font-weight:700}.a2hs button{position:absolute;right:6px;top:6px;width:44px;height:44px;border:0;background:none;color:inherit;font-size:18px}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;gap:10px;padding:18px 0 6px}
+.top h1{font-size:20px;line-height:1.1;margin:0;flex:1}
+.ver{font-size:13px;color:var(--mute)}
+.ibtn{min-width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:inline-grid;place-items:center;padding:0 12px;font-size:15px;flex:none}
+.crumb{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:14px;color:var(--mute);min-height:28px}
+.crumb button{border:0;background:none;padding:4px 2px;color:var(--mute);text-decoration:underline;text-underline-offset:3px}
+.status{font-size:13px;color:var(--mute);min-height:20px}
+.hh{display:flex;align-items:center;gap:10px;margin:4px 0 14px}
+.hh h2{font-size:clamp(28px,7vw,38px);line-height:1.05;margin:0;flex:1;text-wrap:balance}
+.hh small{display:block;font-size:14px;color:var(--mute);font-weight:400;margin-top:6px;line-height:1.3}
+</style>
+<div class="wrap">
+<header class="top">
+  <h1>티켓 지갑</h1>
+  <span class="ver" id="ver">v1.4.0</span>
+  <button class="ibtn" id="famBtn" aria-label="가족 편집">가족</button>
+</header>
+<nav class="crumb" id="crumb" aria-label="위치"></nav>
+<div class="status" id="status">불러오는 중…</div>
+
+<section id="list">
+<style>
+.plist{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+@media(min-width:700px){.plist.grid2,.plist{grid-template-columns:1fr 1fr}}@media(min-width:1050px){.plist.grid2,.plist{grid-template-columns:1fr 1fr 1fr}}
+.pl{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch;background:var(--card);border-radius:16px;border:1px solid var(--line);overflow:hidden;min-height:76px}
+.pl .d{background:var(--acc);color:#fff;display:grid;place-content:center;text-align:center;line-height:1.1;font-weight:700;border-right:2px dashed rgba(255,255,255,.55);padding:6px}
+.pl .d b{font-size:22px}.pl .d span{font-size:13px;font-weight:600}
+.pl .d.none{background:var(--acc2);color:var(--ink);border-right-color:var(--line)}
+.pl .m{display:grid;grid-template-columns:74px minmax(0,1fr);border:0;background:none;text-align:left;padding:0}
+.pl .m>div:last-child{padding:14px 12px;align-self:center}
+.pl .m>div:last-child>strong{display:block;font-size:18px;line-height:1.25}
+.pl .m>div:last-child>span{font-size:14px;color:var(--mute)}
+.past{opacity:.45;filter:grayscale(1)}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:10px;background:var(--line);color:var(--ink);margin-left:6px;vertical-align:2px}
+.xb{border:0;border-left:1px solid var(--line);background:none;min-width:58px;padding:0 8px;color:var(--mute);font-size:14px;font-weight:700;line-height:1.2}
+.xb[data-n="1"],.xb[data-n="2"]{background:var(--acc);color:#fff}
+.empty{padding:28px 18px;border:2px dashed var(--line);border-radius:16px;text-align:center;color:var(--mute)}
+.big{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:54px;border-radius:14px;border:0;background:var(--ink);color:var(--bg);font-weight:700;font-size:16px;margin-top:14px}
+.big.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+</style>
+<div class="hh"><h2 id="lTitle">나라</h2><button class="ibtn" id="lEdit">편집</button></div>
+<ul class="plist" id="items"></ul>
+<button class="big" id="addItem">＋ 추가</button>
+</section>
+
+<section id="place" class="hide">
+<style>
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px}
+.seg button{height:44px;border:0;border-radius:10px;background:none;font-weight:700}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.who{display:flex;gap:6px;overflow-x:auto;padding:12px 0 8px;scrollbar-width:none}
+.who button{flex:none;height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:none;font-weight:600}
+.who button[aria-current=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.rail{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px;padding:4px 2px 14px;scrollbar-width:none;scroll-behavior:smooth}
+.tk{flex:0 0 100%;scroll-snap-align:center;background:var(--card);border-radius:20px;border:1px solid var(--line);overflow:hidden;position:relative}
+@media(min-width:900px){.tk{flex-basis:calc(50% - 7px)}.big{max-width:420px}}
+.tk .hd{display:flex;align-items:center;gap:10px;padding:16px 18px;background:var(--acc);color:#fff}
+.tk .hd b{font-size:24px;flex:1}
+.tk .hd span{font-size:14px;opacity:.9}
+.tk.past .body{opacity:.4;filter:grayscale(1)}
+.tk.past .hd{background:#7c776f}
+.pastnote{margin:14px 18px 0;padding:8px 12px;border-radius:10px;background:var(--acc2);font-size:14px;text-align:center}
+.perf{height:0;border-top:2px dashed var(--line);margin:0 18px;position:relative}
+.perf::before,.perf::after{content:"";position:absolute;top:-13px;width:24px;height:24px;border-radius:50%;background:var(--bg)}
+.perf::before{left:-31px}.perf::after{right:-31px}
+.qrbox{background:#fff;margin:18px auto 8px;width:min(86%,420px);aspect-ratio:1;display:grid;place-items:center;border-radius:12px;padding:10px}
+.qrbox img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+.code{text-align:center;font-size:17px;font-weight:600;letter-spacing:.04em;padding:0 16px 4px;overflow-wrap:anywhere}
+.hint{text-align:center;font-size:13px;color:var(--mute);padding:0 16px 14px}
+.noqr{padding:30px 18px;text-align:center;color:var(--mute)}
+.orig{padding:12px;display:grid;gap:10px}
+.orig img{width:100%;border-radius:8px;border:1px solid var(--line);background:#fff}
+.tf{display:flex;gap:8px;padding:12px 14px 16px;border-top:1px solid var(--line);flex-wrap:wrap}
+.tf select{flex:1;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px}
+.tf a,.tf .xb2{height:44px;display:inline-grid;place-items:center;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:none;color:inherit;text-decoration:none;font-size:15px}
+.tf .xb2{color:var(--acc);font-weight:700}
+.tf .xb2[data-n="1"],.tf .xb2[data-n="2"]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.nav{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nav span{font-size:14px;color:var(--mute)}
+.addt{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700}
+</style>
+<div class="hh"><h2 id="pName">관광지</h2><button class="ibtn" id="pEdit">편집</button><button class="ibtn addt" id="fab" aria-label="티켓 추가">＋ 티켓</button></div>
+<div class="seg" role="group" aria-label="보기"><button id="mQR" aria-pressed="true">QR</button><button id="mOrig" aria-pressed="false">원본</button></div>
+<div class="who" id="who"></div>
+<div class="rail" id="rail" tabindex="0" aria-label="티켓 넘기기"></div>
+<div class="nav"><button class="ibtn" id="prev" aria-label="이전 티켓">‹ 이전</button><span id="pos"></span><button class="ibtn" id="next" aria-label="다음 티켓">다음 ›</button></div>
+</section>
+</div>
+
+<style>
+.dlg{position:fixed;inset:0;background:rgba(10,10,12,.5);display:grid;align-items:end;justify-items:center;z-index:20}
+.sheet{background:var(--bg);width:min(100%,640px);max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px max(4vw,16px) 26px}
+@media(min-width:700px){.dlg{align-items:center}.sheet{border-radius:22px}}
+.sheet h3{font-size:22px;margin:0 0 12px}
+.sheet label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
+.sheet input[type=text],.sheet input[type=date],.sheet input[type=time]{width:100%;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 12px;font-size:16px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pick label.fb{margin:0;height:96px;border-radius:16px;background:var(--card);border:1px solid var(--line);display:grid;place-content:center;text-align:center;color:var(--ink);font-weight:700;font-size:16px;cursor:pointer}
+.pick label.fb small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}
+.found{display:grid;gap:8px;margin-top:14px}
+.fi{display:grid;grid-template-columns:72px minmax(0,1fr) 120px;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px}
+.fi img{width:72px;height:72px;object-fit:contain;background:#fff;border-radius:8px}
+.fi div{font-size:14px;overflow-wrap:anywhere}
+.fi select{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:16px}
+.prog{font-size:14px;color:var(--mute);margin-top:12px;min-height:20px}
+.btns{display:flex;gap:10px;margin-top:16px}.btns .big{margin:0}
+.fam{display:grid;gap:8px}.fam div{display:flex;gap:8px}.fam input{flex:1}
+</style>
+<div class="dlg hide" id="dlg"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+
+<script src="pdf.min.js"></script>
+<script src="pdf.worker.min.js"></script>
+<script src="jsQR.js"></script>
+<script>
+{
+const VER='v1.4.0';
+const PAST_DAYS=3; // 이용일 + 3일째부터 흐리게 (예: 3/1 티켓 → 3/4부터)
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// 모든 데이터는 이 휴대폰 안에만 저장 (서버 없음)
+let idb=null;const idbOpen=()=>idb||(idb=new Promise(res=>{try{const q=indexedDB.open('tw-files',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}catch(e){res(null)}}));
+function idbReq(mode,fn){return idbOpen().then(d=>d?new Promise(r=>{const tx=d.transaction('f',mode),q=fn(tx.objectStore('f'));tx.oncomplete=()=>r(q?.result??null);tx.onerror=()=>r(null)}):null)}
+const idbGet=id=>idbReq('readonly',st=>st.get(id)),idbPut=(id,b)=>idbReq('readwrite',st=>st.put(b,id)),idbKeys=()=>idbReq('readonly',st=>st.getAllKeys()),idbDel=id=>idbReq('readwrite',st=>st.delete(id));
+const urls={};
+async function fileUrl(id){if(!id)return '';if(urls[id])return urls[id];const b=await idbGet(id);return b?(urls[id]=URL.createObjectURL(b)):''}
+function hydrate(){document.querySelectorAll('img[data-fid]:not([src])').forEach(async img=>{const u=await fileUrl(img.dataset.fid);if(u)img.src=u})}
+async function upload(blob){const id='f'+uid();await idbPut(id,blob);return {id}}
+async function cleanFiles(){ // 지운 티켓의 이미지 정리 (휴대폰 용량 아끼기)
+  const keep=new Set(S.tickets.flatMap(t=>[t.qrAsset,...(t.pages||[])]));for(const k of (await idbKeys())||[])if(!keep.has(k))await idbDel(k)}
+// 오래 보관하도록 요청 (브라우저가 임의로 지우지 않게)
+try{navigator.storage?.persist?.()}catch(e){}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const S={countries:[],cities:[],places:[],tickets:[],family:['병국','지영','선우'],countryId:null,cityId:null,placeId:null,mode:'qr',idx:0};
+let db=true,assets=true;
+$('#ver').textContent=VER;
+const status=t=>{$('#status').textContent=t||''};
+
+// ---------- 날짜 ----------
+const today=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+const pd=s=>{const[y,m,d]=(s||'').split('-').map(Number);return y?new Date(y,m-1,d):null};
+const isPast=p=>{const d=pd(p?.date);return !!d&&(today()-d)/864e5>=PAST_DAYS};
+const fmtD=s=>{const d=pd(s);return d?`${d.getMonth()+1}/${d.getDate()} (${'일월화수목금토'[d.getDay()]})`:''};
+
+// ---------- 오프라인 대비 캐시 (이 기기에만) ----------
+const LS='tw-cache-v2';
+const KEYS=['countries','cities','places','tickets','family'];
+try{const c=JSON.parse(localStorage.getItem(LS)||'null');if(c)KEYS.forEach(k=>{if(c[k])S[k]=c[k]})}catch(e){}
+
+const saveCache=()=>{try{const o={};KEYS.forEach(k=>o[k]=S[k]);localStorage.setItem(LS,JSON.stringify(o))}catch(e){}};
+
+
+// ---------- 3번 눌러야 지워지는 삭제 버튼 ----------
+const xbtn=(key,cls='xb')=>`<button class="${cls}" data-del="${esc(key)}" data-n="0" aria-label="삭제 (3번 누르기)">삭제</button>`;
+const DEL_TXT=['삭제','2번 더','1번 더'];
+const delTimers={};
+function tapDelete(b){
+  const key=b.dataset.del,n=+b.dataset.n+1;clearTimeout(delTimers[key]);
+  if(n>=3){doDelete(key);return}
+  b.dataset.n=n;b.textContent=DEL_TXT[n];
+  delTimers[key]=setTimeout(()=>{b.dataset.n=0;b.textContent=DEL_TXT[0]},4000); // 4초 안에 3번
+}
+async function doDelete(key){
+  const[col,id]=key.split(':');
+  const cs=col==='countries'?[id]:[];
+  const ci=col==='cities'?[id]:S.cities.filter(c=>cs.includes(c.countryId)).map(c=>c.id);
+  const pl=col==='places'?[id]:S.places.filter(p=>ci.includes(p.cityId)).map(p=>p.id);
+  const tk=col==='tickets'?[id]:S.tickets.filter(t=>pl.includes(t.placeId)).map(t=>t.id);
+  S.countries=S.countries.filter(x=>!cs.includes(x.id));S.cities=S.cities.filter(x=>!ci.includes(x.id));S.places=S.places.filter(x=>!pl.includes(x.id));S.tickets=S.tickets.filter(x=>!tk.includes(x.id));
+  if(cs.includes(S.countryId)){S.countryId=S.cityId=S.placeId=null}if(ci.includes(S.cityId)){S.cityId=S.placeId=null}if(pl.includes(S.placeId))S.placeId=null;
+  render();status('삭제했어요');
+  try{for(const x of tk)await del('tickets',x);for(const x of pl)await del('places',x);for(const x of ci)await del('cities',x);for(const x of cs)await del('countries',x)}catch(er){fail(er)}
+}
+
+// ---------- 화면 그리기 ----------
+const byName=(a,b)=>(a.createdAt||0)-(b.createdAt||0);
+const sortP=(a,b)=>((a.date||'9')+(a.time||'')).localeCompare((b.date||'9')+(b.time||''))||byName(a,b);
+const country=()=>S.countries.find(x=>x.id===S.countryId),city=()=>S.cities.find(x=>x.id===S.cityId),place=()=>S.places.find(x=>x.id===S.placeId);
+const level=()=>S.placeId?'place':S.cityId?'places':S.countryId?'cities':'countries';
+function crumb(){
+  const c=country(),ci=city(),p=place();const parts=[`<button data-nav="top">전체</button>`];
+  if(c)parts.push(`<button data-nav="country">${esc(c.name)}</button>`);if(ci)parts.push(`<button data-nav="city">${esc(ci.name)}</button>`);if(p)parts.push(`<span>${esc(p.name)}</span>`);
+  $('#crumb').innerHTML=level()==='countries'?'':parts.join(' › ');
+}
+function rowCity(x,sub){return `<li class="pl"><button class="m" data-open="${esc(x.id)}"><div class="d none"><b>${esc((x.name||'?').slice(0,2))}</b></div><div><strong>${esc(x.name)}</strong><span>${esc(sub)}</span></div></button>${xbtn(x._col+':'+x.id)}</li>`}
+function renderList(){
+  const lv=level();let items='',title='',sub='',add='',ed=false;
+  if(lv==='countries'){
+    title='나라';add='＋ 나라 추가';
+    const xs=[...S.countries].sort(byName);
+    items=xs.map(x=>{const cs=S.cities.filter(c=>c.countryId===x.id);const pls=S.places.filter(p=>cs.some(c=>c.id===p.cityId));return rowCity({...x,_col:'countries'},`도시 ${cs.length}곳 · 관광지 ${pls.length}곳`)}).join('')||`<li class="empty">아직 나라가 없어요.<br>아래 ＋ 버튼으로 추가하세요. (예: 일본, 한국)</li>`;
+  }else if(lv==='cities'){
+    const c=country();if(!c){S.countryId=null;return renderList()}
+    title=esc(c.name);sub='도시를 고르세요';add='＋ 도시 추가';ed=true;
+    const xs=S.cities.filter(x=>x.countryId===c.id).sort(byName);
+    items=xs.map(x=>{const ps=S.places.filter(p=>p.cityId===x.id);const ds=ps.map(p=>p.date).filter(Boolean).sort();return rowCity({...x,_col:'cities'},`관광지 ${ps.length}곳${ds.length?' · '+fmtD(ds[0])+(ds.length>1&&ds.at(-1)!==ds[0]?' ~ '+fmtD(ds.at(-1)):''):''}`)}).join('')||`<li class="empty">아직 도시가 없어요.<br>아래 ＋ 버튼으로 추가하세요. (예: 도쿄)</li>`;
+  }else{
+    const ci=city();if(!ci){S.cityId=null;return renderList()}
+    title=esc(ci.name);sub=esc(country()?.name||'');add='＋ 관광지 추가';ed=true;
+    const xs=S.places.filter(p=>p.cityId===ci.id).sort(sortP);
+    items=xs.map(p=>{const n=S.tickets.filter(t=>t.placeId===p.id).length;const d=pd(p.date);const past=isPast(p);
+      return `<li class="pl ${past?'past':''}"><button class="m" data-open="${esc(p.id)}"><div class="d ${d?'':'none'}">${d?`<b>${d.getMonth()+1}/${d.getDate()}</b><span>${esc(p.time||'')}</span>`:'<span>날짜<br>미정</span>'}</div><div><strong>${esc(p.name)}${past?'<span class="tag">지남</span>':''}</strong><span>티켓 ${n}장${d?' · '+esc(fmtD(p.date)):''}</span></div></button>${xbtn('places:'+p.id)}</li>`}).join('')||`<li class="empty">아직 관광지가 없어요.<br>아래 ＋ 버튼으로 추가하세요.</li>`;
+  }
+  $('#lTitle').innerHTML=title+(sub?`<small>${sub}</small>`:'');$('#lEdit').classList.toggle('hide',!ed);
+  $('#items').className='plist'+(lv==='places'?'':' grid2');$('#items').innerHTML=items;$('#addItem').textContent=add;
+}
+function ticketsOf(pid){
+  const order=S.family;return S.tickets.filter(t=>t.placeId===pid).sort((a,b)=>{const ia=order.indexOf(a.person),ib=order.indexOf(b.person);return (ia<0?99:ia)-(ib<0?99:ib)||(a.createdAt||0)-(b.createdAt||0)});
+}
+function renderPlace(){
+  const p=place();if(!p){S.placeId=null;return render()}
+  const past=isPast(p);
+  $('#pName').innerHTML=`${esc(p.name)}<small>${p.date?esc(fmtD(p.date))+' '+esc(p.time||''):'날짜 미정'}</small>`;
+  $('#mQR').setAttribute('aria-pressed',S.mode==='qr');$('#mOrig').setAttribute('aria-pressed',S.mode!=='qr');
+  const ts=ticketsOf(p.id);
+  if(S.idx>=ts.length)S.idx=Math.max(0,ts.length-1);
+  const opts=t=>[...new Set([...S.family,t.person||''])].filter(Boolean).map(n=>`<option ${n===t.person?'selected':''}>${esc(n)}</option>`).join('')+`<option value="" ${t.person?'':'selected'}>이름 없음</option>`;
+  $('#who').innerHTML=ts.map((t,i)=>`<button data-go="${i}" aria-current="${i===S.idx}">${esc(t.person||'이름 없음')}</button>`).join('');
+  $('#rail').innerHTML=ts.length?ts.map((t,i)=>{
+    const body=S.mode==='qr'
+      ?(t.qrAsset?`<div class="qrbox"><img alt="${esc(t.person)} QR" data-fid="${esc(t.qrAsset)}"></div><div class="code">${esc(t.qrText||'')}</div><div class="hint">화면 밝기를 최대로 올려 주세요</div>`:`<div class="noqr">이 티켓에서는 QR을 찾지 못했어요.<br>원본 탭에서 보여 주세요.</div>`)
+      :`<div class="orig">${(t.pages||[]).map((a,k)=>`<img alt="원본 ${k+1}쪽" data-fid="${esc(a)}">`).join('')||'<div class="noqr">원본 이미지가 없어요</div>'}</div>`;
+    return `<article class="tk ${past?'past':''}" data-i="${i}"><div class="hd"><b>${esc(t.person||'이름 없음')}</b><span>${i+1}/${ts.length}</span></div><div class="perf"></div>${past?`<div class="pastnote">이용일(${esc(fmtD(p.date))})이 지난 티켓이에요</div>`:''}<div class="body">${body}</div>
+    <div class="tf"><select data-person="${esc(t.id)}" aria-label="누구 티켓">${opts(t)}</select>${xbtn('tickets:'+t.id,'xb2')}</div></article>`}).join('')
+    :`<div class="tk"><div class="noqr" style="padding:60px 20px">아직 티켓이 없어요.<br>위의 ＋ 티켓 버튼으로 e티켓 PDF나<br>종이 티켓 사진을 올려 주세요.</div></div>`;
+  $('#pos').textContent=ts.length?`${S.idx+1} / ${ts.length}`:'';
+  hydrate();
+  requestAnimationFrame(()=>{const r=$('#rail'),el=r.children[S.idx];if(el){r.style.scrollBehavior='auto';r.scrollLeft=el.offsetLeft-r.offsetLeft;r.style.scrollBehavior=''}});
+}
+let lastLv='';
+const hashFor=()=>S.placeId?'#p-'+S.placeId:S.cityId?'#ci-'+S.cityId:S.countryId?'#c-'+S.countryId:'';
+function applyHash(){
+  const h=location.hash.slice(1),[k,...r]=h.split('-'),id=r.join('-');
+  S.countryId=S.cityId=S.placeId=null;
+  if(k==='c')S.countryId=id;
+  if(k==='ci'){S.cityId=id;S.countryId=S.cities.find(x=>x.id===id)?.countryId||null}
+  if(k==='p'){S.placeId=id;S.idx=0;S.cityId=S.places.find(x=>x.id===id)?.cityId||null;S.countryId=S.cities.find(x=>x.id===S.cityId)?.countryId||null}
+  render();
+}
+window.addEventListener('hashchange',applyHash);
+function render(){
+  saveCache();const lv=level();
+  const h=hashFor();if((location.hash||'')!==h&&!(h===''&&location.hash==='#top'))try{history.replaceState(null,'',h||'#top')}catch(e){}
+  $('#list').classList.toggle('hide',lv==='place');$('#place').classList.toggle('hide',lv!=='place');
+  crumb();if(lv==='place')renderPlace();else renderList();
+  if(lv!==lastLv){window.scrollTo(0,0);lastLv=lv}
+}
+let wake=null;
+async function setWake(on){if(on){try{wake=await navigator.wakeLock?.request('screen')}catch(e){}}else{try{wake?.release()}catch(e){}wake=null}}
+function setIdx(i){const ts=ticketsOf(S.placeId);if(!ts.length)return;S.idx=Math.max(0,Math.min(ts.length-1,i));$('#rail').children[S.idx]?.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});syncWho()}
+function syncWho(){[...$('#who').children].forEach((b,k)=>b.setAttribute('aria-current',k===S.idx));$('#who').children[S.idx]?.scrollIntoView({block:'nearest',inline:'nearest'});const n=$('#rail').querySelectorAll('.tk[data-i]').length;$('#pos').textContent=n?`${S.idx+1} / ${n}`:''}
+let st;$('#rail').addEventListener('scroll',()=>{clearTimeout(st);st=setTimeout(()=>{const r=$('#rail');const cw=(r.querySelector('.tk')?.offsetWidth||r.clientWidth)+14;const i=Math.round(r.scrollLeft/cw);if(i!==S.idx){S.idx=i;syncWho()}},80)});
+
+// ---------- 저장 (db) ----------
+async function put(col,id,data){saveCache()}
+async function del(col,id){saveCache();if(col==='tickets')setTimeout(cleanFiles,500)}
+function upsert(arr,doc){const i=S[arr].findIndex(x=>x.id===doc.id);if(i<0)S[arr].push(doc);else S[arr][i]=doc}
+async function save(col,d){upsert(col,d);render();try{const{id,...x}=d;await put(col,id,x)}catch(er){fail(er)}}
+const fail=e=>{status('저장 실패: '+(e?.message||e?.code||e));console.error(e)};
+
+// ---------- 대화상자 ----------
+const dlg=$('#dlg'),sheet=$('#sheet');
+const open=html=>{sheet.innerHTML=html;dlg.classList.remove('hide');sheet.querySelector('input,select,button')?.focus()};
+const close=()=>{dlg.classList.add('hide');sheet.innerHTML=''};
+dlg.addEventListener('click',e=>{if(e.target===dlg)close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dlg.classList.contains('hide'))close();
+  if(level()!=='place'||!dlg.classList.contains('hide'))return;if(e.key==='ArrowRight')setIdx(S.idx+1);if(e.key==='ArrowLeft')setIdx(S.idx-1)});
+function nameForm(kind,obj){ // 나라·도시 추가/이름 바꾸기
+  const lab=kind==='countries'?'나라':'도시',ph=kind==='countries'?'일본':'도쿄';
+  open(`<h3>${obj?lab+' 이름 바꾸기':lab+' 추가'}</h3><form id="f"><label>${lab} 이름</label><input type="text" id="nn" required value="${esc(obj?.name||'')}" placeholder="${ph}"><div class="btns"><button type="button" class="big ghost" data-x>취소</button><button class="big">저장</button></div></form>`);
+  $('#f').onsubmit=e=>{e.preventDefault();const d={...(obj||{}),id:obj?.id||uid(),name:$('#nn').value.trim()||lab,createdAt:obj?.createdAt||Date.now()};if(kind==='cities')d.countryId=obj?.countryId||S.countryId;close();save(kind,d)};
+}
+function placeForm(p){
+  open(`<h3>${p?'관광지 편집':'관광지 추가'}</h3><form id="f"><label>이름</label><input type="text" id="pn" required value="${esc(p?.name||'')}" placeholder="해리포터 스튜디오"><div class="row2"><div><label>이용 날짜</label><input type="date" id="pd" value="${esc(p?.date||'')}"></div><div><label>입장 시간</label><input type="time" id="pt" value="${esc(p?.time||'')}"></div></div><div class="btns"><button type="button" class="big ghost" data-x>취소</button><button class="big">저장</button></div></form>`);
+  $('#f').onsubmit=e=>{e.preventDefault();const d={...(p||{}),id:p?.id||uid(),cityId:p?.cityId||S.cityId,name:$('#pn').value.trim()||'관광지',date:$('#pd').value,time:$('#pt').value,createdAt:p?.createdAt||Date.now()};close();save('places',d)};
+}
+function famForm(){
+  const rows=()=>S.family.map((n,i)=>`<div><input type="text" value="${esc(n)}" data-fi="${i}" aria-label="가족 ${i+1}"><button type="button" class="ibtn" data-frm="${i}" aria-label="빼기">✕</button></div>`).join('');
+  open(`<h3>가족 (티켓 순서)</h3><div class="fam" id="fam">${rows()}</div><button type="button" class="big ghost" id="fadd">＋ 사람 추가</button><div class="btns"><button class="big ghost" data-x>취소</button><button class="big" id="fsave">저장</button></div>`);
+  const read=()=>[...sheet.querySelectorAll('[data-fi]')].map(i=>i.value.trim()).filter(Boolean);
+  $('#fadd').onclick=()=>{S.family=[...read(),''];$('#fam').innerHTML=rows();$('#fam').lastElementChild.querySelector('input').focus()};
+  $('#fam').onclick=e=>{const i=e.target.dataset.frm;if(i!=null){const f=read();f.splice(+i,1);S.family=f;$('#fam').innerHTML=rows()}};
+  $('#fsave').onclick=async()=>{S.family=read();close();render();try{await put('settings','family',{members:S.family})}catch(er){fail(er)}};
+}
+
+// ---------- 티켓 추가: PDF/사진 → 페이지 이미지 + QR 자동 찾기 ----------
+if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='pdf.worker.min.js';
+// 글꼴표는 PDF를 처음 읽을 때 한 번만 불러옴
+let cmapLoad=null;const loadCmaps=()=>cmapLoad||(cmapLoad=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='cmaps.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)}));
+class CMapFromBundle{constructor(){} async fetch({name}){await loadCmaps();const b=window.TW_CMAPS?.[name];if(!b)throw new Error('cmap '+name);const bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return {cMapData:u,compressionType:1}}}
+const toBlob=(c,type,q)=>new Promise(r=>c.toBlob(r,type,q));
+async function pagesFrom(file,prog){
+  const out=[];
+  if(file.type==='application/pdf'||/\.pdf$/i.test(file.name)){
+    const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer(),cMapUrl:'cmaps/',cMapPacked:true,CMapReaderFactory:CMapFromBundle}).promise;
+    for(let i=1;i<=Math.min(pdf.numPages,20);i++){prog(`${file.name} — ${i}/${pdf.numPages}쪽 읽는 중`);
+      const pg=await pdf.getPage(i),vp=pg.getViewport({scale:2.5}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
+      const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:vp}).promise;out.push(c)}
+  }else{
+    const img=await createImageBitmap(file);const k=Math.min(1,2600/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);out.push(c)
+  }
+  return out;
+}
+async function findQRs(c){ // 한 페이지에서 QR 여러 개 찾기: 휴대폰 내장 스캐너 → 전체 → 조각 나눠 검색
+  const w=c.width,h=c.height,res=[],seen=new Set();
+  const add=(text,box)=>{if(!text||seen.has(text))return;seen.add(text);res.push({text,box})};
+  if('BarcodeDetector' in window){try{const bd=new BarcodeDetector({formats:['qr_code']});(await bd.detect(c)).forEach(x=>{const b=x.boundingBox;add(x.rawValue,[b.x,b.y,b.x+b.width,b.y+b.height])})}catch(e){}}
+  const work=document.createElement('canvas');work.width=w;work.height=h;const wx=work.getContext('2d',{willReadFrequently:true});wx.drawImage(c,0,0);
+  const blank=b=>{wx.fillStyle='#fff';wx.fillRect(b[0]-4,b[1]-4,b[2]-b[0]+8,b[3]-b[1]+8)};
+  res.forEach(r=>blank(r.box));
+  const sc=document.createElement('canvas'),sx=sc.getContext('2d',{willReadFrequently:true});
+  const scan=(x,y,tw,th,inv)=>{ // 조각을 최대 1000px로 줄여 검색, 찾은 좌표는 원래 크기로 되돌림
+    for(let rep=0;rep<4;rep++){
+      const k=Math.min(1,1000/Math.max(tw,th));sc.width=Math.round(tw*k);sc.height=Math.round(th*k);sx.drawImage(work,x,y,tw,th,0,0,sc.width,sc.height);
+      const r=jsQR(sx.getImageData(0,0,sc.width,sc.height).data,sc.width,sc.height,{inversionAttempts:inv});if(!r||!r.location)return;
+      const L=r.location,ps=[L.topLeftCorner,L.topRightCorner,L.bottomLeftCorner,L.bottomRightCorner],xs=ps.map(p=>x+p.x/k),ys=ps.map(p=>y+p.y/k);
+      const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),pad=(x1-x0)*.015;
+      const box=[Math.max(0,x0-pad),Math.max(0,y0-pad),Math.min(w,x1+pad),Math.min(h,y1+pad)];add(r.data,box);blank(box);
+    }
+  };
+  scan(0,0,w,h,'attemptBoth');
+  for(const n of [2,3,4]){const tw=Math.min(w,w/n*1.6),th=Math.min(h,h/n*1.6);
+    for(let i=0;i<=n;i++)for(let j=0;j<=n;j++){scan(i*(w-tw)/n,j*(h-th)/n,tw,th,'dontInvert');await new Promise(r=>setTimeout(r,0))}}
+  return res.sort((a,b)=>{const t=(a.box[3]-a.box[1])/2;return Math.abs(a.box[1]-b.box[1])>t?a.box[1]-b.box[1]:a.box[0]-b.box[0]}); // 위→아래, 왼→오른 순서
+}
+function cropQR(c,b){const bw=b[2]-b[0],bh=b[3]-b[1],s=Math.round(Math.max(bw,bh)*1.12),o=document.createElement('canvas');o.width=o.height=s;const x=o.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,s,s);x.imageSmoothingEnabled=false;x.drawImage(c,b[0],b[1],bw,bh,(s-bw)/2,(s-bh)/2,bw,bh);return o}
+
+let pending=[];
+function addForm(){
+  pending=[];
+  open(`<h3>티켓 추가</h3><div class="pick"><label class="fb">사진 찍기<small>종이 티켓 스캔</small><input type="file" id="cam" accept="image/*" capture="environment"></label><label class="fb">파일 선택<small>PDF · 사진 · 여러 개</small><input type="file" id="fil" accept="application/pdf,image/*" multiple></label></div>
+  <div class="prog" id="prog">QR이 있으면 자동으로 찾아 잘라 둡니다. 한 파일에 여러 명 티켓이 있어도 각각 나눠요.</div><div class="found" id="found"></div>
+  <div class="btns"><button class="big ghost" data-x>취소</button><button class="big" id="saveT" disabled>저장</button></div>`);
+  const onFiles=async e=>{const fs=[...e.target.files];e.target.value='';for(const f of fs)await analyze(f);showFound()};
+  $('#cam').onchange=onFiles;$('#fil').onchange=onFiles;$('#saveT').onclick=saveTickets;
+}
+async function analyze(file){
+  const prog=t=>{const p=$('#prog');if(p)p.textContent=t};
+  try{
+    const pages=await pagesFrom(file,prog);prog(`${file.name} — QR 찾는 중…`);
+    const item={file,pages,qrs:[]};
+    for(let pi=0;pi<pages.length;pi++){prog(`${file.name} — ${pi+1}쪽 QR 찾는 중…`);(await findQRs(pages[pi])).forEach(q=>item.qrs.push({...q,pi,crop:cropQR(pages[pi],q.box)}))}
+    pending.push(item);prog(`${file.name}: QR ${item.qrs.length}개 찾음`);
+  }catch(er){prog(`${file.name}: 읽지 못했어요 (${er.message||er})`);console.error(er)}
+}
+function showFound(){
+  const used=S.tickets.filter(t=>t.placeId===S.placeId).map(t=>t.person);let k=0;
+  const nextName=()=>{const free=S.family.filter(n=>!used.includes(n));const n=free[k]??S.family[k%Math.max(1,S.family.length)]??'';k++;return n};
+  const sel=v=>`<select aria-label="누구 티켓">${S.family.map(n=>`<option ${n===v?'selected':''}>${esc(n)}</option>`).join('')}<option value="" ${v?'':'selected'}>이름 없음</option></select>`;
+  let html='';
+  pending.forEach((it,fi)=>{
+    if(it.qrs.length)it.qrs.forEach((q,qi)=>{q.person=q.person??nextName();html+=`<div class="fi" data-f="${fi}" data-q="${qi}"><img alt="" src="${q.crop.toDataURL()}"><div>${esc(q.text)}<br><small>${esc(it.file.name)} · ${q.pi+1}쪽</small></div>${sel(q.person)}</div>`});
+    else{it.person=it.person??nextName();html+=`<div class="fi" data-f="${fi}" data-q="-1"><img alt="" src="${it.pages[0]?.toDataURL('image/jpeg',.5)||''}"><div>QR 없음 — 원본만 저장<br><small>${esc(it.file.name)}</small></div>${sel(it.person)}</div>`}
+  });
+  $('#found').innerHTML=html;$('#saveT').disabled=!pending.length;
+  $('#found').onchange=e=>{const r=e.target.closest('.fi');const it=pending[r.dataset.f];if(+r.dataset.q<0)it.person=e.target.value;else it.qrs[r.dataset.q].person=e.target.value};
+}
+async function saveTickets(){
+  if(!assets){$('#prog').textContent='파일 저장 기능을 쓸 수 없어요 (편집 권한이 있는 계정으로 열어 주세요)';return}
+  const b=$('#saveT');b.disabled=true;const prog=t=>{$('#prog').textContent=t};const pid=S.placeId;
+  try{
+    for(const it of pending){
+      prog(`${it.file.name} 올리는 중…`);
+      const pageIds=[];for(let i=0;i<it.pages.length;i++){prog(`원본 ${i+1}/${it.pages.length}쪽 올리는 중…`);pageIds.push((await upload(await toBlob(it.pages[i],'image/jpeg',.85))).id)}
+      const list=it.qrs.length?it.qrs:[{person:it.person}];
+      for(const q of list){
+        const qrId=q.crop?(await upload(await toBlob(q.crop,'image/png'))).id:'';
+        const pages=it.qrs.length>1?[pageIds[q.pi],...pageIds.filter((_,i)=>i!==q.pi)]:pageIds;
+        const d={placeId:pid,person:q.person||'',qrText:q.text||'',qrAsset:qrId,pages,fileName:it.file.name,createdAt:Date.now()};
+        const id=uid();upsert('tickets',{id,...d});await put('tickets',id,d);
+      }
+    }
+    close();pending=[];render();status('저장했어요');
+  }catch(er){b.disabled=false;prog('저장 실패: '+(er.message||er.code||er));console.error(er)}
+}
+
+// ---------- 이벤트 ----------
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+  if('x' in d)return close();
+  if(d.del)return tapDelete(t);
+  if(d.nav){location.hash=d.nav==='top'?'top':d.nav==='country'?'c-'+S.countryId:'ci-'+S.cityId;return}
+  if(d.open){const lv=level();location.hash=(lv==='countries'?'c-':lv==='cities'?'ci-':'p-')+d.open;return}
+  if(d.go)return setIdx(+d.go);
+});
+document.addEventListener('change',async e=>{const id=e.target.dataset.person;if(!id)return;const t=S.tickets.find(x=>x.id===id);if(t)save('tickets',{...t,person:e.target.value})});
+$('#addItem').onclick=()=>{const lv=level();lv==='countries'?nameForm('countries'):lv==='cities'?nameForm('cities'):placeForm()};
+$('#lEdit').onclick=()=>{const lv=level();lv==='cities'?nameForm('countries',country()):nameForm('cities',city())};
+$('#pEdit').onclick=()=>placeForm(place());
+$('#famBtn').onclick=famForm;$('#fab').onclick=addForm;
+$('#mQR').onclick=()=>{S.mode='qr';renderPlace()};$('#mOrig').onclick=()=>{S.mode='orig';renderPlace()};
+$('#prev').onclick=()=>setIdx(S.idx-1);$('#next').onclick=()=>setIdx(S.idx+1);
+applyHash();
+
+// ---------- 저장소 연결 ----------
+status('');
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+{const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+ if(!standalone&&(location.protocol==='https:'||location.hostname==='localhost')){const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  const b=document.createElement('div');b.className='a2hs';b.innerHTML=ios?'<b>홈 화면에 추가하면 앱처럼 써요</b><span>아래 공유 버튼 <b>⬆</b> → <b>홈 화면에 추가</b></span>':'<b>홈 화면에 추가하면 앱처럼 써요</b><span>오른쪽 위 <b>⋮</b> → <b>홈 화면에 추가</b> (또는 앱 설치)</span>';
+  b.insertAdjacentHTML('beforeend','<button aria-label="닫기">✕</button>');b.querySelector('button').onclick=()=>b.remove();document.body.appendChild(b)}}
+}
+</script>
+</body>
+</html>
