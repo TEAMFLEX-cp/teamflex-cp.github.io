@@ -339,7 +339,7 @@ function render(){
  if((VIEW==='msetl'||VIEW==='qsetl')&&stKeep()){document.getElementById('crumb').textContent='정산';return;}   /* [r62] 계산 중 20초 새로고침에 화면이 다시 그려지지 않게 */
  if((VIEW==='mcafe'||VIEW==='cafe')&&CF.keep()){document.getElementById('crumb').textContent='구인 홍보';return;}   /* [r49] 쓰던 글이 20초 새로고침에 지워지지 않게 */   /* [r36] 20초 새로고침 때 지도를 다시 그리지 않음 */
  document.getElementById('crumb').textContent=(curNav().find(function(n){return n[0]===VIEW;})||[])[2]||'';
- var me=(D.audit||[])[0];document.getElementById('meAt').textContent='QUICKOPS r77 · 데이터 '+new Date(D.now).toLocaleString('ko-KR');
+ var me=(D.audit||[])[0];document.getElementById('meAt').textContent='QUICKOPS r78 · 데이터 '+new Date(D.now).toLocaleString('ko-KR');
  var f=MODE==='company'?({my:vMy,mconn:vMconn,mem:vMem,mpw:vMpw,mlog:vMlog,msetl:vMsetl,mtax:vMtax,mlogin:vMlogin,mroute:vMroute,mcafe:vMcafe}[VIEW]||vMy):(MODE==='tf'?({dash:vDash,msetl:vMsetl,bill:vBill,mpw:vMpw}[VIEW]||vDash):{mpw:vMpw,acct:vAcct,dash:vDash,route:vRoute,cafe:vCafe,co:vCo,apply:vApply,feat:vFeat,share:vShare,conn:vConn,brand:vBrand,plan:vPlan,setl:vSetl,qsetl:vMsetl,s3:vS3,upd:vUpd,log:vLog}[VIEW]||vDash);
  var y=document.querySelector('.main').scrollTop;
  document.getElementById('page').classList.toggle('pfull',VIEW==='route'||VIEW==='mroute');   /* [r37] */
@@ -1268,12 +1268,13 @@ function p2(n){return ('0'+n).slice(-2);}
 function fgSetYm(ym){var a=String(ym||'').split('-');YR=+a[0]||new Date().getFullYear();MN=+a[1]||1;NX=MN%12+1;NN=NX%12+1;MON=[];for(var m=1;m<=MN;m++)MON.push(m);
  CURP=p2((MN+10)%12+1)+'/26~'+p2(MN)+'/25';PAY1=(MN===12?YR+1:YR)+'-'+p2(NX)+'-15';PAY2=(MN>=11?YR+1:YR)+'-'+p2(NN)+'-15';}
 var RU={};   /* 업체별 정산 규칙 (가중요인 적용/미적용) */
-function fgRuleApply(){var r=RU[FGB.co||'_']||{};F.gw={both:+r.gw_both||25,one:+r.gw_one||10,zero:+r.gw_zero||10,mode:r.gw_mode||'coupang'};}
+function fgNv(x,d){return x==null||x===''||isNaN(+x)?d:+x;}
+function fgRuleApply(){var r=RU[FGB.co||'_']||{};F.gw={both:fgNv(r.gw_both,25),one:fgNv(r.gw_one,10),zero:fgNv(r.gw_zero,0),mode:r.gw_mode||'coupang'};}
 function fgRulesLoad(){var ids=[null];if(B._boss&&MODE!=='company'&&MODE!=='tf')ids=['teamflex','sowon'];
  return Promise.all(ids.map(function(c){return rpc('qo_settle_rules',{p_company:c}).then(function(r){RU[c||'_']=r;if(r&&r.company_id&&c==null)RU[r.company_id]=r;if(r&&r.company_id===stCo())RU[FGB.co||'_']=r;}).catch(function(){});})).then(fgRuleApply);}
 window.fgGwSet=function(co,mode){if(!confirm((mode==='off'?'가중요인 미적용 (라우트 단가 그대로)':'가중요인 적용 (쿠팡 본사 정산표 값에 따라)')+'으로 바꿀까요?')){stPaint();return;}
- var r=RU[co||'_']||{};rpc('qo_settle_rules_set',{p_company:co,p_gw_mode:mode,p_both:+r.gw_both||25,p_one:+r.gw_one||10,p_zero:+r.gw_zero||10}).then(function(x){RU[co||'_']=x;if(x&&x.company_id)RU[x.company_id]=x;if(!co||co===stCo())RU[FGB.co||'_']=x;fgRuleApply();toast('저장했어요');stPaint();}).catch(function(e){toast(e.message,true);stPaint();});};
-window.fgGwVal=function(co,el){var r=RU[co||'_']||{},v={both:+r.gw_both||25,one:+r.gw_one||10,zero:+r.gw_zero||10},k=el.getAttribute('data-k'),ns=String(el.value).replace(/[^0-9.]/g,''),n=+ns;
+ var r=RU[co||'_']||{};rpc('qo_settle_rules_set',{p_company:co,p_gw_mode:mode,p_both:fgNv(r.gw_both,25),p_one:fgNv(r.gw_one,10),p_zero:fgNv(r.gw_zero,0)}).then(function(x){RU[co||'_']=x;if(x&&x.company_id)RU[x.company_id]=x;if(!co||co===stCo())RU[FGB.co||'_']=x;fgRuleApply();toast('저장했어요');stPaint();}).catch(function(e){toast(e.message,true);stPaint();});};
+window.fgGwVal=function(co,el){var r=RU[co||'_']||{},v={both:fgNv(r.gw_both,25),one:fgNv(r.gw_one,10),zero:fgNv(r.gw_zero,0)},k=el.getAttribute('data-k'),ns=String(el.value).replace(/[^0-9.]/g,''),n=+ns;
  if(ns===''||!(n>=0&&n<=200)){toast('0~200 사이 숫자로 넣어 주세요',true);stPaint();return;}v[k]=n;
  if(!confirm({both:'쿠팡 값 23일 때',one:'쿠팡 값 그 외일 때',zero:'쿠팡 값 0일 때'}[k]+' 가중 금액을 '+n+'원으로 바꿀까요?\n('+(+fgEymYm().slice(5))+'월 정산 계산부터 적용 · 지난 달은 그대로)')){stPaint();return;}
  rpc('qo_settle_rules_set',{p_company:co,p_gw_mode:r.gw_mode||'coupang',p_both:v.both,p_one:v.one,p_zero:v.zero}).then(function(x){RU[co||'_']=x;if(x&&x.company_id)RU[x.company_id]=x;if(!co||co===stCo())RU[FGB.co||'_']=x;fgRuleApply();toast('저장했어요 — 1분 안에 서버 계산에 들어가요');stPaint();}).catch(function(e){toast(e.message,true);stPaint();});};
@@ -1281,7 +1282,7 @@ function fgGwIn(k,v,co){return B._boss?'<input class="fnum" data-k="'+k+'" value
 function fgGwSel(co){var r=RU[co||'_'];if(!r)return '<span class="muted">—</span>';var m=r.gw_mode||'coupang';
  if(!B._boss)return m==='off'?pill('gy','미적용'):pill('acc','적용');
  return '<select class="fsel" onchange="fgGwSet('+(co?'\''+co+'\'':'null')+',this.value)"><option value="coupang"'+(m!=='off'?' selected':'')+'>적용 (쿠팡 값 따라)</option><option value="off"'+(m==='off'?' selected':'')+'>미적용 (라우트 단가 그대로)</option></select>';}
-function fgGwCell(n){var id=n==='팀플렉스'?'teamflex':n==='소원물류'?'sowon':null;if(!id)return '<span class="muted">—</span>';var k=id;if(MODE==='company'||MODE==='tf'){if((RU['_']||{}).company_id!==id)return '<span class="muted">—</span>';k=null;}var r=RU[k||'_']||{};return fgGwSel(k)+((r.gw_mode||'coupang')!=='off'?'<div style="font-size:12px;margin-top:4px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">23 → '+fgGwIn('both',+r.gw_both||25,k)+' · 그 외 → '+fgGwIn('one',+r.gw_one||10,k)+' · 0 → '+fgGwIn('zero',+r.gw_zero||10,k)+' 원</div>':'');}
+function fgGwCell(n){var id=n==='팀플렉스'?'teamflex':n==='소원물류'?'sowon':null;if(!id)return '<span class="muted">—</span>';var k=id;if(MODE==='company'||MODE==='tf'){if((RU['_']||{}).company_id!==id)return '<span class="muted">—</span>';k=null;}var r=RU[k||'_']||{};return fgGwSel(k)+((r.gw_mode||'coupang')!=='off'?'<div style="font-size:12px;margin-top:4px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">23 → '+fgGwIn('both',fgNv(r.gw_both,25),k)+' · 그 외 → '+fgGwIn('one',fgNv(r.gw_one,10),k)+' · 0 → '+fgGwIn('zero',fgNv(r.gw_zero,0),k)+' 원</div>':'');}
 function fgLoad(){var co=stCo();if(FGB.busy||FGB.co===co)return;FGB.busy=1;
  rpc('qo_settle_book',{p_company:co}).then(function(b){FGB.busy=0;FGB.co=co;FGB.err=b&&b.ym?'':'none';B=b||{};if(B.ym)fgSetYm(B.ym);FGB.at=B._at||'';return Promise.all([fgRulesLoad(),fgEdLoad()]);}).then(function(){stPaint();})
  .catch(function(e){FGB.busy=0;FGB.co=co;FGB.err=e.message||String(e);stPaint();});}
@@ -1456,7 +1457,7 @@ function vGW(){var G=F.gw,g=B.gw,gco=(MODE!=='company'&&MODE!=='tf'?stCo():null)
   '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-bottom:10px">'+
   '<div class="rcard" style="margin:0;border:2px solid #a7f3d0;background:#f0fdf4"><h4>쿠팡 값 = 23 <small class="muted">(가중요인 1·2 둘 다 성립)</small></h4><div style="font-size:13px">우리 가중 금액 '+fgGwIn('both',G.both,gco)+' 원 <span class="muted">(기본 25 = 10 + 10 + 5)</span></div></div>'+
   '<div class="rcard" style="margin:0;border:2px solid #fde68a;background:#fffbeb"><h4>쿠팡 값 = 그 외 <small class="muted">(예: 9 — 하나만 성립)</small></h4><div style="font-size:13px">우리 가중 금액 '+fgGwIn('one',G.one,gco)+' 원 <span class="muted">(기본 10)</span></div></div>'+
-  '<div class="rcard" style="margin:0;border:2px dashed #cbd5e1"><h4>쿠팡 값 = 0</h4><div style="font-size:13px">우리 가중 금액 '+fgGwIn('zero',G.zero,gco)+' 원 <span class="muted">(기본 10) · 빈칸이면 단가표 그대로</span></div></div></div>'+
+  '<div class="rcard" style="margin:0;border:2px dashed #cbd5e1"><h4>쿠팡 값 = 0</h4><div style="font-size:13px">우리 가중 금액 '+fgGwIn('zero',G.zero,gco)+' 원 <span class="muted">(기본 0 = 기본단가만) · 빈칸이면 단가표 그대로</span></div></div></div>'+
   '<div class="help" style="margin:0 0 10px;background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a">계산: <b>그 날 단가 = 라우트 기본단가 + 가중 금액(쿠팡 값에 따라) + 개인 추가단가</b> · 반품도 같은 단가 · 1원 미만 버림<br><small>✓ 이 규칙은 <b>12월 정산부터</b> PC·서버 계산에 들어가요 (11월은 대표님 결정대로 기존 그대로) — 아래 11월 표는 "이 규칙이었으면" 비교</small></div>');
  if(!g)return head+'<p class="muted" style="margin:0">'+MN+'월 본사 정산 파일이 아직 안 올라왔어요 — PC에서 [2단계 정산 실행]을 하면 자동으로 올라와요.</p></div>';
  var A=fgGwAgg(),tot=0,rows=A.L.map(function(p){var now=p.base==null?null:p.base+G.both+p.ex,nw=p.base==null?null:p.base+G.one+p.ex;var df=0;p.rows.forEach(function(x){df+=(gwAmt(+x[1])-G.both)*(x[2]+x[3]);});tot+=df;
