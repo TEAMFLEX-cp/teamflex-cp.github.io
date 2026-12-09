@@ -29,6 +29,7 @@ button{cursor:pointer}
 .hide{display:none!important}
 .wrap{max-width:1180px;margin:0 auto;padding:env(safe-area-inset-top) max(4vw,14px,env(safe-area-inset-right)) 120px max(4vw,14px,env(safe-area-inset-left))}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.dlg:not(.hide)~.a2hs{display:none}
 .a2hs{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:30;background:var(--ink);color:var(--bg);border-radius:16px;padding:14px 48px 14px 16px;display:grid;gap:2px;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
 .a2hs b{font-weight:700}.a2hs button{position:absolute;right:6px;top:6px;width:44px;height:44px;border:0;background:none;color:inherit;font-size:18px}
 </style>
@@ -50,7 +51,7 @@ button{cursor:pointer}
 <div class="wrap">
 <header class="top">
   <h1>티켓 지갑</h1>
-  <span class="ver" id="ver">v1.4.0</span>
+  <span class="ver" id="ver">v1.4.1</span>
   <button class="ibtn" id="famBtn" aria-label="가족 편집">가족</button>
 </header>
 <nav class="crumb" id="crumb" aria-label="위치"></nav>
@@ -103,6 +104,7 @@ button{cursor:pointer}
 .perf::before{left:-31px}.perf::after{right:-31px}
 .qrbox{background:#fff;margin:18px auto 8px;width:min(86%,420px);aspect-ratio:1;display:grid;place-items:center;border-radius:12px;padding:10px}
 .qrbox img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+.qrsw{text-align:center;padding:2px 0 4px}.qrsw button{border:0;background:none;color:var(--mute);font-size:13px;text-decoration:underline;min-height:36px}
 .code{text-align:center;font-size:17px;font-weight:600;letter-spacing:.04em;padding:0 16px 4px;overflow-wrap:anywhere}
 .hint{text-align:center;font-size:13px;color:var(--mute);padding:0 16px 14px}
 .noqr{padding:30px 18px;text-align:center;color:var(--mute)}
@@ -126,7 +128,7 @@ button{cursor:pointer}
 </div>
 
 <style>
-.dlg{position:fixed;inset:0;background:rgba(10,10,12,.5);display:grid;align-items:end;justify-items:center;z-index:20}
+.dlg{position:fixed;inset:0;background:rgba(10,10,12,.5);display:grid;align-items:end;justify-items:center;z-index:50}
 .sheet{background:var(--bg);width:min(100%,640px);max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px max(4vw,16px) 26px}
 @media(min-width:700px){.dlg{align-items:center}.sheet{border-radius:22px}}
 .sheet h3{font-size:22px;margin:0 0 12px}
@@ -151,9 +153,10 @@ button{cursor:pointer}
 <script src="pdf.min.js"></script>
 <script src="pdf.worker.min.js"></script>
 <script src="jsQR.js"></script>
+<script src="qrgen.js"></script>
 <script>
 {
-const VER='v1.4.0';
+const VER='v1.4.1';
 const PAST_DAYS=3; // 이용일 + 3일째부터 흐리게 (예: 3/1 티켓 → 3/4부터)
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -163,7 +166,35 @@ function idbReq(mode,fn){return idbOpen().then(d=>d?new Promise(r=>{const tx=d.t
 const idbGet=id=>idbReq('readonly',st=>st.get(id)),idbPut=(id,b)=>idbReq('readwrite',st=>st.put(b,id)),idbKeys=()=>idbReq('readonly',st=>st.getAllKeys()),idbDel=id=>idbReq('readwrite',st=>st.delete(id));
 const urls={};
 async function fileUrl(id){if(!id)return '';if(urls[id])return urls[id];const b=await idbGet(id);return b?(urls[id]=URL.createObjectURL(b)):''}
-function hydrate(){document.querySelectorAll('img[data-fid]:not([src])').forEach(async img=>{const u=await fileUrl(img.dataset.fid);if(u)img.src=u})}
+function hydrate(){
+  document.querySelectorAll('img[data-fid]:not([src])').forEach(async img=>{const u=await fileUrl(img.dataset.fid);if(u)img.src=u});
+  document.querySelectorAll('img[data-qrt]:not([src])').forEach(async img=>{ // QR 깨끗하게 다시 그리기
+    const t=S.tickets.find(x=>x.id===img.dataset.qrt);if(!t)return;
+    if(!t.qrMatrix){const u=await fileUrl(t.qrAsset);if(u){const m=await matrixFromUrl(u,t.qrText);t.qrMatrix=m||'x';saveCache()}}
+    if(t.qrMatrix&&t.qrMatrix!=='x')img.src=matrixPng(t.qrMatrix);else{img.removeAttribute('data-qrt');img.dataset.fid=t.qrAsset;const u=await fileUrl(t.qrAsset);if(u)img.src=u;img.closest('.body')?.querySelector('.qrsw')?.remove()}
+  });
+}
+// ---------- QR을 원본과 같은 무늬로 선명하게 다시 그리기 ----------
+// 원본 이미지에서 칸(모듈)마다 검정/흰색을 읽고, 같은 내용으로 표준 QR을 만들어 칸이 완전히 같은 것을 고름
+const qrModes=t=>[...(/^[0-9]+$/.test(t)?['Numeric']:[]),...(/^[0-9A-Z $%*+\-./:]+$/.test(t)?['Alphanumeric']:[]),'Byte'];
+function genMatrix(text,ec,mode,mask){try{qrcode.stringToBytes=qrcode.stringToBytesFuncs['UTF-8'];const q=qrcode(0,ec);q.addData(text,mode);if(mask!=null)q.setMask(mask);q.make();const n=q.getModuleCount();let b='';for(let r=0;r<n;r++)for(let c=0;c<n;c++)b+=q.isDark(r,c)?'1':'0';return {n,b}}catch(e){return null}}
+function matrixPng(m){const[n,b]=m.split(':');const N=+n,q=4,k=Math.max(8,Math.ceil(720/(N+2*q))),c=document.createElement('canvas');c.width=c.height=(N+2*q)*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#000';
+  for(let r=0;r<N;r++)for(let cc=0;cc<N;cc++)if(b[r*N+cc]==='1')x.fillRect((cc+q)*k,(r+q)*k,k,k);return c.toDataURL('image/png')}
+function decodes(m,text){const u=matrixPng(m);return new Promise(res=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=300;const x=c.getContext('2d');x.drawImage(im,0,0,300,300);const r=jsQR(x.getImageData(0,0,300,300).data,300,300);res(!!r&&r.data===text)};im.onerror=()=>res(false);im.src=u})}
+async function matrixFromCanvas(cv,text){
+  if(!text||!window.qrcode)return null;
+  const x=cv.getContext('2d',{willReadFrequently:true}),W=cv.width,H=cv.height,px=x.getImageData(0,0,W,H).data;
+  const r=jsQR(px,W,H,{inversionAttempts:'attemptBoth'});if(!r||r.data!==text)return null;
+  const n=r.version*4+17,L=r.location,A=L.topLeftCorner,B=L.topRightCorner,C=L.bottomLeftCorner,D=L.bottomRightCorner;
+  let sam='';for(let i=0;i<n;i++)for(let j=0;j<n;j++){const u=(j+.5)/n,v=(i+.5)/n;
+    const X=Math.round((1-u)*(1-v)*A.x+u*(1-v)*B.x+(1-u)*v*C.x+u*v*D.x),Y=Math.round((1-u)*(1-v)*A.y+u*(1-v)*B.y+(1-u)*v*C.y+u*v*D.y);
+    const o=(Math.min(H-1,Math.max(0,Y))*W+Math.min(W-1,Math.max(0,X)))*4;sam+=(px[o]*.3+px[o+1]*.59+px[o+2]*.11)<128?'1':'0'}
+  let best=null;
+  for(const ec of ['M','L','Q','H'])for(const mode of qrModes(text))for(let mk=0;mk<8;mk++){const g=genMatrix(text,ec,mode,mk);if(!g||g.n!==n)continue;let d=0;for(let k=0;k<g.b.length;k++)if(g.b[k]!==sam[k])d++;if(!best||d<best.d)best={...g,d}}
+  if(!best)return null;
+  const m=best.n+':'+best.b;return (await decodes(m,text))?m:null;   // 다시 그린 QR이 같은 번호로 읽히는지 확인한 것만 사용
+}
+function matrixFromUrl(u,text){return new Promise(res=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);matrixFromCanvas(c,text).then(res,()=>res(null))};im.onerror=()=>res(null);im.src=u})}
 async function upload(blob){const id='f'+uid();await idbPut(id,blob);return {id}}
 async function cleanFiles(){ // 지운 티켓의 이미지 정리 (휴대폰 용량 아끼기)
   const keep=new Set(S.tickets.flatMap(t=>[t.qrAsset,...(t.pages||[])]));for(const k of (await idbKeys())||[])if(!keep.has(k))await idbDel(k)}
@@ -257,7 +288,7 @@ function renderPlace(){
   $('#who').innerHTML=ts.map((t,i)=>`<button data-go="${i}" aria-current="${i===S.idx}">${esc(t.person||'이름 없음')}</button>`).join('');
   $('#rail').innerHTML=ts.length?ts.map((t,i)=>{
     const body=S.mode==='qr'
-      ?(t.qrAsset?`<div class="qrbox"><img alt="${esc(t.person)} QR" data-fid="${esc(t.qrAsset)}"></div><div class="code">${esc(t.qrText||'')}</div><div class="hint">화면 밝기를 최대로 올려 주세요</div>`:`<div class="noqr">이 티켓에서는 QR을 찾지 못했어요.<br>원본 탭에서 보여 주세요.</div>`)
+      ?(t.qrAsset?`<div class="qrbox">${S.origQR?.[t.id]?`<img alt="${esc(t.person)} QR 원본" data-fid="${esc(t.qrAsset)}" style="image-rendering:auto">`:`<img alt="${esc(t.person)} QR" data-qrt="${esc(t.id)}">`}</div><div class="code">${esc(t.qrText||'')}</div><div class="qrsw"><button data-oq="${esc(t.id)}">${S.origQR?.[t.id]?'선명한 QR로 보기':'원본 그림으로 보기'}</button></div><div class="hint">화면 밝기를 최대로 올려 주세요</div>`:`<div class="noqr">이 티켓에서는 QR을 찾지 못했어요.<br>원본 탭에서 보여 주세요.</div>`)
       :`<div class="orig">${(t.pages||[]).map((a,k)=>`<img alt="원본 ${k+1}쪽" data-fid="${esc(a)}">`).join('')||'<div class="noqr">원본 이미지가 없어요</div>'}</div>`;
     return `<article class="tk ${past?'past':''}" data-i="${i}"><div class="hd"><b>${esc(t.person||'이름 없음')}</b><span>${i+1}/${ts.length}</span></div><div class="perf"></div>${past?`<div class="pastnote">이용일(${esc(fmtD(p.date))})이 지난 티켓이에요</div>`:''}<div class="body">${body}</div>
     <div class="tf"><select data-person="${esc(t.id)}" aria-label="누구 티켓">${opts(t)}</select>${xbtn('tickets:'+t.id,'xb2')}</div></article>`}).join('')
@@ -378,7 +409,7 @@ async function analyze(file){
   try{
     const pages=await pagesFrom(file,prog);prog(`${file.name} — QR 찾는 중…`);
     const item={file,pages,qrs:[]};
-    for(let pi=0;pi<pages.length;pi++){prog(`${file.name} — ${pi+1}쪽 QR 찾는 중…`);(await findQRs(pages[pi])).forEach(q=>item.qrs.push({...q,pi,crop:cropQR(pages[pi],q.box)}))}
+    for(let pi=0;pi<pages.length;pi++){prog(`${file.name} — ${pi+1}쪽 QR 찾는 중…`);for(const q of await findQRs(pages[pi])){const crop=cropQR(pages[pi],q.box);item.qrs.push({...q,pi,crop,matrix:await matrixFromCanvas(crop,q.text)})}}
     pending.push(item);prog(`${file.name}: QR ${item.qrs.length}개 찾음`);
   }catch(er){prog(`${file.name}: 읽지 못했어요 (${er.message||er})`);console.error(er)}
 }
@@ -405,7 +436,7 @@ async function saveTickets(){
       for(const q of list){
         const qrId=q.crop?(await upload(await toBlob(q.crop,'image/png'))).id:'';
         const pages=it.qrs.length>1?[pageIds[q.pi],...pageIds.filter((_,i)=>i!==q.pi)]:pageIds;
-        const d={placeId:pid,person:q.person||'',qrText:q.text||'',qrAsset:qrId,pages,fileName:it.file.name,createdAt:Date.now()};
+        const d={placeId:pid,person:q.person||'',qrText:q.text||'',qrAsset:qrId,qrMatrix:q.matrix||'',pages,fileName:it.file.name,createdAt:Date.now()};
         const id=uid();upsert('tickets',{id,...d});await put('tickets',id,d);
       }
     }
@@ -421,6 +452,7 @@ document.addEventListener('click',e=>{
   if(d.nav){location.hash=d.nav==='top'?'top':d.nav==='country'?'c-'+S.countryId:'ci-'+S.cityId;return}
   if(d.open){const lv=level();location.hash=(lv==='countries'?'c-':lv==='cities'?'ci-':'p-')+d.open;return}
   if(d.go)return setIdx(+d.go);
+  if(d.oq){S.origQR=S.origQR||{};S.origQR[d.oq]=!S.origQR[d.oq];return renderPlace()}
 });
 document.addEventListener('change',async e=>{const id=e.target.dataset.person;if(!id)return;const t=S.tickets.find(x=>x.id===id);if(t)save('tickets',{...t,person:e.target.value})});
 $('#addItem').onclick=()=>{const lv=level();lv==='countries'?nameForm('countries'):lv==='cities'?nameForm('cities'):placeForm()};
@@ -433,11 +465,12 @@ applyHash();
 
 // ---------- 저장소 연결 ----------
 status('');
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){const had=!!navigator.serviceWorker.controller;let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl){rl=true;location.reload()}});navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{})}
 {const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
- if(!standalone&&(location.protocol==='https:'||location.hostname==='localhost')){const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+ let hid=false;try{hid=localStorage.getItem('tw-a2hs-hide')==='1'}catch(e){}
+ if(!standalone&&!hid&&(location.protocol==='https:'||location.hostname==='localhost')){const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
   const b=document.createElement('div');b.className='a2hs';b.innerHTML=ios?'<b>홈 화면에 추가하면 앱처럼 써요</b><span>아래 공유 버튼 <b>⬆</b> → <b>홈 화면에 추가</b></span>':'<b>홈 화면에 추가하면 앱처럼 써요</b><span>오른쪽 위 <b>⋮</b> → <b>홈 화면에 추가</b> (또는 앱 설치)</span>';
-  b.insertAdjacentHTML('beforeend','<button aria-label="닫기">✕</button>');b.querySelector('button').onclick=()=>b.remove();document.body.appendChild(b)}}
+  b.insertAdjacentHTML('beforeend','<button aria-label="닫기">✕</button>');b.querySelector('button').onclick=()=>{b.remove();try{localStorage.setItem('tw-a2hs-hide','1')}catch(e){}};document.body.appendChild(b)}}
 }
 </script>
 </body>
