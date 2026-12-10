@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ko"><head><script>/* [co-shim] 업체 앱 사본 (sowon) — 원본 v1025 / 503ed2ef */(function(){var CO='sowon',P='co.'+CO+':';window.TF_COMPANY=CO;window.__QO={url:'https://czpinyfirgvkhdfnvkls.supabase.co',key:'sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN'};window.TF_CO_BUILD='sowon/v1025/503ed2ef';
+<!DOCTYPE html><html lang="ko"><head><script>/* [co-shim] 업체 앱 사본 (sowon) — 원본 v1026 / c5508502 */(function(){var CO='sowon',P='co.'+CO+':';window.TF_COMPANY=CO;window.__QO={url:'https://czpinyfirgvkhdfnvkls.supabase.co',key:'sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN'};window.TF_CO_BUILD='sowon/v1026/c5508502';
 try{var raw=window.localStorage;var keys=function(){var a=[];for(var i=0;i<raw.length;i++){var k=raw.key(i);if(k&&k.indexOf(P)===0)a.push(k);}return a;};
 var W={getItem:function(k){return raw.getItem(P+k);},setItem:function(k,v){return raw.setItem(P+k,String(v));},removeItem:function(k){return raw.removeItem(P+k);},clear:function(){keys().forEach(function(k){raw.removeItem(k);});},key:function(n){var a=keys();return n<a.length?a[n].slice(P.length):null;}};
 Object.defineProperty(W,'length',{get:function(){return keys().length;}});Object.defineProperty(window,'localStorage',{configurable:true,get:function(){return W;}});window.__CO_LS_OK=(window.localStorage===W);}catch(e){window.__CO_LS_OK=false;}
@@ -1518,7 +1518,7 @@ function _tfAskMaster(after){
 /* 자동로그인 된 폰 → 저장된 정보로 출입증 받기 (받기 전까지 서버 요청은 잠깐 대기) */
 var _tfBindRetry=0;
 /* [v991] 앱 버전 보고: 누가 아직 예전 버전을 쓰는지 서버에서 확인 → 모두 새 버전일 때만 잠금을 다시 켬 */
-var TF_APPV='v1025';
+var TF_APPV='v1026';
 /* [v992] 화면 위 이름 아래 줄에 버전 표시 (예: 관리자 · v992) */
 setInterval(function(){try{var h=document.getElementById('har');if(h&&!document.getElementById('tf-ver-tag')){var t=document.createElement('span');t.id='tf-ver-tag';t.textContent=TF_APPV;t.style.cssText='display:inline-block;margin-left:5px;font-size:10px;font-weight:800;opacity:.55;vertical-align:middle;white-space:nowrap';h.appendChild(t);}}catch(e){}},1500);
 function _tfReportVer(){try{if(!window.CU||!CU.name||!sbClient)return;var k='appver:'+CU.name;var v=JSON.stringify({v:TF_APPV,at:new Date().toISOString(),bound:!!(_tfBindSt&&_tfBindSt.ok),role:CU.role||''});
@@ -8931,12 +8931,12 @@ async function _loadMetaStatusBanner(){
     if(!rows.length&&!_pend.length){el.innerHTML='';return;}
     var kmap={full:'전체',week:'주차별',changed:'변경분'};
     var html=rows.map(function(j){
-      var _unv=j.status==='done'&&/미표시/.test(String(j.result||''));/*[s27] 쿠팡 확인창이 안 떠서 결과를 확인 못한 건 = 성공 아님*/var ic=_unv?'⚠ 확인 필요':(j.status==='done'?'✅ 성공':(j.status==='failed'?'❌ 실패':'⏳ 처리중'));
-      var col=_unv?'#b45309':(j.status==='done'?'#1c7a45':(j.status==='failed'?'#c62828':'#b26a00'));
+      var _unv=j.status==='done'&&/미표시/.test(String(j.result||''));var _age=(Date.now()-new Date(j.updated_at||j.created_at||0).getTime())/60000;var _cx=j.status==='cancelled',_stk=!_cx&&j.status!=='done'&&j.status!=='failed'&&_age>30;/*[s28]*//*[s27] 쿠팡 확인창이 안 떠서 결과를 확인 못한 건 = 성공 아님*/var ic=_cx?'⛔ 취소됨':_stk?'⚠ 멈춤':_unv?'⚠ 확인 필요':(j.status==='done'?'✅ 성공':(j.status==='failed'?'❌ 실패':'⏳ 처리중'));
+      var col=(_cx||_stk)?'#64748b':_unv?'#b45309':(j.status==='done'?'#1c7a45':(j.status==='failed'?'#c62828':'#b26a00'));
       var wk=(j.week_start||'').replace(/^\d{4}-/,'');
       var t='';try{t=new Date(j.updated_at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});}catch(e){}
       var res=_unv?'<span style="color:#b45309;font-size:11px"> · 쿠팡 확인창이 안 떠 결과 확인 못함 — 메타어드민에서 직접 확인</span>':j.status==='failed'?('<span style="color:#c62828;font-size:11px"> · '+String(j.result||'').slice(0,50)+'</span>'):'';
-      return '<div style="display:flex;align-items:center;gap:6px;font-size:12px;padding:3px 0;flex-wrap:wrap"><b style="color:'+col+'">'+ic+'</b><b style="color:#33517a">'+(kmap[j.kind]||j.kind)+'</b><span style="color:#888">'+wk+'</span><span style="color:#aab;font-size:11px">'+t+'</span>'+res+'</div>';
+      return '<div style="display:flex;align-items:center;gap:6px;font-size:12px;padding:3px 0;flex-wrap:wrap"><b style="color:'+col+'">'+ic+'</b><b style="color:#33517a">'+(kmap[j.kind]||j.kind)+'</b><span style="color:#888">'+wk+'</span><span style="color:#aab;font-size:11px">'+t+'</span>'+res+(((_cx||_stk)&&CU&&CU.role==='admin')?'<button data-mj="'+j.id+'" onclick="_metaJobDel(this)" style="margin-left:auto;background:#fff;border:1px solid #ef9a9a;color:#c62828;font-size:11px;font-weight:800;padding:1px 9px;border-radius:10px;cursor:pointer">삭제</button>':'')+'</div>';
     }).join('');
     var clr=(CU&&CU.role==='admin')?'<button onclick="_clearMetaStatus()" style="float:right;background:transparent;border:1px solid #c9d8ea;color:#6A90B0;font-size:11px;padding:2px 9px;border-radius:12px;cursor:pointer">🗑 지우기</button>':'';
     el.innerHTML='<div style="background:#f4f8fd;border:1px solid #d9e6f5;border-radius:12px;padding:10px 12px"><div style="font-size:12px;font-weight:800;color:#33517a;margin-bottom:6px">📡 메타어드민 반영 상태 (최근 8건)'+clr+'</div>'+_metaPendHtml(_pend)+html+'</div>';
@@ -8961,7 +8961,27 @@ async function _ecRtPickLoad(){var st=EC_STATE;if(!st||!sbClient)return;var rr=s
   if(!hasRot&&act.length&&act.length===subs.length&&act.join()!==subs.slice().sort().join()){var pre={};subs.sort();subs.forEach(function(s,i){st.rtPick[s]=act[i];pre[s]=norm_name_js((own[act[i]]&&own[act[i]].d)||((st.presplit||{})[s])||'');});st.presplit=pre;}
   st.rtPickOn=true;var sw=document.getElementById('ec-split-wrap');if(sw&&sw.style.display!=='none')ecToggleSplit();}catch(e){}}
 /* [s27] 메타 미반영(앱에만 저장되고 쿠팡에 아직 안 보낸 변경) */
-async function _metaPendList(){var out=[];try{var r=await sbClient.from('app_settings').select('value').eq('key','sched_change_log').maybeSingle();var v=r&&r.data&&r.data.value;if(typeof v==='string')v=JSON.parse(v);if(!Array.isArray(v))return out;
+
+/* [s28] 처리중·취소 작업 줄 삭제 — 한 번 누르면 '한 번 더 누르면 삭제', 4초 안에 다시 누르면 삭제 */
+async function _metaJobDel(b){if(!(CU&&CU.role==='admin'))return;var id=b.getAttribute('data-mj');
+ if(b.getAttribute('data-arm')!=='1'){b.setAttribute('data-arm','1');b.textContent='한 번 더 누르면 삭제';b.style.background='#c62828';b.style.color='#fff';clearTimeout(b._t);b._t=setTimeout(function(){b.setAttribute('data-arm','0');b.textContent='삭제';b.style.background='#fff';b.style.color='#c62828';},4000);return;}
+ b.disabled=true;b.textContent='삭제 중…';
+ try{var r=await sbClient.from('meta_upload_jobs').delete().eq('id',id);if(r&&r.error)throw r.error;showToast('🗑 작업 #'+id+' 기록 삭제',true);}catch(e){showToast('❌ 삭제 실패: '+((e&&e.message)||e),false);}
+ try{_loadMetaStatusBanner();}catch(e){}}
+/* [s28] 미반영 = 변경이력 중 아직 표시 없는 것 가운데, 지금 스케줄이 '마지막으로 메타에 보낸 기사'와 다른 것만 */
+async function _metaPendList(){var p=await _metaPendList0();if(!p.length)return p;
+ try{var snap=await _metaSnapLoad();var ds=Array.from(new Set(p.map(function(x){return x.d;})));
+  var q=await sbClient.from('weekly_schedules').select('work_date,route,route_raw,driver_name,share').in('work_date',ds);var rows=(q&&q.data)||[];
+  function same(x){var sd=snap[x.d];if(!sd)return false;var rs=rows.filter(function(e){return e.work_date===x.d&&(e.route_raw||e.route)===x.r;});if(!rs.length)return false;var ok=true;
+   rs.forEach(function(e){var rt=String(e.route||'').trim().toUpperCase();var nm=e.driver_name||'';var sh=e.share;if(typeof sh==='string'){try{sh=JSON.parse(sh);}catch(_x){sh=null;}}
+    if(sh&&sh.length){sh.forEach(function(s){if((s.routes||[]).indexOf(rt)>=0)nm=s.driver||nm;});}
+    var sent=(sd[rt]||[]).map(function(n){return norm_name_js(n);});if(sent.indexOf(norm_name_js(nm))<0)ok=false;});return ok;}
+  var done=[],left=[];p.forEach(function(x){(same(x)?done:left).push(x);});
+  if(done.length&&CU&&CU.role==='admin'){try{var r=await sbClient.from('app_settings').select('value').eq('key','sched_change_log').maybeSingle();var v=r&&r.data&&r.data.value;if(typeof v==='string')v=JSON.parse(v);
+    if(Array.isArray(v)){var dk={};done.forEach(function(x){dk[x.d+'|'+x.r]=1;});var n=0,now=new Date().toISOString();v.forEach(function(c){if(c&&!c.uploaded&&dk[c.workDate+'|'+(c.raw||c.route||'')]){c.uploaded=true;c.uploadedAt=now;c.uploadedBy='메타 대조(이미 반영)';n++;}});
+     if(n)await sbClient.from('app_settings').upsert({key:'sched_change_log',value:JSON.stringify(v)},{onConflict:'key'});}}catch(_m){}}
+  return left;}catch(e){return p;}}
+async function _metaPendList0(){var out=[];try{var r=await sbClient.from('app_settings').select('value').eq('key','sched_change_log').maybeSingle();var v=r&&r.data&&r.data.value;if(typeof v==='string')v=JSON.parse(v);if(!Array.isArray(v))return out;
   var seen={};v.forEach(function(c){if(!c||c.uploaded||!c.workDate)return;try{if(_sxDateLocked(c.workDate))return;}catch(_l){}var k=c.workDate+'|'+(c.raw||c.route||'');if(seen[k])return;seen[k]=1;out.push({d:c.workDate,r:c.raw||c.route||'',n:String(c.newDriver||'').replace(/\s*\(.*?\)/g,'')});});}catch(e){}
  return out.sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:0;});}
 function _metaPendHtml(p){if(!p||!p.length)return '';var ds={};p.forEach(function(x){ds[x.d]=1;});
@@ -8970,7 +8990,7 @@ function _metaPendHtml(p){if(!p||!p.length)return '';var ds={};p.forEach(functio
 async function _clearMetaStatus(){
   if(!(CU&&CU.role==='admin'))return;
   if(!confirm('메타어드민 반영 상태 기록을 지울까요?\n(스케줄·변경이력은 그대로 유지됩니다)'))return;
-  try{await sbClient.from('meta_upload_jobs').delete().in('status',['done','failed']);}catch(e){}
+  try{await sbClient.from('meta_upload_jobs').delete().in('status',['done','failed','cancelled']);}catch(e){}
   try{_loadMetaStatusBanner();}catch(e){}
   try{showToast('✅ 메타 반영 상태 기록 삭제됨',true);}catch(e){}
 }
@@ -25122,7 +25142,7 @@ document.addEventListener('DOMContentLoaded',wrap);setTimeout(wrap,1500);
 window._coApprovers=async function(fallback){try{var r=await sbClient.from('drivers').select('name,role,status').in('role',['leader','admin']);var s={};(r.data||[]).forEach(function(d){if(d.name&&d.status!=='rejected')s[d.name]=1;});var a=Object.keys(s);return a.length?a:(fallback||[]);}catch(e){return fallback||[];}};
 })();
 </script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='90bd8e6ea5';
+window.__TFB='0c80789c1d';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
