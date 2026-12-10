@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ko"><head><script>/* [co-shim] 업체 앱 사본 (sowon) — 원본 v1024 / 3cc3a8f6 */(function(){var CO='sowon',P='co.'+CO+':';window.TF_COMPANY=CO;window.__QO={url:'https://czpinyfirgvkhdfnvkls.supabase.co',key:'sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN'};window.TF_CO_BUILD='sowon/v1024/3cc3a8f6';
+<!DOCTYPE html><html lang="ko"><head><script>/* [co-shim] 업체 앱 사본 (sowon) — 원본 v1025 / 503ed2ef */(function(){var CO='sowon',P='co.'+CO+':';window.TF_COMPANY=CO;window.__QO={url:'https://czpinyfirgvkhdfnvkls.supabase.co',key:'sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN'};window.TF_CO_BUILD='sowon/v1025/503ed2ef';
 try{var raw=window.localStorage;var keys=function(){var a=[];for(var i=0;i<raw.length;i++){var k=raw.key(i);if(k&&k.indexOf(P)===0)a.push(k);}return a;};
 var W={getItem:function(k){return raw.getItem(P+k);},setItem:function(k,v){return raw.setItem(P+k,String(v));},removeItem:function(k){return raw.removeItem(P+k);},clear:function(){keys().forEach(function(k){raw.removeItem(k);});},key:function(n){var a=keys();return n<a.length?a[n].slice(P.length):null;}};
 Object.defineProperty(W,'length',{get:function(){return keys().length;}});Object.defineProperty(window,'localStorage',{configurable:true,get:function(){return W;}});window.__CO_LS_OK=(window.localStorage===W);}catch(e){window.__CO_LS_OK=false;}
@@ -1518,7 +1518,7 @@ function _tfAskMaster(after){
 /* 자동로그인 된 폰 → 저장된 정보로 출입증 받기 (받기 전까지 서버 요청은 잠깐 대기) */
 var _tfBindRetry=0;
 /* [v991] 앱 버전 보고: 누가 아직 예전 버전을 쓰는지 서버에서 확인 → 모두 새 버전일 때만 잠금을 다시 켬 */
-var TF_APPV='v1024';
+var TF_APPV='v1025';
 /* [v992] 화면 위 이름 아래 줄에 버전 표시 (예: 관리자 · v992) */
 setInterval(function(){try{var h=document.getElementById('har');if(h&&!document.getElementById('tf-ver-tag')){var t=document.createElement('span');t.id='tf-ver-tag';t.textContent=TF_APPV;t.style.cssText='display:inline-block;margin-left:5px;font-size:10px;font-weight:800;opacity:.55;vertical-align:middle;white-space:nowrap';h.appendChild(t);}}catch(e){}},1500);
 function _tfReportVer(){try{if(!window.CU||!CU.name||!sbClient)return;var k='appver:'+CU.name;var v=JSON.stringify({v:TF_APPV,at:new Date().toISOString(),bound:!!(_tfBindSt&&_tfBindSt.ok),role:CU.role||''});
@@ -1795,7 +1795,7 @@ async function syncFromSupabase(){
               if(order.length>=2||_rotPartial(prs))shMulti[dt]=prs;
             });
             var rt={r:rr,d:dSimple};
-            if(Object.keys(shMulti).length>0)rt.sh=shMulti;
+            if(Object.keys(shMulti).length>0)rt.sh=shMulti;try{var _asM={};Object.keys(pairsMap).forEach(function(_d){var _al=[];(pairsMap[_d]||[]).forEach(function(p){var x=String(p.r||'').trim().toUpperCase();if(/^\d{3,4}[A-Z]$/.test(x)&&_al.indexOf(x)<0)_al.push(x);});_al.sort();var _sl=(typeof _sxSplitRt==='function'?_sxSplitRt(String(rr).toUpperCase()):[]).slice().sort();if(_al.length&&_sl.length>=2&&_al.join()!==_sl.join())_asM[_d]=_al;});if(Object.keys(_asM).length)rt.as=_asM;}catch(_ae){}/*[s27]*/
             return rt;
           })};
         });
@@ -2124,7 +2124,7 @@ async function schedRefresh(){
           if(order.length>=2||_rotPartial(pairs))shMulti[dt]=pairs;
         });
         var rt={r:rr,d:dSimple};
-        if(Object.keys(shMulti).length>0)rt.sh=shMulti;
+        if(Object.keys(shMulti).length>0)rt.sh=shMulti;try{var _asM={};Object.keys(pairsMap).forEach(function(_d){var _al=[];(pairsMap[_d]||[]).forEach(function(p){var x=String(p.r||'').trim().toUpperCase();if(/^\d{3,4}[A-Z]$/.test(x)&&_al.indexOf(x)<0)_al.push(x);});_al.sort();var _sl=(typeof _sxSplitRt==='function'?_sxSplitRt(String(rr).toUpperCase()):[]).slice().sort();if(_al.length&&_sl.length>=2&&_al.join()!==_sl.join())_asM[_d]=_al;});if(Object.keys(_asM).length)rt.as=_asM;}catch(_ae){}/*[s27]*/
         return rt;
       })};
     });
@@ -2174,7 +2174,7 @@ async function sbSaveSchedOvr(key,newDriver){
       console.warn('sbSaveSchedOvr error',res.error);
       showToast('❌ 업데이트 실패: '+res.error.message,false);
     } else {
-      showToast('✅ 업데이트 완료',true);
+      showToast('✅ 앱 저장 · ⏳ 쿠팡 메타는 [완료]를 눌러야 보내요',true);try{_loadMetaStatusBanner();}catch(_mb){}
     }
   }catch(e){
     console.warn('sbSaveSchedOvr',e);
@@ -8927,20 +8927,45 @@ async function _loadMetaStatusBanner(){
   try{
     var r=await sbClient.from('meta_upload_jobs').select('id,kind,week_start,status,result,updated_at').order('id',{ascending:false}).limit(8);
     var rows=(r&&r.data)||[];
-    if(!rows.length){el.innerHTML='';return;}
+    var _pend=[];try{_pend=await _metaPendList();}catch(_pe){}
+    if(!rows.length&&!_pend.length){el.innerHTML='';return;}
     var kmap={full:'전체',week:'주차별',changed:'변경분'};
     var html=rows.map(function(j){
-      var ic=j.status==='done'?'✅ 성공':(j.status==='failed'?'❌ 실패':'⏳ 처리중');
-      var col=j.status==='done'?'#1c7a45':(j.status==='failed'?'#c62828':'#b26a00');
+      var _unv=j.status==='done'&&/미표시/.test(String(j.result||''));/*[s27] 쿠팡 확인창이 안 떠서 결과를 확인 못한 건 = 성공 아님*/var ic=_unv?'⚠ 확인 필요':(j.status==='done'?'✅ 성공':(j.status==='failed'?'❌ 실패':'⏳ 처리중'));
+      var col=_unv?'#b45309':(j.status==='done'?'#1c7a45':(j.status==='failed'?'#c62828':'#b26a00'));
       var wk=(j.week_start||'').replace(/^\d{4}-/,'');
       var t='';try{t=new Date(j.updated_at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});}catch(e){}
-      var res=j.status==='failed'?('<span style="color:#c62828;font-size:11px"> · '+String(j.result||'').slice(0,50)+'</span>'):'';
+      var res=_unv?'<span style="color:#b45309;font-size:11px"> · 쿠팡 확인창이 안 떠 결과 확인 못함 — 메타어드민에서 직접 확인</span>':j.status==='failed'?('<span style="color:#c62828;font-size:11px"> · '+String(j.result||'').slice(0,50)+'</span>'):'';
       return '<div style="display:flex;align-items:center;gap:6px;font-size:12px;padding:3px 0;flex-wrap:wrap"><b style="color:'+col+'">'+ic+'</b><b style="color:#33517a">'+(kmap[j.kind]||j.kind)+'</b><span style="color:#888">'+wk+'</span><span style="color:#aab;font-size:11px">'+t+'</span>'+res+'</div>';
     }).join('');
     var clr=(CU&&CU.role==='admin')?'<button onclick="_clearMetaStatus()" style="float:right;background:transparent;border:1px solid #c9d8ea;color:#6A90B0;font-size:11px;padding:2px 9px;border-radius:12px;cursor:pointer">🗑 지우기</button>':'';
-    el.innerHTML='<div style="background:#f4f8fd;border:1px solid #d9e6f5;border-radius:12px;padding:10px 12px"><div style="font-size:12px;font-weight:800;color:#33517a;margin-bottom:6px">📡 메타어드민 반영 상태 (최근 8건)'+clr+'</div>'+html+'</div>';
+    el.innerHTML='<div style="background:#f4f8fd;border:1px solid #d9e6f5;border-radius:12px;padding:10px 12px"><div style="font-size:12px;font-weight:800;color:#33517a;margin-bottom:6px">📡 메타어드민 반영 상태 (최근 8건)'+clr+'</div>'+_metaPendHtml(_pend)+html+'</div>';
   }catch(e){el.innerHTML='';}
 }
+
+/* [s27] 분할 창 — 그날 실제 라우트 고르기 */
+function _ecOwnTxt(x){var st=EC_STATE||{},o=(st.rtOwn||{})[x];if(!o)return '비어 있음';if(o.rr===st.route)return '그날 실제';return (norm_name_js(o.d||'')||'다른 칸')+' 탐';}
+function _ecPickLbl(sub,night){var st=EC_STATE||{};if(!st.rtPickOn||night||!st.rtBase||!new RegExp('^'+st.rtBase+'[A-Z]$').test(sub))return sub;
+ var cur=(st.rtPick||{})[sub]||sub;var o=(st.rtOwn||{})[cur],bad=o&&o.rr&&o.rr!==st.route;
+ return '<span style="display:inline-flex;align-items:center;gap:4px">'+st.rtBase+'<select onchange="_ecPick(\''+sub+'\',this.value)" style="font-size:14px;font-weight:900;color:'+(bad?'#c62828':'#1565C0')+';border:1.5px solid '+(bad?'#ef9a9a':'#90CAF9')+';border-radius:8px;padding:2px 5px;background:'+(bad?'#ffebee':'#EAF2FB')+'">'
+  +(st.rtLetters||[]).map(function(L){var v=st.rtBase+L;return '<option value="'+v+'"'+(v===cur?' selected':'')+'>'+L+'</option>';}).join('')+'</select><span style="font-size:10.5px;color:'+(bad?'#c62828':'#90a4ae')+';font-weight:700">'+_ecOwnTxt(cur)+'</span></span>';}
+function _ecPick(sub,v){var st=EC_STATE;if(!st)return;try{_ecCapture();}catch(e){}st.rtPick=st.rtPick||{};st.rtPick[sub]=v;ecToggleSplit();}
+async function _ecRtPickLoad(){var st=EC_STATE;if(!st||!sbClient)return;var rr=st.route,dt=st.date;var bm=String(rr||'').replace(/\s*\(.*?\)/g,'').trim().match(/^(\d{3,4})[A-Z]/);if(!bm)return;var base=bm[1];
+ try{var q=await sbClient.from('weekly_schedules').select('route,route_raw,driver_name,share').eq('work_date',dt).like('route',base+'%');if(EC_STATE!==st)return;var rows=(q&&q.data)||[];
+  var own={},act=[],lt={};
+  rows.forEach(function(e){var x=String(e.route||'').trim().toUpperCase();if(!/^\d{3,4}[A-Z]$/.test(x)||x.slice(0,-1)!==base)return;lt[x.slice(-1)]=1;var sh=e.share;if(typeof sh==='string'){try{sh=JSON.parse(sh);}catch(_x){sh=null;}}var nm=e.driver_name||'';if(sh&&sh.length){sh.forEach(function(s){if((s.routes||[]).indexOf(x)>=0)nm=s.driver||nm;});}own[x]={rr:e.route_raw||'',d:nm};if((e.route_raw||'')===rr&&act.indexOf(x)<0)act.push(x);});
+  _sxSplitRt(String(rr).toUpperCase()).forEach(function(x){if(String(x).slice(0,-1)===base)lt[String(x).slice(-1)]=1;});
+  act.sort();try{_ecCapture();}catch(_c){}
+  st.rtOwn=own;st.rtLetters=Object.keys(lt).sort();st.rtBase=base;st.rtAct=act;st.rtPick={};
+  var subs=(st.splitSubs||[]).slice();var hasRot=Object.keys(st.presplitRot||{}).some(function(k){var o=st.presplitRot[k];return o&&(o.r1||o.r2);});
+  if(!hasRot&&act.length&&act.length===subs.length&&act.join()!==subs.slice().sort().join()){var pre={};subs.sort();subs.forEach(function(s,i){st.rtPick[s]=act[i];pre[s]=norm_name_js((own[act[i]]&&own[act[i]].d)||((st.presplit||{})[s])||'');});st.presplit=pre;}
+  st.rtPickOn=true;var sw=document.getElementById('ec-split-wrap');if(sw&&sw.style.display!=='none')ecToggleSplit();}catch(e){}}
+/* [s27] 메타 미반영(앱에만 저장되고 쿠팡에 아직 안 보낸 변경) */
+async function _metaPendList(){var out=[];try{var r=await sbClient.from('app_settings').select('value').eq('key','sched_change_log').maybeSingle();var v=r&&r.data&&r.data.value;if(typeof v==='string')v=JSON.parse(v);if(!Array.isArray(v))return out;
+  var seen={};v.forEach(function(c){if(!c||c.uploaded||!c.workDate)return;try{if(_sxDateLocked(c.workDate))return;}catch(_l){}var k=c.workDate+'|'+(c.raw||c.route||'');if(seen[k])return;seen[k]=1;out.push({d:c.workDate,r:c.raw||c.route||'',n:String(c.newDriver||'').replace(/\s*\(.*?\)/g,'')});});}catch(e){}
+ return out.sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:0;});}
+function _metaPendHtml(p){if(!p||!p.length)return '';var ds={};p.forEach(function(x){ds[x.d]=1;});
+ return '<div style="background:#fffbeb;border:1.5px solid #f59e0b;border-radius:10px;padding:7px 9px;margin:0 0 7px;font-size:12px;color:#92400e;line-height:1.6"><b>⏳ 메타 미반영 '+p.length+'건</b> — 스케줄 수정 화면에서 <b>[완료]</b>를 눌러야 쿠팡에 보내요<br><span style="font-weight:600">'+p.slice(0,8).map(function(x){return x.d.slice(5).replace('-','/')+' '+x.r+(x.n?' → '+x.n:'');}).join(' · ')+(p.length>8?' 외 '+(p.length-8)+'건':'')+'</span></div>';}
 // 메타 반영 상태 기록 삭제 (완료/실패 건만 — 진행중 작업은 유지)
 async function _clearMetaStatus(){
   if(!(CU&&CU.role==='admin'))return;
@@ -9113,7 +9138,7 @@ function _sxBuildList(data,didmap){
   var rawDriver={};data.forEach(function(r){var nm=r.driver_name||'';var raw=r.route_raw||r.route||'';var d=r.work_date;var sfx=r.drv_suffix||'';if(nm&&raw){var k=d+'|'+raw;if(!rawDriver[k])rawDriver[k]=[];var e=nm+'||'+sfx;if(rawDriver[k].indexOf(e)<0)rawDriver[k].push(e);}});
   var grouped={};
   data.forEach(function(r){var nm=r.driver_name||'';if(!nm)return;var ps=_sxParseSuf(nm);var sfx=ps[1];var raw=r.route_raw||r.route||'';var numM=raw.replace(/\s*\(.*?\)/g,'').trim().match(/^(\d+)/);var num=numM?numM[1]:'';var key=r.work_date+'||'+nm+'||'+sfx;if(!grouped[key])grouped[key]={};
-    if(sfx&&num){sfx.split('').forEach(function(ch){grouped[key][num+ch]=1;});}else if(!sfx){_sxSplitRt(raw).forEach(function(rt){grouped[key][rt]=1;});}});
+    if(sfx&&num){sfx.split('').forEach(function(ch){grouped[key][num+ch]=1;});}else if(!sfx){var _r27=String(r.route||'').trim().toUpperCase();(/^\d{3,4}[A-Z]$/.test(_r27)&&raw.replace(/\s*\(.*?\)/g,'').trim().toUpperCase()!==_r27?[_r27]:_sxSplitRt(raw)).forEach(function(rt){grouped[key][rt]=1;});}});
   var allDates=Object.keys(seenRaws).sort();
   allDates.forEach(function(date){Object.keys(pairedRaws).forEach(function(rawA){var rawB=pairedRaws[rawA];if(rawA>rawB)return;
     var eA=rawDriver[date+'|'+rawA]||[];var eB=rawDriver[date+'|'+rawB]||[];
@@ -9355,17 +9380,18 @@ async function _sxDoChanged(){
     // 캠프+주야 키 (803/805=8캠프주간, 808=8캠프야간, 그외=3캠프주간)
     function _sxCW(raw){var b=String(raw||'').replace(/\s*\(.*?\)/g,'').trim();var camp=_rrCampKey(b);var ni=_sxIsNight(b)?'N':'D';return camp+'|'+ni;}
     // 그날 최종 스케줄에서 '어느 캠프+주야'에 근무 중인지 (캠프/주야가 다르면 덮어쓰기가 아니라 새 배정 → 옛 캠프 휴무 필요)
-    var workingByDate={},workingCW={},currentByRoute={},_shByRoute={},_subRaw={},_wqOk=false,rowsByDate={},_wqRows=[];
+    var _actRt={}/*[s27]*/,workingByDate={},workingCW={},currentByRoute={},_shByRoute={},_subRaw={},_wqOk=false,rowsByDate={},_wqRows=[];
     try{var wq=await sbClient.from('weekly_schedules').select('work_date,route,route_raw,driver_name,share').eq('week_start',ws0);
       _wqRows=(wq.data||[]);
       (wq.data||[]).forEach(function(e){var d=e.work_date;
-        try{var _rr0=e.route_raw||e.route||'';if(_rr0){var _sh0=e.share;if(typeof _sh0==='string'){try{_sh0=JSON.parse(_sh0);}catch(_x){_sh0=null;}}(rowsByDate[d]=rowsByDate[d]||{})[_rr0]={drv:e.driver_name||'',share:(_sh0&&_sh0.length)?_sh0:null};}}catch(_y){}if(!workingByDate[d])workingByDate[d]={};if(!workingCW[d])workingCW[d]={};
+        try{var _rr0=e.route_raw||e.route||'';if(_rr0&&e.route){var _ak0=d+'|'+_rr0;var _aa0=_actRt[_ak0]||(_actRt[_ak0]=[]);var _ru0=String(e.route).trim().toUpperCase();if(_aa0.indexOf(_ru0)<0)_aa0.push(_ru0);}if(_rr0){var _sh0=e.share;if(typeof _sh0==='string'){try{_sh0=JSON.parse(_sh0);}catch(_x){_sh0=null;}}(rowsByDate[d]=rowsByDate[d]||{})[_rr0]={drv:e.driver_name||'',share:(_sh0&&_sh0.length)?_sh0:null};}}catch(_y){}if(!workingByDate[d])workingByDate[d]={};if(!workingCW[d])workingCW[d]={};
         var rr=e.route_raw||e.route||'';var cw=_sxCW(rr);
         function _addCW(nm){var k=norm_name_js(nm||'');if(!k)return;workingByDate[d][k]=1;(workingCW[d][k]=workingCW[d][k]||{})[cw]=1;}
         if(e.driver_name){_addCW(e.driver_name);}
         if(rr&&e.driver_name)currentByRoute[d+'|'+rr]=e.driver_name;_wqOk=true;if(rr){_subRaw[d+'|'+rr]=rr;if(e.route)_subRaw[d+'|'+e.route]=rr;try{_sxSplitRt(rr).forEach(function(x){_subRaw[d+'|'+x]=rr;});}catch(_x){}}
         if(e.share){try{var sh=typeof e.share==='string'?JSON.parse(e.share):e.share;(sh||[]).forEach(function(s){if(s.driver)_addCW(s.driver);});if(sh&&sh.length)_shByRoute[d+'|'+rr]=sh;}catch(ex){}}});
     }catch(e){}
+    function _actOf(date,rr){/*[s27] 그날 스케줄에 저장된 실제 라우트 — 없거나 모양이 이상하면 칸 이름을 쪼갬*/var a=_actRt[date+'|'+rr];if(a&&a.length&&a.every(function(x){return /^\d{3,4}[A-Z]$/.test(x);}))return a.slice().sort();return _sxSplitRt(rr);}
     function _sxWorking(date,nm){return !!(workingByDate[date]&&workingByDate[date][norm_name_js(nm||'')]);}
     // 같은 캠프+주야에서 근무 중인지 (같으면 덮어쓰기 → 휴무 불필요 / 다르면 옛 캠프 휴무 필요)
     function _sxWorkingCW(date,nm,cw){var m=workingCW[date]&&workingCW[date][norm_name_js(nm||'')];return !!(m&&m[cw]);}
@@ -9384,7 +9410,7 @@ async function _sxDoChanged(){
     function _sxPushFull(date,nm,cw){var k=norm_name_js(nm||'');if(!k||!_sxReg(didmap,nm))return 0;var m=rowsByDate[date]||{};var cnt=0;
       Object.keys(m).forEach(function(rr){if(_sxCW(rr)!==cw)return;var o=m[rr];var segs=[];
         if(o.share&&o.share.length){o.share.forEach(function(s){if(norm_name_js(s.driver||'')===k)segs.push({rs:(s.routes&&s.routes.length)?s.routes:_sxSplitRt(rr),rot:s.rot||''});});}
-        else if(norm_name_js(o.drv||'')===k)segs.push({rs:_sxSplitRt(rr),rot:''});
+        else if(norm_name_js(o.drv||'')===k)segs.push({rs:_actOf(date,rr),rot:''});
         segs.forEach(function(sg){var rts=sg.rs.map(function(x){return _rrMetaRt(x,date);}).sort();var f=rts[0]||'';var ni=_sxIsNight(f);var b=f.replace(/\s*\(.*?\)/g,'').trim();if(!b||_rrMetaUnset(b,date))return;
           aoa.push([_sxDateVal(date),_SX_CFG.bizno,_rrMetaCamp(b,date),_rrMetaWave(b,ni,date),_sxDid(didmap,nm,''),_SX_CFG.status,(sg.rot||_rrMetaRot(b,ni,date)),rts.join(',')]);n++;cnt++;});});
       return cnt;}
@@ -9395,7 +9421,7 @@ async function _sxDoChanged(){
       var curNew=currentByRoute[c.workDate+'|'+c.route]||'';   /* [v825] 출근은 현재 스케줄(진실)에서만 — 이력 글자(newDriver)로는 만들지 않음 */   // 출근 = 최종 스케줄의 현재 배정 기사(진실)
       // ★ 되돌림(정원준→문병국→정원준)이라도 그 사이 중간상태(문병국)가 이미 메타에 올라갔을 수 있음.
       //   → 라우트를 건너뛰지 않고, 항상 '현재 배정 기사'를 출근으로 다시 보내 메타를 앱 현재상태와 강제 일치시킨다.
-      var routes=_sxSplitRt(c.route||'').map(function(x){return _rrMetaRt(x,c.workDate);});var first=routes[0]||'';var night=_sxIsNight(first);var baseRt=first.replace(/\s*\(.*?\)/g,'').trim();
+      var routes=_actOf(c.workDate,c.route||'').map(function(x){return _rrMetaRt(x,c.workDate);});var first=routes[0]||'';var night=_sxIsNight(first);var baseRt=first.replace(/\s*\(.*?\)/g,'').trim();
       if(_rrMetaUnset(baseRt,c.workDate)){window._rrMetaSkip.push(c.workDate+' '+baseRt);return;}
       var camp=_rrMetaCamp(baseRt,c.workDate);var wave=_rrMetaWave(baseRt,night,c.workDate);var rot=_rrMetaRot(baseRt,night,c.workDate);var routeStr=routes.join(',');
       var myCW=_sxCW(c.route||first);   // 이 라우트의 캠프+주야
@@ -9795,7 +9821,7 @@ function pgFullSched(){
         // isTJ: check global ALL_TJ list (팀장은 어느 그룹에 있어도 ★)
         var isTJ=dBase&&(_lrR!==null?(_lrR==='팀장'):(ALL_TJ.indexOf(dBase)>=0||_sgIsTJ(SCHED_WK,dBase)));
         if(_coIsCo()){isTJ=false;isLead=false;}
-        var ddisp=dBase?dBase+(dp.suf?'<span style="font-size:9px;background:#E3F2FD;color:#1565C0;border-radius:4px;padding:1px 5px;font-weight:700;margin-left:3px;vertical-align:middle">'+dp.suf+'</span>':''):'';if(dBase&&(isTJ||isLead)){if(isTJ)ddisp+=_ldBadge(1);ddisp='<span class="ldin" style="'+_ldBoxStyle((isLead&&(LCM[dBase]||_sgLeadObj(SCHED_WK,dBase)||(typeof _lrOwn==='function'&&_lrOwn(dBase))))||gc)+((typeof spanVal!=='undefined'&&spanVal>1)?';min-height:calc(var(--ldrow,44px)*'+spanVal+' - 6px)':'')+'">'+ddisp+'</span>';}
+        var ddisp=dBase?dBase+(dp.suf?'<span style="font-size:9px;background:#E3F2FD;color:#1565C0;border-radius:4px;padding:1px 5px;font-weight:700;margin-left:3px;vertical-align:middle">'+dp.suf+'</span>':''):'';try{var _asl=((rtObj._as||rtObj.as)||{})[dt];if(dBase&&!dp.suf&&_asl&&_asl.length&&dBase!=='미배정')ddisp+='<span style="font-size:9px;background:#E3F2FD;color:#1565C0;border-radius:4px;padding:1px 5px;font-weight:700;margin-left:3px;vertical-align:middle" title="그날 실제 라우트 '+_asl.join('·')+'">'+_asl.map(function(x){return x.slice(-1);}).join('')+'</span>';}catch(_as){}/*[s27]*/if(dBase&&(isTJ||isLead)){if(isTJ)ddisp+=_ldBadge(1);ddisp='<span class="ldin" style="'+_ldBoxStyle((isLead&&(LCM[dBase]||_sgLeadObj(SCHED_WK,dBase)||(typeof _lrOwn==='function'&&_lrOwn(dBase))))||gc)+((typeof spanVal!=='undefined'&&spanVal>1)?';min-height:calc(var(--ldrow,44px)*'+spanVal+' - 6px)':'')+'">'+ddisp+'</span>';}
         if(dBase&&dBase!=='미배정'){try{ddisp=_coRankDisp(dBase,ddisp,gc,(typeof spanVal!=='undefined'?spanVal:1));}catch(_cre){}}
         if(dBase==='미배정')ddisp='<span style="color:#c62828;font-weight:900;background:#ffebee;border:1px dashed #ef9a9a;border-radius:6px;padding:1px 6px">미배정</span>';
         // sat/sun color ONLY on <th> headers — never on data <td> cells
@@ -10013,7 +10039,7 @@ function _subSplitGroup(g,wk){try{if(!g||!g.rt||!wk||!wk.dt)return g;var out=[],
         has=true;subs.forEach(function(x){per[x][dt]=m[x];});}
       else if(ro.d&&ro.d[dt]){subs.forEach(function(x){per[x][dt]=ro.d[dt];});}});
     if(bad||(!has&&!_alw)){out.push(ro);return;}
-    chg=true;subs.forEach(function(x,i){var n={r:x,d:per[x],_raw:ro.r,_si:i,_subs:subs,_per:per};if(ro.b)n.b=ro.b;out.push(n);});});
+    chg=true;subs.forEach(function(x,i){var n={r:x,d:per[x],_raw:ro.r,_si:i,_subs:subs,_per:per,_as:ro.as};if(ro.b)n.b=ro.b;out.push(n);});});
   if(!chg)return g;var ng={};for(var k in g)ng[k]=g[k];ng.rt=out;return ng;}catch(e){return g;}}
 function _raHtml(dt,rt){var n=_RA&&_RA[dt+'|'+rt];return n?'<div style="margin-top:2px"><span style="font-size:10px;font-weight:800;color:#00695c;background:#e0f2f1;border:1px solid #80cbc4;border-radius:6px;padding:1px 5px;white-space:nowrap">동승 : '+escQ(String(n))+'</span></div>':'';}
 async function _raSave(dt,rt,name){var v={};try{var r=await sbClient.from('app_settings').select('value').eq('key','sched_ridealong').maybeSingle();var x=r&&r.data&&r.data.value;if(typeof x==='string')x=JSON.parse(x);if(x&&typeof x==='object')v=x;}catch(e){}
@@ -10190,9 +10216,9 @@ function ecRotStart(w){if(w==='12')return;if(_ecWaitSubs(function(){ecRotStart(w
  st.rotOnly=true;st.splitSubs=[rt];st.splitRoutesMap={};st.splitRoutesMap[rt]=_ecDaySubs(rt)||_sxSplitRt(rt);st.presplit={};st.presplitRot={};st.presplitRot[rt]={r1:(w==='2'?'':cur),r2:(w==='2'?cur:'')};st.rotRows={};st.rotRows[rt]='split';ecToggleSplit();}
 function _ecRowHtml(sub){var st=EC_STATE,pre=st.presplit||{},prr=st.presplitRot||{},rows=st.rotRows||{};
  var night=_sxIsNight(sub);var mode=night?'12':(rows[sub]||(prr[sub]?'split':'12'));
- var rts=((st.splitRoutesMap||{})[sub]||[sub]).join(',');
+ var rts=((st.rtPick||{})[sub]?[st.rtPick[sub]]:((st.splitRoutesMap||{})[sub]||[sub])).join(',');
  var tgl=night?'':'<span onclick="ecRowRot(\''+sub+'\')" style="font-size:11px;font-weight:800;color:#E65100;cursor:pointer;padding:3px 9px;border:1px solid #FFB74D;border-radius:10px;background:#FFF3E0;white-space:nowrap">'+(mode==='split'?'↩ 1,2회전 모두로':'🔁 회전 분할')+'</span>';
- var h='<div class="fg ec-split-row" data-sub="'+sub+'" data-routes="'+rts+'" style="margin-bottom:10px"><div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px"><label style="font-weight:800;color:#1565C0;margin:0">'+sub+'</label>'+tgl+'</div>';
+ var h='<div class="fg ec-split-row" data-sub="'+sub+'" data-routes="'+rts+'" style="margin-bottom:10px"><div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px"><label style="font-weight:800;color:#1565C0;margin:0">'+_ecPickLbl(sub,night)+'</label>'+tgl+'</div>';
  if(mode==='split'){var o=prr[sub]||{};[['1회전',o.r1||''],['2회전',o.r2||'']].forEach(function(x){h+='<div style="display:flex;align-items:center;gap:6px;margin-top:4px"><span style="min-width:46px;font-size:12px;font-weight:800;color:#6a1b9a">'+x[0]+'</span><input type="text" class="ec-split-input" data-sub="'+sub+'" data-rot="'+x[0]+'" list="ec-driver-list" value="'+escQ(x[1])+'" placeholder="비우면 배정 없음" style="flex:1;min-width:0"></div>';});}
  else{var v=(Object.prototype.hasOwnProperty.call(pre,sub))?pre[sub]:(st._cur||'');h+='<input type="text" class="ec-split-input" data-sub="'+sub+'" data-rot="1회전,2회전" list="ec-driver-list" value="'+escQ(v)+'" placeholder="'+sub+' 담당 기사">';}
  return h+'</div>';}
@@ -10220,6 +10246,8 @@ rows.forEach(function(row){if(err)return;var sub=row.getAttribute('data-sub');va
   if(n2)assign.push({sub:sub,rts:rts,rot:'2회전',name:n2});else blanks.push(sub+' 2회전');}
 });
 if(err){document.getElementById('ec-err').textContent=err;return;}
+var _ps27={},_pk27=(EC_STATE&&EC_STATE.rtPickOn)?{act:(EC_STATE.rtAct||[]).slice()}:null;/*[s27] 고른 실제 라우트 확인*/
+if(_pk27){var _b27=[],_u27={};assign.forEach(function(a){_ps27[a.sub]=a.rts.slice();});Object.keys(_ps27).forEach(function(sb){_ps27[sb].forEach(function(x){if(_u27[x])_b27.push(x+'를 두 줄에 골랐어요');_u27[x]=1;var o=(EC_STATE.rtOwn||{})[x];if(o&&o.rr&&o.rr!==EC_STATE.route)_b27.push(x+'는 그날 '+(norm_name_js(o.d||'')||'다른 기사')+'('+o.rr+' 칸)이 타요');});});if(_b27.length){document.getElementById('ec-err').textContent='⚠ '+_b27.join(' / ');return;}}
 if(!assign.length){document.getElementById('ec-err').textContent='기사를 지정해주세요.';return;}
 if(blanks.length){
  if(!confirm('⚠️ 비어 있는 회전이 있습니다.\n\n'+blanks.join('\n')+'\n\n이 회전은 담당 기사 없이 저장됩니다. 계속할까요?'))return;
@@ -10234,6 +10262,7 @@ var summary=allSame?mainDriver:assign.map(function(a){return a.sub+(a.rot==='1�
 closeEditCell();
 var _oldSnap=await _schedSubSnap(ws,route,dt);   /* [v962] 저장 직전 실제 배정(원래 기사) */
 await sbSaveSplit(ws,route,dt,allSame?null:share,mainDriver);
+try{if(_pk27){var _w27=[];Object.keys(_ps27).forEach(function(k){_ps27[k].forEach(function(x){if(x&&_w27.indexOf(x)<0)_w27.push(x);});});_w27.sort();var _a27=_pk27.act.slice().sort();if(_w27.length&&_w27.join()!==_a27.join()){var _q27=await sbClient.from('weekly_schedules').select('id,route').eq('week_start',ws).eq('work_date',dt).eq('route_raw',route).order('route');var _i27=(_q27&&_q27.data)||[];if(_i27.length===_w27.length){var _e27=0;for(var _k27=0;_k27<_i27.length;_k27++){var _x27=await sbClient.from('weekly_schedules').update({route:_w27[_k27],synced_at:new Date().toISOString()}).eq('id',_i27[_k27].id);if(_x27&&_x27.error)_e27++;}showToast(_e27?'❌ 실제 라우트 바꾸기 실패 '+_e27+'건':'✅ 실제 라우트 '+_a27.join('·')+' → '+_w27.join('·'),!_e27);}else{showToast('⚠ 이 칸 줄 수('+_i27.length+')와 고른 라우트 수('+_w27.length+')가 달라 실제 라우트는 그대로예요',false);}}}}catch(_e27){}
 try{var _newSnap=_oldSnap?await _schedSubSnap(ws,route,dt):null;if(_oldSnap&&_newSnap)await _logSubDiff(dt,route,_oldSnap,_newSnap,'');else await _pushSharedSchedChange(dt,route,'',summary);}catch(e){}
 window._sxEditChanged=true; window._sxEditWk=ws; // 수정 완료 시 메타 자동반영용
 try{if(typeof schedRefresh==='function')schedRefresh();}catch(e){}
@@ -10247,7 +10276,7 @@ async function sbSaveSplit(ws,rr,dt,share,mainDriver){
     await _wsEnsureRow(ws,dt,rr);
     var res=await sbClient.from('weekly_schedules').update(payload).eq('week_start',ws).eq('work_date',dt).eq('route_raw',rr);
     if(res&&res.error){showToast('❌ 저장 실패: '+res.error.message,false);}
-    else{showToast(share?'✅ 분할 배정 완료':'✅ 합치기 완료',true);}
+    else{showToast((share?'✅ 분할 배정':'✅ 합치기')+' 앱 저장 · ⏳ 쿠팡 메타는 [완료]를 눌러야 보내요',true);try{_loadMetaStatusBanner();}catch(_mb){}}
   }catch(e){showToast('❌ 저장 실패: '+(e.message||String(e)),false);}
 }
 // [v956] 편집모드 서브라우트 줄(211A/211D) 칸 → 그 날 묶음 라우트 분할 수정창, 누른 서브라우트 입력칸 강조
@@ -10277,7 +10306,7 @@ function ecEditExistingSplit(wk,lk,route,dt,pairsJson){
   document.getElementById('ec-err').textContent='';
   document.getElementById('ec-split-toggle').style.display='none';
   document.getElementById('edit-cell-modal').style.display='';
-  ecToggleSplit();try{_ecRaInit();}catch(_ra){}try{_mrBtn();}catch(_mb){}
+  ecToggleSplit();try{_ecRaInit();}catch(_ra){}try{_mrBtn();}catch(_mb){}try{_ecRtPickLoad();}catch(_rp){}/*[s27]*/
   var fp=document.getElementById('ec-foot-split');
   if(fp)fp.innerHTML='<button class="btn-s" style="flex:1" onclick="closeEditCell()">취소</button>'
     +'<button class="btn-s" style="flex:1;background:#FFF3E0;color:#E65100;border:1px solid #FFB74D" onclick="mergeFromSplitModal()">🔗 합치기</button>'
@@ -25093,7 +25122,7 @@ document.addEventListener('DOMContentLoaded',wrap);setTimeout(wrap,1500);
 window._coApprovers=async function(fallback){try{var r=await sbClient.from('drivers').select('name,role,status').in('role',['leader','admin']);var s={};(r.data||[]).forEach(function(d){if(d.name&&d.status!=='rejected')s[d.name]=1;});var a=Object.keys(s);return a.length?a:(fallback||[]);}catch(e){return fallback||[];}};
 })();
 </script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='1c63822675';
+window.__TFB='90bd8e6ea5';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
