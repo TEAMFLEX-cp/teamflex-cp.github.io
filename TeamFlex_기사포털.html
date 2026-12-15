@@ -1484,7 +1484,7 @@ function _tfAskMaster(after){
 /* 자동로그인 된 폰 → 저장된 정보로 출입증 받기 (받기 전까지 서버 요청은 잠깐 대기) */
 var _tfBindRetry=0;
 /* [v991] 앱 버전 보고: 누가 아직 예전 버전을 쓰는지 서버에서 확인 → 모두 새 버전일 때만 잠금을 다시 켬 */
-var TF_APPV='v1032';
+var TF_APPV='v1033';
 /* [v992] 화면 위 이름 아래 줄에 버전 표시 (예: 관리자 · v992) */
 setInterval(function(){try{var h=document.getElementById('har');if(h&&!document.getElementById('tf-ver-tag')){var t=document.createElement('span');t.id='tf-ver-tag';t.textContent=TF_APPV;t.style.cssText='display:inline-block;margin-left:5px;font-size:10px;font-weight:800;opacity:.55;vertical-align:middle;white-space:nowrap';h.appendChild(t);}}catch(e){}},1500);
 function _tfReportVer(){try{if(!window.CU||!CU.name||!sbClient)return;var k='appver:'+CU.name;var v=JSON.stringify({v:TF_APPV,at:new Date().toISOString(),bound:!!(_tfBindSt&&_tfBindSt.ok),role:CU.role||''});
@@ -12506,7 +12506,7 @@ function _statusBadges(name){
   try{if(inspComplete(name)){h+='<span class="tfgold" style="font-size:9px;font-weight:900;padding:2px 8px;border-radius:9px;background:#e7f6ec;color:#1b7a3f">🔧 점검-완료</span> ';}else if(inspWarn(name)){h+='<span style="font-size:9px;font-weight:900;padding:2px 7px;border-radius:9px;background:#c62828;color:#fff;display:inline-flex;align-items:center;gap:3px">⚠ <span style="color:#ffe600;animation:tfblink .8s steps(1,end) infinite">점검-경고</span></span> ';}}catch(e){}
   return h;
 }
-function _erRl(d){try{if(typeof _dhDrole==='function')return _dhDrole(d,(typeof _driverExt!=='undefined'&&_driverExt)||{});}catch(e){}return {admin:'관리자',leader:'팀장',sub:'조장',driver:'기사'}[d.role]||'기사';}function _erRo(d){var i=(typeof DH_ROLES!=='undefined')?DH_ROLES.indexOf(_erRl(d)):-1;return i<0?99:i;}function _erRc(d){try{var s=DH_RSTYLE[_erRl(d)];if(s)return s.tx;}catch(e){}return '#2e7d32';}/*[s33]*/
+function _erRl(d){try{var _m=window._droleMap;if(_m===undefined&&sbClient&&!window._drmLd){window._drmLd=1;sbClient.rpc('tf_drole_map').then(function(r){window._droleMap=(r&&r.data&&typeof r.data==='object')?r.data:{};try{if(CUR_TAB==='er'){var mc=document.getElementById('mc');if(mc)mc.innerHTML=pgEmergencyContact();}}catch(_e){}},function(){window._droleMap={};});}var _x=(typeof _driverExt!=='undefined'&&_driverExt&&_driverExt[d.name])||{};if(!_x.drole&&_m&&_m[d.name]&&typeof DH_ROLES!=='undefined'&&DH_ROLES.indexOf(_m[d.name])>=0)return _m[d.name];}catch(e){}/*[s36]*/try{if(typeof _dhDrole==='function')return _dhDrole(d,(typeof _driverExt!=='undefined'&&_driverExt)||{});}catch(e){}return {admin:'관리자',leader:'팀장',sub:'조장',driver:'기사'}[d.role]||'기사';}function _erRo(d){var i=(typeof DH_ROLES!=='undefined')?DH_ROLES.indexOf(_erRl(d)):-1;return i<0?99:i;}function _erRc(d){try{var s=DH_RSTYLE[_erRl(d)];if(s)return s.tx;}catch(e){}return '#2e7d32';}/*[s33]*/
 function _erDrvCard(d){
   var roleLabel={'admin':'관리자','leader':'팀장','sub':'조장','driver':'기사'};
   var roleColors={'admin':'#c62828','leader':'#1565c0','sub':'#6a1b9a','driver':'#2e7d32'};
@@ -24882,7 +24882,7 @@ h+=step('✅','기사가 열어서 확인',o&&o.at?hm(o.at):'아직 안 봄',!!(
 })();
 </script>
 <script>/* [s03] 빈칸 수정 */</script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='7c25da269a';
+window.__TFB='9eca4e9327';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
