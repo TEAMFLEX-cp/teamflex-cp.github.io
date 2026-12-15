@@ -339,7 +339,7 @@ function render(){
  if((VIEW==='msetl'||VIEW==='qsetl')&&stKeep()){document.getElementById('crumb').textContent='정산';return;}   /* [r62] 계산 중 20초 새로고침에 화면이 다시 그려지지 않게 */
  if((VIEW==='mcafe'||VIEW==='cafe')&&CF.keep()){document.getElementById('crumb').textContent='구인 홍보';return;}   /* [r49] 쓰던 글이 20초 새로고침에 지워지지 않게 */   /* [r36] 20초 새로고침 때 지도를 다시 그리지 않음 */
  document.getElementById('crumb').textContent=(curNav().find(function(n){return n[0]===VIEW;})||[])[2]||'';
- var me=(D.audit||[])[0];document.getElementById('meAt').textContent='QUICKOPS r94 · 데이터 '+new Date(D.now).toLocaleString('ko-KR');
+ var me=(D.audit||[])[0];document.getElementById('meAt').textContent='QUICKOPS r95 · 데이터 '+new Date(D.now).toLocaleString('ko-KR');
  var f=MODE==='company'?({my:vMy,mconn:vMconn,mem:vMem,mpw:vMpw,mlog:vMlog,msetl:vMsetl,mtax:vMtax,mlogin:vMlogin,mroute:vMroute,mcafe:vMcafe}[VIEW]||vMy):(MODE==='tf'?({dash:vDash,msetl:vMsetl,bill:vBill,mpw:vMpw}[VIEW]||vDash):{mpw:vMpw,acct:vAcct,dash:vDash,route:vRoute,cafe:vCafe,co:vCo,apply:vApply,feat:vFeat,share:vShare,conn:vConn,brand:vBrand,plan:vPlan,setl:vSetl,qsetl:vMsetl,s3:vS3,upd:vUpd,log:vLog}[VIEW]||vDash);
  var y=document.querySelector('.main').scrollTop;
  document.getElementById('page').classList.toggle('pfull',VIEW==='route'||VIEW==='mroute');   /* [r37] */
@@ -1208,7 +1208,7 @@ function stRun(){
  if(!r)return h;
  var j=r.job;
  if(!j||j.status==='error'){
-  return h+'<div class="card"><h3>'+stMN(r.ym)+' 정산 계산</h3><p class="st-note">PC 정산 프로그램과 <b>똑같은 계산 코드</b>(PC가 올린 그 파일)를 서버에서 그대로 돌리고, PC 정산서와 한 명씩 자동으로 비교해요. 앱에는 아무것도 보내지 않아요.</p>'+
+  return h+'<div class="card"><h3>'+stMN(r.ym)+' 정산 계산</h3><p class="st-note">퀵옵스 서버가 <b>정산 프로그램과 똑같은 계산 코드</b>로 계산해요. PC 정산서가 있으면 한 명씩 비교하고, <b>없으면 비교 없이 퀵옵스 계산만</b> 해요 (PC 정산 프로그램 없이도 돼요). 앱에는 아무것도 보내지 않아요.</p>'+
    (j?'<div class="help warn" style="margin:0 0 10px">지난 계산 실패: '+esc(j.msg||'')+'</div>':'')+
    '<button class="btn pri" onclick="stCalc()"'+(STV.busy?' disabled':'')+'>▶ '+stMN(r.ym)+' 정산 계산하기</button></div>';}
  if(j.status==='queued'||j.status==='running'){
@@ -1814,7 +1814,7 @@ function priceGate(){var RT={};B.routes.forEach(function(r){RT[r.route_name]=r;}
  var gb=F.gw.mode==='off'?null:B.gw,gwl=!gb?'':(gb.rows-gb.ok)?'<div class="help" style="margin:8px 0 0;background:#fffbeb;border-color:#fde68a;color:#92400e">⚖ 가중요인: 본사 파일 배송 '+W(gb.rows)+'줄 중 <b>'+(gb.rows-gb.ok)+'줄이 쿠팡 값 23이 아님</b> → 새 규칙이면 +'+F.gw.one+'원 <a href="javascript:FG.s.drv0=\'route\';fgGo(\'drv0\')" style="font-weight:800">내역 보기</a></div>':'<div class="help" style="margin:8px 0 0;background:#ecfdf5;border-color:#a7f3d0;color:#065f46">⚖ 가중요인: 본사 파일 배송 '+W(gb.rows)+'줄 모두 쿠팡 값 23</div>';
  if(!B.applied.length)return card('단가·라우트·가중요인 점검','<p class="muted" style="margin:0">이 달 계산 결과가 아직 없어요.</p>'+gwl);
  if(!bad.length)return card('단가·라우트·가중요인 점검','<div class="help" style="background:#ecfdf5;border-color:#a7f3d0;color:#065f46;margin:0">✓ '+B.applied.length+'줄 모두 단가표·라우트와 같아요 → 계산 진행</div>'+gwl);
- return card('⚠ 단가·라우트 확인 필요 '+bad.length+'줄','<p class="st-note" style="margin-top:0">단가·라우트는 단가표·설정으로만 적용해요. 맞지 않는 줄이 있으면 <b>계산을 멈추고</b> 무엇이 틀렸는지 보여줘요.</p>'+tbl([['기사','l'],['라우트','l'],['정산서 단가'],['무엇이 틀렸나','l'],['','l']],bad.map(function(b){return '<tr style="background:#fff7ed"><td class="l"><b>'+E(b[0])+'</b></td><td class="l">'+E(b[1])+'</td><td>'+W(b[2])+'</td><td class="l" style="color:#b45309;font-weight:800">'+E(b[3])+'</td><td class="l"><a href="javascript:FG.s.drv0=\'route\';fgGo(\'drv0\')">단가표 고치기</a></td></tr>';}),560)+
+ return card('⚠ 단가·라우트 확인 필요 '+bad.length+'줄','<p class="st-note" style="margin-top:0">단가·라우트는 단가표·설정으로만 적용해요. 맞지 않는 줄이 있으면 <b>계산을 멈추고</b> 무엇이 틀렸는지 보여줘요.</p>'+'<details><summary style="cursor:pointer;font-weight:800;padding:6px 0">▶ 확인 필요 '+bad.length+'줄 펼쳐 보기 <span class="muted" style="font-size:12px;font-weight:600">('+(function(){var c={};bad.forEach(function(b){c[b[3].replace(/\d+원/,'N원')]=(c[b[3].replace(/\d+원/,'N원')]||0)+1;});return Object.keys(c).map(function(k){return k+' '+c[k];}).join(' · ');})()+')</span></summary>'/*[r95]*/+tbl([['기사','l'],['라우트','l'],['정산서 단가'],['무엇이 틀렸나','l'],['','l']],bad.map(function(b){return '<tr style="background:#fff7ed"><td class="l"><b>'+E(b[0])+'</b></td><td class="l">'+E(b[1])+'</td><td>'+W(b[2])+'</td><td class="l" style="color:#b45309;font-weight:800">'+E(b[3])+'</td><td class="l"><a href="javascript:FG.s.drv0=\'route\';fgGo(\'drv0\')">단가표 고치기</a></td></tr>';}),560)+'</details>'+
   '<p class="st-note" style="margin:8px 0 0">PC 정산서에 들어간 단가가 단가표와 달라요 — PC [환경 설정 › 라우트 단가]나 기사 추가단가를 확인해 주세요. (빼고 정산·멈춤은 정산 실행 단계에서)</p>');}
 /* ───── [추가] 소원 방식 기능 ───── */
 function vLossSw(){return card('📦 분실 차감 상세 <span class="sec">소원 방식</span>','<p class="st-note" style="margin-top:0">쿠팡 분실 엑셀을 올리면 <b>차수(1차·2차)·날짜·캠프·쿠팡 아이디·사유·송장·상품</b>까지 기사별로 붙여요. 기사 앱에는 본인 것만 보여요. (아래는 소원물류 '+SW.loss_m+' 실제 자료 일부)</p>'+
