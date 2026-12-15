@@ -1484,7 +1484,7 @@ function _tfAskMaster(after){
 /* 자동로그인 된 폰 → 저장된 정보로 출입증 받기 (받기 전까지 서버 요청은 잠깐 대기) */
 var _tfBindRetry=0;
 /* [v991] 앱 버전 보고: 누가 아직 예전 버전을 쓰는지 서버에서 확인 → 모두 새 버전일 때만 잠금을 다시 켬 */
-var TF_APPV='v1027';
+var TF_APPV='v1028';
 /* [v992] 화면 위 이름 아래 줄에 버전 표시 (예: 관리자 · v992) */
 setInterval(function(){try{var h=document.getElementById('har');if(h&&!document.getElementById('tf-ver-tag')){var t=document.createElement('span');t.id='tf-ver-tag';t.textContent=TF_APPV;t.style.cssText='display:inline-block;margin-left:5px;font-size:10px;font-weight:800;opacity:.55;vertical-align:middle;white-space:nowrap';h.appendChild(t);}}catch(e){}},1500);
 function _tfReportVer(){try{if(!window.CU||!CU.name||!sbClient)return;var k='appver:'+CU.name;var v=JSON.stringify({v:TF_APPV,at:new Date().toISOString(),bound:!!(_tfBindSt&&_tfBindSt.ok),role:CU.role||''});
@@ -13544,7 +13544,8 @@ async function mdLossRequest(caseId){
 }
 
 /* [요약 카드 눌러서 보기 + 같은 송장 재공유는 최신 건만 카운트] */
-function _mdLatestOnly(list){var last={};(list||[]).forEach(function(c){var w=String(c.waybill_no||'').trim();if(!w)return;var t=new Date(c.created_at||c.occurred_at||0).getTime()||0;if(!last[w]||t>last[w].t||(t===last[w].t&&c.id>last[w].id))last[w]={t:t,id:c.id};});return (list||[]).filter(function(c){var w=String(c.waybill_no||'').trim();return !w||!last[w]||last[w].id===c.id;});}
+function _mdWK(c){var w=String((c&&c.waybill_no)||'').trim();if(!w)return '';var d=String((c&&(c.driver_name||c.driver_id))||'').replace(/@df$/,'').trim();return w+'|'+d;}window._mdWK=_mdWK;/*[s30] 송장+기사 키*/
+function _mdLatestOnly(list){var last={};(list||[]).forEach(function(c){var w=_mdWK(c);if(!w)return;var t=new Date(c.created_at||c.occurred_at||0).getTime()||0;if(!last[w]||t>last[w].t||(t===last[w].t&&c.id>last[w].id))last[w]={t:t,id:c.id};});return (list||[]).filter(function(c){var w=_mdWK(c);return !w||!last[w]||last[w].id===c.id;});}
 /* [v993] 접기/펼치기 (기본 접힘, 이 폰에 기억) */
 function _tfFoldOpen(k){try{return localStorage.getItem('tf_fold_'+k)==='1';}catch(e){return false;}}
 function _tfFoldHead(k,title,sumId){var o=_tfFoldOpen(k);
@@ -13616,7 +13617,7 @@ try{if(window.tfMdExt&&tfMdExt.active(c))return false;}catch(_e){}   /* [s10] �
 }
 function mdRenderList(cases){
   if(cases===undefined||cases===null) cases=_mdCases||[];
-  (function(){var _wf={};(_mdCases||[]).slice().sort(function(a,b){return new Date(a.created_at||0)-new Date(b.created_at||0);}).forEach(function(c){var w=(c.waybill_no||'').trim();if(!w){c._reshare=false;return;}if(_wf[w]){c._reshare=true;}else{_wf[w]=true;c._reshare=false;}});})();
+  (function(){var _wf={};(_mdCases||[]).slice().sort(function(a,b){return new Date(a.created_at||0)-new Date(b.created_at||0);}).forEach(function(c){var w=_mdWK(c);if(!w){c._reshare=false;return;}if(_wf[w]){c._reshare=true;}else{_wf[w]=true;c._reshare=false;}});})();
 try{if(window.tfMdExt)(_mdCases||[]).forEach(function(c){if(c._reshare&&tfMdExt.hold(c))c._reshare=false;});}catch(_e){}   /* [s10] */
   var el=document.getElementById('md-list');
   if(!el)return;
@@ -13758,7 +13759,7 @@ try{if(window.tfMdExt)(_mdCases||[]).forEach(function(c){if(c._reshare&&tfMdExt.
       });
       var _otherHtml='',_seenW={};
       _others.forEach(function(c){
-        var _w=(c.waybill_no||'').trim();
+        var _w=_mdWK(c);
         if(_w){if(_seenW[_w]){(_mdWbSiblings[_seenW[_w]]=_mdWbSiblings[_seenW[_w]]||[]).push(c.id);return;}_seenW[_w]=c.id;}
         _otherHtml+=mdCardHtml(c,isAdmin,isLeader);
       });
@@ -14024,7 +14025,7 @@ function mdMibaGroupCard(g,gi){
       '<span class="mdr-st">'+(redoN?mdRedoBadge(_gcc,'',redoN>1?'재요청 '+redoN:'재요청'):((_gcc?mdUnansBadge(_gcc):'')||'<span class="md-badge mb-red" style="font-size:11px;padding:3px 9px;flex-shrink:0;line-height:1.3">미답변</span>'))+'</span>'+
       '<span class="mdr-nm" style="font-size:15px;font-weight:800;color:#1a237e;flex-shrink:0;white-space:nowrap">'+mdEsc(g.driver)+'</span>'+
       '<span class="mdr-tm" style="font-size:11px;color:#9e9e9e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">'+mdEsc(_mdFmtDay(g.day))+'</span>'+
-      '<span class="mdr-dd">'+dd+'</span><span class="mdr-ck"></span>'+
+      '<span class="mdr-dd">'+dd+'</span><span class="mdr-ck">'+(function(){try{var a=(CU&&CU.role)==='admin',l=(CU&&CU.role)==='leader';if(!(a||l)||!window.tfMdn)return '';var cs=[];g.rows.forEach(function(r){(r.cases||[]).forEach(function(c){cs.push(c);});});cs.sort(function(x,y){return new Date(y.created_at||0)-new Date(x.created_at||0);});for(var i=0;i<cs.length;i++){var h=tfMdn.chip(cs[i],a,l);if(h)return h;}return '';}catch(_e){return '';}})()+'</span>'+/*[s30]*/
       '<span class="mdr-cat" style="flex-shrink:0;margin-left:auto;font-size:11px;font-weight:800;padding:3px 9px;border-radius:8px;background:#e0f7fa;color:#00838f">미반납 '+g.rows.length+'건</span>'+
       '<span class="mdr-ar" style="flex-shrink:0;font-size:16px;color:#c5cae9;font-weight:700">›</span>'+
     '</div>'+
@@ -24322,9 +24323,9 @@ try{if(window.tfMdRp){var _rp=await window.tfMdRp.tick();if(_rp)log.push(_rp);}}
   function dowK(ymd){var p=ymd.split('-');return ['일','월','화','수','목','금','토'][new Date(Date.UTC(+p[0],+p[1]-1,+p[2])).getUTCDay()];}
   function mdK(ymd){return (+ymd.slice(5,7))+'/'+(+ymd.slice(8,10))+'('+dowK(ymd)+')';}
   // 재요청 판정: 같은 송장의 더 이른 건이 있으면 재요청 (앱 목록의 _reshare 와 같은 기준)
-  function markReshare(list){var first={};(list||[]).slice().sort(function(a,b){return new Date(a.created_at||0)-new Date(b.created_at||0);}).forEach(function(c){var w=String(c.waybill_no||'').trim();if(!w){c.__rs=false;return;}c.__rs=!!first[w];if(!first[w])first[w]=c;});
-    var last={};(list||[]).forEach(function(c){var w=String(c.waybill_no||'').trim();if(!w)return;if(!last[w]||new Date(c.created_at)>new Date(last[w].created_at))last[w]=c;});
-    (list||[]).forEach(function(c){var w=String(c.waybill_no||'').trim();c.__last=!w||last[w]===c;});}
+  function markReshare(list){var first={};(list||[]).slice().sort(function(a,b){return new Date(a.created_at||0)-new Date(b.created_at||0);}).forEach(function(c){var w=_mdWK(c);if(!w){c.__rs=false;return;}c.__rs=!!first[w];if(!first[w])first[w]=c;});
+    var last={};(list||[]).forEach(function(c){var w=_mdWK(c);if(!w)return;if(!last[w]||new Date(c.created_at)>new Date(last[w].created_at))last[w]=c;});
+    (list||[]).forEach(function(c){var w=_mdWK(c);c.__last=!w||last[w]===c;});}
   // 이 건의 자동 분실 예정 정보 (없으면 null)
   AL.planOf=function(c,cfg,log){cfg=cfg||CFG;log=log||LOG;if(!cfg||!cfg.on||!c)return null;var rs=(c.__rs!=null)?c.__rs:c._reshare;if(!rs)return null;try{if(window.tfMdExt&&tfMdExt.hold(c))return null;}catch(_e){}/* [s10] */
     var n=+((cfg.cats||{})[catOf(c)]||0);if(!(n>0))return null;
@@ -24350,7 +24351,7 @@ try{if(window.tfMdRp){var _rp=await window.tfMdRp.tick();if(_rp)log.push(_rp);}}
     var ins=await sbClient.from('misdelivery_replies').insert({case_id:c.id,reply_text:MSG,replied_by:by,replied_by_id:null,approval_status:'approved',posted_to_teams:false,proxy_writer:by,proxy_role:'admin',approved_by:by,posted_at:now}).select().single();
     if(ins&&ins.error)throw new Error(ins.error.message);
     var w=String(c.waybill_no||'').trim(),ids=[c.id];
-    if(w){try{var s=await sbClient.from('misdelivery_cases').select('id').eq('waybill_no',w).eq('status','pending');((s&&s.data)||[]).forEach(function(x){if(ids.indexOf(x.id)<0)ids.push(x.id);});}catch(e){}}
+    if(w){try{var s=await sbClient.from('misdelivery_cases').select('id').eq('waybill_no',w).eq('status','pending').eq('driver_name',c.driver_name||'');/*[s30]*/((s&&s.data)||[]).forEach(function(x){if(ids.indexOf(x.id)<0)ids.push(x.id);});}catch(e){}}
     await sbClient.from('misdelivery_cases').update({status:'approved'}).in('id',ids);
     await putLog(c.id,{st:by.indexOf('자동')===0?'done':'now',at:now,by:by,reply:ins&&ins.data&&ins.data.id,cat:catOf(c),wb:w});
     var cat=catOf(c),body=cat+' '+(w||'')+(c.route?(' · '+c.route):'')+' — 재요청 후 답변이 없어 분실 처리 요청을 올렸어요.';
@@ -24851,7 +24852,7 @@ h+=step('✅','기사가 열어서 확인',o&&o.at?hm(o.at):'아직 안 봄',!!(
 })();
 </script>
 <script>/* [s03] 빈칸 수정 */</script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='b31fb5bded';
+window.__TFB='0ecf51ea55';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
@@ -24940,7 +24941,7 @@ setTimeout(chk,20000);setInterval(chk,240000);document.addEventListener('visibil
       var v=pj(r&&r.data&&r.data.value)||{};ITEMS=Array.isArray(v.items)?v.items:[];AT=Date.now();var s=JSON.stringify(ITEMS);var ch=(s!==SIG);SIG=s;if(ch)rerender();}catch(e){}
     return ITEMS;};
   X.find=function(c){if(!c)return null;var w=String(c.waybill_no||'').trim(),b=null;
-    for(var i=0;i<ITEMS.length;i++){var e=ITEMS[i];if(!e||!e.until)continue;if(String(e.case_id)===String(c.id)||(w&&String(e.wb||'').trim()===w)){if(!b||String(e.at||'')>String(b.at||''))b=e;}}return b;};
+    for(var i=0;i<ITEMS.length;i++){var e=ITEMS[i];if(!e||!e.until)continue;if(String(e.case_id)===String(c.id)||(w&&String(e.wb||'').trim()===w&&(function(){var ed=e.d;if(!ed){var ec=(window._mdCases||[]).find(function(x){return String(x.id)===String(e.case_id);});ed=ec&&ec.driver_name;}return !ed||!c.driver_name||ed===c.driver_name;})())){/*[s30]*/if(!b||String(e.at||'')>String(b.at||''))b=e;}}return b;};
   /* 연장 중인가 (미답변·재요청 상태 + 기한 안) */
   X.active=function(c){if(!c||(c.status!=='pending'&&c.status!=='rejected'))return false;var e=X.find(c);return !!e&&Date.now()<=untilTs(e);};
   /* 연장 기한 안에 들어온 건인가 → 재요청·자동분실로 치지 않음 */
@@ -24989,7 +24990,7 @@ setTimeout(chk,20000);setInterval(chk,240000);document.addEventListener('visibil
       if(ins&&ins.error)throw new Error(ins.error.message);rid=ins&&ins.data&&ins.data.id;
       var r=await sbClient.from('app_settings').select('value').eq('key','md_extend').maybeSingle();if(r&&r.error)throw new Error(r.error.message);
       var v=pj(r&&r.data&&r.data.value)||{};var L=Array.isArray(v.items)?v.items:[];
-      L.push({case_id:c.id,wb:String(c.waybill_no||'').trim(),days:n,until:until,by:CU.name,at:now.toISOString(),reply_id:rid});if(L.length>500)L=L.slice(L.length-500);
+      L.push({case_id:c.id,d:c.driver_name||'',wb:String(c.waybill_no||'').trim(),days:n,until:until,by:CU.name,at:now.toISOString(),reply_id:rid});if(L.length>500)L=L.slice(L.length-500);
       var up=await sbClient.from('app_settings').upsert({key:'md_extend',value:JSON.stringify({items:L})},{onConflict:'key'});if(up&&up.error)throw new Error(up.error.message);
       ITEMS=L;AT=Date.now();SIG=JSON.stringify(L);
       try{if(c.driver_name&&typeof mdPushToDriver==='function')mdPushToDriver(c.driver_name,'⏳ 처리 기한 연장',(c.category||'인입')+' '+String(c.waybill_no||'').trim().split(/\s+/)[0]+' — '+mdK(until)+'까지 연장됐어요.',c.id);}catch(e){}
