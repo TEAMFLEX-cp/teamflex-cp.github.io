@@ -105,8 +105,8 @@ body{font-family:'맑은 고딕',Apple SD Gothic Neo,sans-serif;background:#0A16
   <div class="card card-blue hidden" id="s-ios">
     <span class="big-icon">🍎</span>
     <div class="step-title t-blue">iPhone 감지됨</div>
-    <div class="step-desc">버튼을 눌러서 시작해요 😊</div>
-    <button class="megabtn btn-blue" onclick="goStep(2)">시작하기 →</button>
+    <div class="step-desc">버튼을 눌러서 시작해요 😊<br><small style="color:#88AACC">알림은 홈 화면 앱에서 로그인하면 켜져요</small></div>
+    <button class="megabtn btn-blue" onclick="goStep(3)">시작하기 →</button><!--[s32]-->
   </div>
 
   <!-- S1: 기타 -->
@@ -201,9 +201,10 @@ body{font-family:'맑은 고딕',Apple SD Gothic Neo,sans-serif;background:#0A16
     <div style="font-size:20px;font-weight:900;color:#EF5350;margin-bottom:10px">알림이 막혀있어요</div>
     <div style="font-size:15px;color:#C8D8EC;line-height:1.7;margin-bottom:4px">아래 순서대로 해주세요</div>
     <div class="how-box" id="how-android">
-      <div class="how-row"><div class="how-num">1</div><div>주소창 왼쪽 <b>🔒</b> 를 누르세요</div></div>
-      <div class="how-row"><div class="how-num">2</div><div><b>"알림"</b> 항목을 <b>"허용"</b>으로 바꾸세요</div></div>
+      <div class="how-row"><div class="how-num">1</div><div>주소창 왼쪽 아이콘(<b>🔒</b> 또는 <b>⚙</b>)을 누르세요</div></div>
+      <div class="how-row"><div class="how-num">2</div><div><b>권한 → "알림"</b>을 <b>"허용"</b>으로 바꾸세요</div></div>
       <div class="how-row"><div class="how-num">3</div><div>아래 <b>"새로고침"</b> 버튼을 누르세요</div></div>
+      <div style="font-size:12.5px;color:#88AACC;margin-top:8px;line-height:1.6">그래도 안 되면: 휴대폰 <b>설정 → 애플리케이션 → Chrome → 알림</b>을 켜 주세요</div><!--[s32]-->
     </div>
     <div class="how-box hidden" id="how-ios">
       <div class="how-row"><div class="how-num">1</div><div>iPhone <b>설정</b> 앱을 여세요</div></div>
@@ -211,6 +212,8 @@ body{font-family:'맑은 고딕',Apple SD Gothic Neo,sans-serif;background:#0A16
       <div class="how-row"><div class="how-num">3</div><div>아래 <b>"새로고침"</b> 버튼을 누르세요</div></div>
     </div>
     <button class="megabtn btn-kakao" onclick="location.reload()" style="font-size:18px;padding:18px">🔄 새로고침</button>
+    <button class="megabtn btn-blue" onclick="document.getElementById('overlay').classList.remove('show');goStep(3)" style="font-size:17px;padding:16px;margin-top:10px">📲 알림 없이 설치 계속 →</button>
+    <div class="hint" style="margin-top:8px">설치 후 앱에 로그인하면 알림 켜기를 다시 안내해요</div><!--[s32]-->
   </div>
 </div>
 
@@ -270,6 +273,20 @@ function init(){
 
   if(_isKakao || _isNaver){
     showCard('s-kakao');
+    /*[s32] 카톡에서 열면 바로 바깥 브라우저로 (안드로이드=크롬, 아이폰=사파리) */
+    try{
+      if(_isIOS){
+        var ex='kakaotalk://web/openExternal?url='+encodeURIComponent(INST);
+        if(_isKakao){ if(b1) b1.href=ex; if(!sessionStorage.getItem('_s32go')){sessionStorage.setItem('_s32go','1');setTimeout(function(){location.href=ex;},300);} }
+        var tt=document.querySelector('#s-kakao .step-title'); if(tt) tt.innerHTML='사파리로 열어야<br>설치할 수 있어요!';
+        var dd=document.querySelector('#s-kakao .step-desc'); if(dd) dd.innerHTML=_isKakao?'잠시 후 사파리가 자동으로 열려요<br>안 열리면 아래 버튼을 눌러주세요':'오른쪽 아래 <b>⋯</b> → <b>다른 브라우저로 열기</b>를 눌러주세요';
+        if(b1) b1.textContent='사파리로 열기 →';
+      } else {
+        if(b1){ b1.href=b1.href.replace(';end',';S.browser_fallback_url='+encodeURIComponent(INST)+';end'); }
+        if(!sessionStorage.getItem('_s32go')){sessionStorage.setItem('_s32go','1');setTimeout(function(){location.href=b1.href;},300);}
+        var dd2=document.querySelector('#s-kakao .step-desc'); if(dd2) dd2.innerHTML='잠시 후 크롬이 자동으로 열려요<br>안 열리면 아래 버튼을 눌러주세요';
+      }
+    }catch(_e){}
   } else if(_isIOS){
     showCard('s-ios');
   } else if(_isChrome || _isSamsung){
@@ -344,7 +361,7 @@ async function doSetupPush(){
     }
     if(perm !== 'granted'){
       if(perm === 'denied') showDeniedOverlay();
-      else showError('알림 권한이 필요해요', '허용 창에서 "허용"을 눌러주세요');
+      else { showError('알림 권한이 필요해요', '허용 창에서 "허용"을 눌러주세요\n(알림은 나중에 켜도 돼요 — 아래 [앱 설치 계속]으로 넘어갈 수 있어요)'); var _ne=document.getElementById('notif-error'); if(_ne&&!document.getElementById('s32-skip')){_ne.insertAdjacentHTML('beforeend','<button id="s32-skip" class="megabtn btn-blue" onclick="goStep(3)" style="font-size:17px;padding:16px;margin-top:10px">📲 알림 없이 설치 계속 →</button>');} }/*[s32]*/
       return;
     }
     setProg('pr-perm','ok','✅ 알림 권한 허용됨');
@@ -497,7 +514,10 @@ async function doInstall(){
     if(r.outcome === 'accepted') goStep(4);
     else openApp();
   } else {
-    openApp();
+    /*[s32] 설치 창이 안 뜨는 폰: 메뉴로 홈 화면 추가 안내 */
+    var d=document.querySelector('#s-install-android .step-desc');
+    if(d) d.innerHTML='크롬 오른쪽 위 <b>⋮</b> 를 누르고<br><b>"홈 화면에 추가"</b> → <b>"설치"</b>를 눌러요<br><small style="color:#88AACC">(삼성 인터넷은 아래 <b>≡</b> → <b>현재 페이지 추가</b> → <b>홈 화면</b>)</small>';
+    var bt=document.getElementById('btn-install'); if(bt){bt.textContent='🚀 앱 열기'; bt.onclick=openApp;}
   }
 }
 
