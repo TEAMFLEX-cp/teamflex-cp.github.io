@@ -339,7 +339,7 @@ function render(){
  if((VIEW==='msetl'||VIEW==='qsetl')&&stKeep()){document.getElementById('crumb').textContent='정산';return;}   /* [r62] 계산 중 20초 새로고침에 화면이 다시 그려지지 않게 */
  if((VIEW==='mcafe'||VIEW==='cafe')&&CF.keep()){document.getElementById('crumb').textContent='구인 홍보';return;}   /* [r49] 쓰던 글이 20초 새로고침에 지워지지 않게 */   /* [r36] 20초 새로고침 때 지도를 다시 그리지 않음 */
  document.getElementById('crumb').textContent=(curNav().find(function(n){return n[0]===VIEW;})||[])[2]||'';
- var me=(D.audit||[])[0];document.getElementById('meAt').textContent='QUICKOPS r98 · 데이터 '+new Date(D.now).toLocaleString('ko-KR');
+ var me=(D.audit||[])[0];document.getElementById('meAt').textContent='QUICKOPS r99 · 데이터 '+new Date(D.now).toLocaleString('ko-KR');
  var f=MODE==='company'?({my:vMy,mconn:vMconn,mem:vMem,mpw:vMpw,mlog:vMlog,msetl:vMsetl,mtax:vMtax,mlogin:vMlogin,mroute:vMroute,mcafe:vMcafe}[VIEW]||vMy):(MODE==='tf'?({dash:vDash,msetl:vMsetl,bill:vBill,mpw:vMpw}[VIEW]||vDash):{mpw:vMpw,acct:vAcct,dash:vDash,route:vRoute,cafe:vCafe,co:vCo,apply:vApply,feat:vFeat,share:vShare,conn:vConn,brand:vBrand,plan:vPlan,setl:vSetl,qsetl:vMsetl,s3:vS3,upd:vUpd,log:vLog}[VIEW]||vDash);
  var y=document.querySelector('.main').scrollTop;
  document.getElementById('page').classList.toggle('pfull',VIEW==='route'||VIEW==='mroute');   /* [r37] */
@@ -1405,9 +1405,11 @@ window.fgUpGo=function(){var f=(document.getElementById('fgUpF')||{}).files;f=f&
  var ym=F.upym;if(F.updet&&F.updet.ym&&F.updet.ym!==ym&&!confirm('⚠ 파일은 '+fgYmTxt(F.updet.ym)+'인데 '+fgYmTxt(ym)+'으로 고르셨어요.\n정말 '+fgYmTxt(ym)+'으로 계산할까요?'))return;if(!confirm(f.name+' → '+fgYmTxt(ym)+'으로 계산할까요?'))return;F.upb=1;stPaint();var rd=new FileReader();
  rd.onload=function(){var b64=String(rd.result).split(',')[1];rpc('qo_settle_upload_run',{p_company:stCo(),p_ym:ym,p_name:f.name,p_b64:b64}).then(function(){F.upb=0;toast('올렸어요 — 계산 시작 (보통 10~30초)');STV.ym=ym;STV.run=null;STV.job=null;return stLoad();}).catch(function(e){F.upb=0;toast(e.message||String(e),true);stPaint();});};
  rd.onerror=function(){F.upb=0;toast('파일을 못 읽었어요',true);stPaint();};rd.readAsDataURL(f);};
-function fgEymYm(){var o=[YR+'-'+p2(MN),(MN===12?YR+1:YR)+'-'+p2(NX)];return F.eym&&o.indexOf(F.eym)>=0?F.eym:o[1];}
-function fgEymSel(){var o=[YR+'-'+p2(MN),(MN===12?YR+1:YR)+'-'+p2(NX)];F.eym=F.eym&&o.indexOf(F.eym)>=0?F.eym:o[1];
- return '<span class="muted" style="font-size:12.5px">바꾼 값 적용</span> <select class="fsel" onchange="FG.eym=this.value;stPaint()">'+o.map(function(v){return '<option value="'+v+'"'+(v===F.eym?' selected':'')+'>'+(+v.slice(5))+'월 정산부터</option>';}).join('')+'</select>';}
+function fgCtYm(){var f=(B.settings||{}).drv_from;return (stCo()!=='teamflex'&&f)?String(f).slice(0,7):null;}/*[r99]*/
+function fgEymOpts(){var o=[YR+'-'+p2(MN),(MN===12?YR+1:YR)+'-'+p2(NX)],c=fgCtYm();if(c&&o.indexOf(c)<0)o.unshift(c);return o;}
+function fgEymYm(){var o=fgEymOpts(),c=fgCtYm();return F.eym&&o.indexOf(F.eym)>=0?F.eym:(c||o[1]);}
+function fgEymSel(){var o=fgEymOpts(),c=fgCtYm();F.eym=F.eym&&o.indexOf(F.eym)>=0?F.eym:(c||o[1]);
+ return '<span class="muted" style="font-size:12.5px">바꾼 값 적용</span> <select class="fsel" onchange="FG.eym=this.value;stPaint()">'+o.map(function(v){return '<option value="'+v+'"'+(v===F.eym?' selected':'')+'>'+(v===fgCtYm()?'계약 기간 처음('+(+v.slice(2,4))+'.'+(+v.slice(5))+'월)부터':(+v.slice(5))+'월 정산부터')+'</option>';}).join('')+'</select>';}
 window.fgWorkYm=function(ym){if(!confirm('작업 정산월을 '+(+ym.slice(5))+'월로 넘길까요?\n(수기 수당·차감·특별단가 등 새로 넣는 값이 '+(+ym.slice(5))+'월로 들어가요)'))return;fgSave('setting','work_ym',null,ym).then(function(){setTimeout(function(){FGB.co=undefined;fgLoad();},8000);});};
 function vRunWz(){var src=B._src&&B._src.input_ym?'마지막 본사 파일 '+B._src.input_ym:'본사 파일 아직 없음';
  return '<div class="help" style="margin:0 0 10px;background:#ecfdf5;border-color:#a7f3d0;color:#065f46"><b>✓ 정산 원본: 서버 (퀵옵스)</b> — 고치면 서버에 바로 저장 · PC 정산 프로그램은 받기만 (비교용)<br>작업 정산월 <b>'+YR+'년 '+MN+'월</b> '+btn((NX)+'월로 넘기기','fgWorkYm(\''+(MN===12?YR+1:YR)+'-'+p2(NX)+'\')')+'</div><div class="help" style="margin:0 0 10px;background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a">화면 자료 '+(FGB.at?E(String(FGB.at).replace('T',' ').slice(0,16)):'')+' · '+E(src)+'<br>본사 파일을 올리면 서버 원본으로 PC와 같은 계산을 해요. 아래 목록의 지난 달은 그때 PC 정산서와 1원 단위로 비교돼요.</div>'+fgUpCard()+priceGate()+stRunCore();}
