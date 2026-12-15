@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ko"><head><script>/* [co-shim] 업체 앱 사본 (sowon) — 원본 v1030 / f5cee477 */(function(){var CO='sowon',P='co.'+CO+':';window.TF_COMPANY=CO;window.__QO={url:'https://czpinyfirgvkhdfnvkls.supabase.co',key:'sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN'};window.TF_CO_BUILD='sowon/v1030/f5cee477';
+<!DOCTYPE html><html lang="ko"><head><script>/* [co-shim] 업체 앱 사본 (sowon) — 원본 v1031 / 31d2dca2 */(function(){var CO='sowon',P='co.'+CO+':';window.TF_COMPANY=CO;window.__QO={url:'https://czpinyfirgvkhdfnvkls.supabase.co',key:'sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN'};window.TF_CO_BUILD='sowon/v1031/31d2dca2';
 try{var raw=window.localStorage;var keys=function(){var a=[];for(var i=0;i<raw.length;i++){var k=raw.key(i);if(k&&k.indexOf(P)===0)a.push(k);}return a;};
 var W={getItem:function(k){return raw.getItem(P+k);},setItem:function(k,v){return raw.setItem(P+k,String(v));},removeItem:function(k){return raw.removeItem(P+k);},clear:function(){keys().forEach(function(k){raw.removeItem(k);});},key:function(n){var a=keys();return n<a.length?a[n].slice(P.length):null;}};
 Object.defineProperty(W,'length',{get:function(){return keys().length;}});Object.defineProperty(window,'localStorage',{configurable:true,get:function(){return W;}});window.__CO_LS_OK=(window.localStorage===W);}catch(e){window.__CO_LS_OK=false;}
@@ -1518,7 +1518,7 @@ function _tfAskMaster(after){
 /* 자동로그인 된 폰 → 저장된 정보로 출입증 받기 (받기 전까지 서버 요청은 잠깐 대기) */
 var _tfBindRetry=0;
 /* [v991] 앱 버전 보고: 누가 아직 예전 버전을 쓰는지 서버에서 확인 → 모두 새 버전일 때만 잠금을 다시 켬 */
-var TF_APPV='v1030';
+var TF_APPV='v1031';
 /* [v992] 화면 위 이름 아래 줄에 버전 표시 (예: 관리자 · v992) */
 setInterval(function(){try{var h=document.getElementById('har');if(h&&!document.getElementById('tf-ver-tag')){var t=document.createElement('span');t.id='tf-ver-tag';t.textContent=TF_APPV;t.style.cssText='display:inline-block;margin-left:5px;font-size:10px;font-weight:800;opacity:.55;vertical-align:middle;white-space:nowrap';h.appendChild(t);}}catch(e){}},1500);
 function _tfReportVer(){try{if(!window.CU||!CU.name||!sbClient)return;var k='appver:'+CU.name;var v=JSON.stringify({v:TF_APPV,at:new Date().toISOString(),bound:!!(_tfBindSt&&_tfBindSt.ok),role:CU.role||''});
@@ -2531,7 +2531,7 @@ function getFeatureCtrl(feat, key){
   return (_featureControls[feat]||{})[key] !== false;
 }
 async function saveFeatureCtrl(feat, key, val){
-  if(!sbClient||!CU||CU.role!=='admin') return;
+  if(!sbClient||!CU||!_isChong()) return;
   if(!_featureControls) _featureControls = {sched:{active:true,notify:true}, fresh:{active:true,notify:true}, misdelivery:{active:true,notify:true}, ann:{active:true,notify:true}, schedule:{active:true,notify:true}, settle:{active:true,notify:true}, emergency:{active:true,notify:true}, requests:{active:true,notify:true}, pback:{active:false,notify:false},roulette:{active:false,notify:false},weightfactor:{active:false,notify:false},earlymonth:{active:false,notify:false},sla:{active:false,notify:false}};
   if(!_featureControls[feat]) _featureControls[feat] = {active:true, notify:true};
   _featureControls[feat][key] = val;
@@ -3754,8 +3754,9 @@ h+='<div class="ctc-bukbox"><div class="ctc-sttl">택배기사 위·수탁 계�
   window.CT_startWrite=function(k,n,bk,md){var run=function(){startWrite(k,n,bk,md);};if(n&&window.sbClient){window.sbClient.from('app_settings').select('value').eq('key','driver_ext').maybeSingle().then(function(r){try{if(r&&r.data&&r.data.value){var m=(typeof r.data.value==='string')?JSON.parse(r.data.value):r.data.value;if(m&&typeof m==='object')window._driverExt=m;}}catch(e){}run();}).catch(run);}else if(n&&window._driverExt==null&&typeof window._loadDriverExt==='function'){window._loadDriverExt().then(run).catch(run);}else run();};window.CT_prev=function(v){S.showPrev=v;renderStep();};window.CT_step=function(n){S.step=n;renderStep();};window.CT_apply=function(){collect();S.step=2;renderStep();};window.CT_sign=function(){S.step=3;S.sig={};S.chk={};S.firstSig=null;renderStep();};window.CT_end=endCalc;window.CT_slot=slot;window.CT_agree=agree;window.CT_choice=choice;window.CT_mclear=mclear;window.CT_mdone=mdone;window.CT_finish=finish;window.CT_back=back;window.CT_preview=preview;window.CT_toast=toast;window.CT_bchk=function(field,val){if(!S.d)return;S.d[field]=(S.d[field]===val)?'':val;var el=document.getElementById(field);if(el){var sps=el.querySelectorAll('[data-v]');for(var i=0;i<sps.length;i++){var sp=sps[i];var on=(S.d[field]===sp.getAttribute('data-v'));var t=sp.textContent.replace(/^\s*[■□]\s?/,'');sp.textContent=(on?'■ ':'□ ')+t;sp.style.fontWeight=on?'800':'400';}}if(S.step===3)advance();};
 })();
 
+function _isChong(){try{if(!CU)return false;if(CU.role==='admin')return true;if(CU.role!=='leader')return false;if(typeof _driverExt!=='undefined'&&_driverExt===null&&typeof _loadDriverExt==='function'&&!window._s34ld){window._s34ld=1;_loadDriverExt().then(function(){try{_reRenderCurTab();}catch(_e){}});}var e=(typeof _driverExt!=='undefined'&&_driverExt&&_driverExt[CU.name])||{};return e.drole==='총괄';}catch(e){return false;}}window._isChong=_isChong;/*[s34]*/
 function _featureBar(feat){
-  if(!CU||CU.role!=='admin') return '';
+  if(!CU||!_isChong()) return '';
   var active=getFeatureCtrl(feat,'active');
   var notify=getFeatureCtrl(feat,'notify');
   return '<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:#fff;border-radius:10px;margin-bottom:10px;box-shadow:0 1px 4px rgba(0,0,0,.08);border:1px solid #f0f0f0">'+
@@ -17006,7 +17007,7 @@ function pgPbackSomyeong(){
   pbInjectStyle();
   var _bk='<div onclick="pbGoMenu()" style="cursor:pointer;font-size:13px;color:#3949ab;font-weight:700;padding:12px 14px 4px">‹ 리스트확인</div>';
   var isAdm=CU&&CU.role==='admin';
-  if(!isAdm && !getFeatureCtrl('pback','active')) return '<div class="pb-wrap">'+_bk+'<div class="pb-empty">🧾 프백 소명 기능이 아직 활성화되지 않았습니다.</div></div>';
+  if(!isAdm && !_isChong() && !getFeatureCtrl('pback','active')) return '<div class="pb-wrap">'+_bk+'<div class="pb-empty">🧾 프백 소명 기능이 아직 활성화되지 않았습니다.</div></div>';
   return '<div class="pb-wrap">'+_bk+'<div id="pb-root"><div class="pb-empty">불러오는 중…</div></div></div>';
 }
 var PB_SUB='menu'; var LOSS_DATA=null; var _LOSS_NEW={}; var LOSS_HIST={}, LOSS_SEL='', LOSS_CUR='';
@@ -17027,13 +17028,13 @@ function pgPbackMenu(){
   return '<div class="pb-wrap" style="padding:14px 12px">'
     +'<div style="font-size:15px;font-weight:800;color:#3949ab;margin-bottom:3px">📋 리스트확인</div>'
     +'<div style="font-size:11px;color:#7986cb;margin-bottom:16px">원하는 항목을 선택하세요</div>'
-    +(((CU&&CU.role==='admin')||getFeatureCtrl('routeperf','active'))?'<div onclick="pbGoSub(\'rp\')" style="cursor:pointer;background:#fff;border:1px solid #80cbc4;border-radius:14px;padding:16px 14px;margin-bottom:11px;display:flex;align-items:center;gap:13px;box-shadow:0 2px 8px rgba(0,105,92,.1)"><span style="font-size:30px">📊</span><div style="flex:1"><div style="font-size:14px;font-weight:800;color:#00695c">라우트 수행율 확인<span id="pbnew-rp" style="display:none;margin-left:6px;background:#e53935;color:#fff;font-size:9px;font-weight:900;border-radius:8px;padding:1px 6px;vertical-align:middle;letter-spacing:.4px">NEW</span></div><div style="font-size:11px;color:#4c9d94;margin-top:2px">주차별 수행 등급·수행률 · 반품 회수률</div></div><span style="font-size:18px;color:#b2dfdb">›</span></div>':'')
-    +(((CU&&CU.role==='admin')||getFeatureCtrl('fakedlv','active'))?'<div onclick="pbGoSub(\'fk\')" style="cursor:pointer;background:#fff;border:1px solid #ef9a9a;border-radius:14px;padding:16px 14px;margin-bottom:11px;display:flex;align-items:center;gap:13px;box-shadow:0 2px 8px rgba(198,40,40,.1)"><span style="font-size:30px">🚫</span><div style="flex:1"><div style="font-size:14px;font-weight:800;color:#c62828">허위 배송완료 현황<span id="pbnew-fk" style="display:none;margin-left:6px;background:#e53935;color:#fff;font-size:9px;font-weight:900;border-radius:8px;padding:1px 6px;vertical-align:middle;letter-spacing:.4px">NEW</span></div><div style="font-size:11px;color:#c77;margin-top:2px">주차별 라우트 등급 · 허위율</div></div><span style="font-size:18px;color:#f3c1c1">›</span></div>':'')   // [v978]
+    +(((CU&&(CU.role==='admin'||_isChong()))||getFeatureCtrl('routeperf','active'))?'<div onclick="pbGoSub(\'rp\')" style="cursor:pointer;background:#fff;border:1px solid #80cbc4;border-radius:14px;padding:16px 14px;margin-bottom:11px;display:flex;align-items:center;gap:13px;box-shadow:0 2px 8px rgba(0,105,92,.1)"><span style="font-size:30px">📊</span><div style="flex:1"><div style="font-size:14px;font-weight:800;color:#00695c">라우트 수행율 확인<span id="pbnew-rp" style="display:none;margin-left:6px;background:#e53935;color:#fff;font-size:9px;font-weight:900;border-radius:8px;padding:1px 6px;vertical-align:middle;letter-spacing:.4px">NEW</span></div><div style="font-size:11px;color:#4c9d94;margin-top:2px">주차별 수행 등급·수행률 · 반품 회수률</div></div><span style="font-size:18px;color:#b2dfdb">›</span></div>':'')
+    +(((CU&&(CU.role==='admin'||_isChong()))||getFeatureCtrl('fakedlv','active'))?'<div onclick="pbGoSub(\'fk\')" style="cursor:pointer;background:#fff;border:1px solid #ef9a9a;border-radius:14px;padding:16px 14px;margin-bottom:11px;display:flex;align-items:center;gap:13px;box-shadow:0 2px 8px rgba(198,40,40,.1)"><span style="font-size:30px">🚫</span><div style="flex:1"><div style="font-size:14px;font-weight:800;color:#c62828">허위 배송완료 현황<span id="pbnew-fk" style="display:none;margin-left:6px;background:#e53935;color:#fff;font-size:9px;font-weight:900;border-radius:8px;padding:1px 6px;vertical-align:middle;letter-spacing:.4px">NEW</span></div><div style="font-size:11px;color:#c77;margin-top:2px">주차별 라우트 등급 · 허위율</div></div><span style="font-size:18px;color:#f3c1c1">›</span></div>':'')   // [v978]
     +'<div onclick="pbGoSub(\'pback\')" style="cursor:pointer;background:#fff;border:1px solid #d7dbf0;border-radius:14px;padding:16px 14px;margin-bottom:11px;display:flex;align-items:center;gap:13px;box-shadow:0 2px 8px rgba(120,130,160,.1)"><span style="font-size:30px">📋</span><div style="flex:1"><div style="font-size:14px;font-weight:800;color:#3949ab">프레시백 소명 자료<span id="pbnew-pback" style="display:none;margin-left:6px;background:#e53935;color:#fff;font-size:9px;font-weight:900;border-radius:8px;padding:1px 6px;vertical-align:middle;letter-spacing:.4px">NEW</span></div><div style="font-size:11px;color:#8e99cc;margin-top:2px">프레시백 미회수 소명 제출·확인</div></div><span style="font-size:18px;color:#c5cae9">›</span></div>'
     +'<div onclick="pbGoSub(\'loss\')" style="cursor:pointer;background:#fff;border:1px solid #ce93d8;border-radius:14px;padding:16px 14px;margin-bottom:11px;display:flex;align-items:center;gap:13px;box-shadow:0 2px 8px rgba(106,27,154,.1)"><span style="font-size:30px">🔍</span><div style="flex:1"><div style="font-size:14px;font-weight:800;color:#6a1b9a">분실 차감 내역 확인<span id="pbnew-loss" style="display:none;margin-left:6px;background:#e53935;color:#fff;font-size:9px;font-weight:900;border-radius:8px;padding:1px 6px;vertical-align:middle;letter-spacing:.4px">NEW</span></div><div style="font-size:11px;color:#ab7bc0;margin-top:2px">분실·파손 차감 내역 (본인 + 전체 요약)</div></div><span style="font-size:18px;color:#e1bee7">›</span></div>'
-    +(((CU&&CU.role==='admin')||getFeatureCtrl('weightfactor','active'))?'<div onclick="pbGoSub(\'wf\')" style="cursor:pointer;background:#fff;border:1px solid #b39ddb;border-radius:14px;padding:16px 14px;margin-bottom:11px;display:flex;align-items:center;gap:13px;box-shadow:0 2px 8px rgba(94,53,177,.1)"><span style="font-size:30px">📊</span><div style="flex:1"><div style="font-size:14px;font-weight:800;color:#4527a0">가중요인 확인<span id="pbnew-wf" style="display:none;margin-left:6px;background:#e53935;color:#fff;font-size:9px;font-weight:900;border-radius:8px;padding:1px 6px;vertical-align:middle;letter-spacing:.4px">NEW</span></div><div style="font-size:11px;color:#9575cd;margin-top:2px">주차별 가중요인 · 내 라우트 상세</div></div><span style="font-size:18px;color:#d1c4e9">›</span></div>':'')
-    +(((CU&&CU.role==='admin')||getFeatureCtrl('sla','active'))?'<div onclick="pbGoSub(\'sla\')" style="cursor:pointer;background:#fff;border:1px solid #b0a8e0;border-radius:14px;padding:16px 14px;margin-bottom:11px;display:flex;align-items:center;gap:13px;box-shadow:0 2px 8px rgba(58,45,143,.1)"><span style="font-size:30px">📈</span><div style="flex:1"><div style="font-size:14px;font-weight:800;color:#2a1d6f">SLA 점수 확인<span id="pbnew-sla" style="display:none;margin-left:6px;background:#e53935;color:#fff;font-size:9px;font-weight:900;border-radius:8px;padding:1px 6px;vertical-align:middle;letter-spacing:.4px">NEW</span></div><div style="font-size:11px;color:#8579c0;margin-top:2px">월별 SLA 점수 · 전체 평균</div></div><span style="font-size:18px;color:#d1c9ef">›</span></div>':'')
-    +(((CU&&CU.role==='admin')||getFeatureCtrl('earlymonth','active')||getFeatureCtrl('sla','active'))?'<div onclick="pbGoSub(\'emv\')" style="cursor:pointer;background:#fff;border:1px solid #80cbc4;border-radius:14px;padding:16px 14px;margin-bottom:11px;display:flex;align-items:center;gap:13px;box-shadow:0 2px 8px rgba(27,94,90,.1)"><span style="font-size:30px">📦</span><div style="flex:1"><div style="font-size:14px;font-weight:800;color:#12463f">월초 예상 물량<span id="pbnew-emv" style="display:none;margin-left:6px;background:#e53935;color:#fff;font-size:9px;font-weight:900;border-radius:8px;padding:1px 6px;vertical-align:middle;letter-spacing:.4px">NEW</span></div><div style="font-size:11px;color:#5a9d95;margin-top:2px">라우트·일자별 예상 수량 · 내 라우트 합산</div></div><span style="font-size:18px;color:#b2dfdb">›</span></div>':'')
+    +(((CU&&(CU.role==='admin'||_isChong()))||getFeatureCtrl('weightfactor','active'))?'<div onclick="pbGoSub(\'wf\')" style="cursor:pointer;background:#fff;border:1px solid #b39ddb;border-radius:14px;padding:16px 14px;margin-bottom:11px;display:flex;align-items:center;gap:13px;box-shadow:0 2px 8px rgba(94,53,177,.1)"><span style="font-size:30px">📊</span><div style="flex:1"><div style="font-size:14px;font-weight:800;color:#4527a0">가중요인 확인<span id="pbnew-wf" style="display:none;margin-left:6px;background:#e53935;color:#fff;font-size:9px;font-weight:900;border-radius:8px;padding:1px 6px;vertical-align:middle;letter-spacing:.4px">NEW</span></div><div style="font-size:11px;color:#9575cd;margin-top:2px">주차별 가중요인 · 내 라우트 상세</div></div><span style="font-size:18px;color:#d1c4e9">›</span></div>':'')
+    +(((CU&&(CU.role==='admin'||_isChong()))||getFeatureCtrl('sla','active'))?'<div onclick="pbGoSub(\'sla\')" style="cursor:pointer;background:#fff;border:1px solid #b0a8e0;border-radius:14px;padding:16px 14px;margin-bottom:11px;display:flex;align-items:center;gap:13px;box-shadow:0 2px 8px rgba(58,45,143,.1)"><span style="font-size:30px">📈</span><div style="flex:1"><div style="font-size:14px;font-weight:800;color:#2a1d6f">SLA 점수 확인<span id="pbnew-sla" style="display:none;margin-left:6px;background:#e53935;color:#fff;font-size:9px;font-weight:900;border-radius:8px;padding:1px 6px;vertical-align:middle;letter-spacing:.4px">NEW</span></div><div style="font-size:11px;color:#8579c0;margin-top:2px">월별 SLA 점수 · 전체 평균</div></div><span style="font-size:18px;color:#d1c9ef">›</span></div>':'')
+    +(((CU&&(CU.role==='admin'||_isChong()))||getFeatureCtrl('earlymonth','active')||getFeatureCtrl('sla','active'))?'<div onclick="pbGoSub(\'emv\')" style="cursor:pointer;background:#fff;border:1px solid #80cbc4;border-radius:14px;padding:16px 14px;margin-bottom:11px;display:flex;align-items:center;gap:13px;box-shadow:0 2px 8px rgba(27,94,90,.1)"><span style="font-size:30px">📦</span><div style="flex:1"><div style="font-size:14px;font-weight:800;color:#12463f">월초 예상 물량<span id="pbnew-emv" style="display:none;margin-left:6px;background:#e53935;color:#fff;font-size:9px;font-weight:900;border-radius:8px;padding:1px 6px;vertical-align:middle;letter-spacing:.4px">NEW</span></div><div style="font-size:11px;color:#5a9d95;margin-top:2px">라우트·일자별 예상 수량 · 내 라우트 합산</div></div><span style="font-size:18px;color:#b2dfdb">›</span></div>':'')
     +'</div>';
 }
 var _PB_SIG={};
@@ -17610,7 +17611,7 @@ function pgSlaPage(){
   pbInjectStyle();
   var isAdm=CU&&CU.role==='admin';
   var bk='<div onclick="pbGoMenu()" style="cursor:pointer;font-size:13px;color:#3a2d8f;font-weight:700;padding:12px 14px 4px">‹ 리스트확인</div>';
-  if(!isAdm && !getFeatureCtrl('sla','active')) return '<div class="pb-wrap">'+bk+'<div style="text-align:center;padding:44px 18px;color:#5a6b7a;font-size:15px;font-weight:700;">📈 SLA 점수 확인 기능이 아직 활성화되지 않았습니다.</div></div>';
+  if(!isAdm && !_isChong() && !getFeatureCtrl('sla','active')) return '<div class="pb-wrap">'+bk+'<div style="text-align:center;padding:44px 18px;color:#5a6b7a;font-size:15px;font-weight:700;">📈 SLA 점수 확인 기능이 아직 활성화되지 않았습니다.</div></div>';
   return '<div class="pb-wrap">'+bk+'<div style="padding:2px 12px 16px">'+_featureBar('sla')+'<div id="sla-root"><div class="pb-empty">불러오는 중…</div></div></div></div>';
 }
 async function slaInit(){
@@ -17670,7 +17671,7 @@ function pgEmvPage(){
   pbInjectStyle();
   var isAdm=CU&&CU.role==='admin';
   var bk='<div onclick="pbGoMenu()" style="cursor:pointer;font-size:13px;color:#274b8f;font-weight:700;padding:12px 14px 4px">‹ 리스트확인</div>';
-  if(!isAdm && !getFeatureCtrl('earlymonth','active')) return '<div class="pb-wrap">'+bk+'<div class="pb-empty">📦 월초 예상 물량 기능이 아직 활성화되지 않았습니다.</div></div>';
+  if(!isAdm && !_isChong() && !getFeatureCtrl('earlymonth','active')) return '<div class="pb-wrap">'+bk+'<div class="pb-empty">📦 월초 예상 물량 기능이 아직 활성화되지 않았습니다.</div></div>';
   return '<div class="pb-wrap"><style>@keyframes emvGlow{0%,100%{box-shadow:0 0 5px 1px rgba(255,206,92,.6),inset 0 0 0 2px rgba(255,255,255,.18);}50%{box-shadow:0 0 16px 4px rgba(255,206,92,.98),inset 0 0 0 2px rgba(255,255,255,.4);}}@keyframes emvSweep{0%{left:-60%;}60%,100%{left:130%;}}.emv-shine{position:relative;overflow:hidden;animation:emvGlow 1.6s ease-in-out infinite;}.emv-shine::after{content:"";position:absolute;top:0;left:-60%;width:38%;height:100%;background:linear-gradient(120deg,transparent,rgba(255,224,150,.9),transparent);transform:skewX(-20deg);animation:emvSweep 2.3s linear infinite;pointer-events:none;}</style>'+bk+'<div style="padding:2px 12px 16px">'+_featureBar('earlymonth')+'<div id="emv-root"><div class="pb-empty">불러오는 중…</div></div></div></div>';
 }
 async function emvInit(){
@@ -17770,7 +17771,7 @@ function pgWfPage(){
   pbInjectStyle();
   var isAdm=CU&&CU.role==='admin';
   var bk='<div onclick="pbGoMenu()" style="cursor:pointer;font-size:13px;color:#5e35b1;font-weight:700;padding:12px 14px 4px">‹ 리스트확인</div>';
-  if(!isAdm && !getFeatureCtrl('weightfactor','active')) return '<div class="pb-wrap">'+bk+'<div class="pb-empty">📊 가중요인 확인 기능이 아직 활성화되지 않았습니다.</div></div>';
+  if(!isAdm && !_isChong() && !getFeatureCtrl('weightfactor','active')) return '<div class="pb-wrap">'+bk+'<div class="pb-empty">📊 가중요인 확인 기능이 아직 활성화되지 않았습니다.</div></div>';
   return '<div class="pb-wrap">'+bk+'<div style="padding:2px 12px 16px">'+_featureBar('weightfactor')+'<div id="wf-root"><div class="pb-empty">불러오는 중…</div></div></div></div>';
 }
 async function wfInit(){
@@ -18616,8 +18617,8 @@ function pgRequest(){
   tabHtml += '</div>';
 
   // 관리자 제어 바
-  var adminBar = isAdm ? _featureBar('requests') : '';
-  if(isAdm&&adminBar) adminBar=adminBar.replace(/<\/button><\/div><\/div>$/, '</button><button onclick="rqBtnCfgOpen()" title="요청 버튼 켜기·끄기" style="padding:3px 9px;border-radius:14px;border:1.5px solid #9fa8da;background:#e8eaf6;font-size:13px;cursor:pointer;line-height:1">⚙️</button></div></div>');   // [v994]
+  var adminBar = (isAdm||_isChong()) ? _featureBar('requests') : '';
+  if((isAdm||_isChong())&&adminBar) adminBar=adminBar.replace(/<\/button><\/div><\/div>$/, '</button><button onclick="rqBtnCfgOpen()" title="요청 버튼 켜기·끄기" style="padding:3px 9px;border-radius:14px;border:1.5px solid #9fa8da;background:#e8eaf6;font-size:13px;cursor:pointer;line-height:1">⚙️</button></div></div>');   // [v994]
 
   var campSelect = '<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;background:#e8eaf6;border-radius:10px;padding:9px 12px">'+
     '<span style="font-size:12px;font-weight:800;color:#3949ab">&#x1F3E2; 캠프</span>'+
@@ -19944,7 +19945,7 @@ async function _cbLoadCfg(force){if(window._cbCfg&&!force)return window._cbCfg;v
 function _cbCampCfg(){var c=window._cbCfg||_CB_DEF;return c[rqGetCamp()]||{url:'',mc:['본캠프']};}
 /* 송장번호만(주문번호 제외) — '주문번호 2910…' 같이 라벨 붙은 숫자는 빼고 10~14자리 숫자 인식 */
 function _cbWbs(raw){return _rqAdWbs(String(raw||'').replace(/주문\s*번?\s*호?\s*[:：]?\s*[\d\-]{10,20}/g,' '));}
-function _cbIsAdm(){return !!(CU&&CU.role==='admin');}
+function _cbIsAdm(){return !!(CU&&(CU.role==='admin'||_isChong()));}
 function _cbName(){return _cbIsAdm()?(window._cbDrv||''):CU.name;}
 function _cbUid(){var n=_cbName();return n?_rqDrvIdOf(n):'';}
 function _cbCampLb(c){var m=(_RQ_CAMPS.filter(function(x){return x[0]===c;})[0]||[c,c]);return m[1];}
@@ -20392,7 +20393,7 @@ var _RQ_BTN_LIST=[['chaebun','🧾 채번 서베이'],['realloc','🔁 재할당
 var _RQ_BTN_DEF={olddel:false,addr:false};
 function rqBtnOn(k){var c=window._rqBtnOn;if(c&&Object.prototype.hasOwnProperty.call(c,k))return !!c[k];if(Object.prototype.hasOwnProperty.call(_RQ_BTN_DEF,k))return _RQ_BTN_DEF[k];return true;}
 async function rqLoadBtnCfg(){if(!window.sbClient)return;try{var r=await sbClient.from('app_settings').select('value').eq('key','rq_btn_on').maybeSingle();if(r&&r.data&&r.data.value){var v=(typeof r.data.value==='string')?JSON.parse(r.data.value):r.data.value;if(v&&typeof v==='object')window._rqBtnOn=v;}}catch(e){console.warn('rqLoadBtnCfg',e);}}
-function rqBtnCfgOpen(){if(!(CU&&CU.role==='admin'))return;window._rqBtnDraft={};_RQ_BTN_LIST.forEach(function(x){window._rqBtnDraft[x[0]]=rqBtnOn(x[0]);});
+function rqBtnCfgOpen(){if(!_isChong())return;window._rqBtnDraft={};_RQ_BTN_LIST.forEach(function(x){window._rqBtnDraft[x[0]]=rqBtnOn(x[0]);});
   var ov=document.getElementById('rq-btncfg-ov');if(ov)ov.remove();ov=document.createElement('div');ov.id='rq-btncfg-ov';
   ov.style.cssText='position:fixed;inset:0;background:rgba(20,20,40,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:99990;box-sizing:border-box';
   ov.onclick=function(e){if(e.target===ov)ov.remove();};document.body.appendChild(ov);_rqBtnCfgPaint();}
@@ -25146,7 +25147,7 @@ document.addEventListener('DOMContentLoaded',wrap);setTimeout(wrap,1500);
 window._coApprovers=async function(fallback){try{var r=await sbClient.from('drivers').select('name,role,status').in('role',['leader','admin']);var s={};(r.data||[]).forEach(function(d){if(d.name&&d.status!=='rejected')s[d.name]=1;});var a=Object.keys(s);return a.length?a:(fallback||[]);}catch(e){return fallback||[];}};
 })();
 </script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='4c37764a21';
+window.__TFB='d69a6bbc88';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
