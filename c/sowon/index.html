@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ko"><head><script>/* [co-shim] 업체 앱 사본 (sowon) — 원본 v1031 / 31d2dca2 */(function(){var CO='sowon',P='co.'+CO+':';window.TF_COMPANY=CO;window.__QO={url:'https://czpinyfirgvkhdfnvkls.supabase.co',key:'sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN'};window.TF_CO_BUILD='sowon/v1031/31d2dca2';
+<!DOCTYPE html><html lang="ko"><head><script>/* [co-shim] 업체 앱 사본 (sowon) — 원본 v1032 / d026a313 */(function(){var CO='sowon',P='co.'+CO+':';window.TF_COMPANY=CO;window.__QO={url:'https://czpinyfirgvkhdfnvkls.supabase.co',key:'sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN'};window.TF_CO_BUILD='sowon/v1032/d026a313';
 try{var raw=window.localStorage;var keys=function(){var a=[];for(var i=0;i<raw.length;i++){var k=raw.key(i);if(k&&k.indexOf(P)===0)a.push(k);}return a;};
 var W={getItem:function(k){return raw.getItem(P+k);},setItem:function(k,v){return raw.setItem(P+k,String(v));},removeItem:function(k){return raw.removeItem(P+k);},clear:function(){keys().forEach(function(k){raw.removeItem(k);});},key:function(n){var a=keys();return n<a.length?a[n].slice(P.length):null;}};
 Object.defineProperty(W,'length',{get:function(){return keys().length;}});Object.defineProperty(window,'localStorage',{configurable:true,get:function(){return W;}});window.__CO_LS_OK=(window.localStorage===W);}catch(e){window.__CO_LS_OK=false;}
@@ -1518,7 +1518,7 @@ function _tfAskMaster(after){
 /* 자동로그인 된 폰 → 저장된 정보로 출입증 받기 (받기 전까지 서버 요청은 잠깐 대기) */
 var _tfBindRetry=0;
 /* [v991] 앱 버전 보고: 누가 아직 예전 버전을 쓰는지 서버에서 확인 → 모두 새 버전일 때만 잠금을 다시 켬 */
-var TF_APPV='v1031';
+var TF_APPV='v1032';
 /* [v992] 화면 위 이름 아래 줄에 버전 표시 (예: 관리자 · v992) */
 setInterval(function(){try{var h=document.getElementById('har');if(h&&!document.getElementById('tf-ver-tag')){var t=document.createElement('span');t.id='tf-ver-tag';t.textContent=TF_APPV;t.style.cssText='display:inline-block;margin-left:5px;font-size:10px;font-weight:800;opacity:.55;vertical-align:middle;white-space:nowrap';h.appendChild(t);}}catch(e){}},1500);
 function _tfReportVer(){try{if(!window.CU||!CU.name||!sbClient)return;var k='appver:'+CU.name;var v=JSON.stringify({v:TF_APPV,at:new Date().toISOString(),bound:!!(_tfBindSt&&_tfBindSt.ok),role:CU.role||''});
@@ -17006,19 +17006,47 @@ function rlDrawMini(){var cv=document.getElementById('rl-pop-mini');if(!cv)retur
 function pgPbackSomyeong(){
   pbInjectStyle();
   var _bk='<div onclick="pbGoMenu()" style="cursor:pointer;font-size:13px;color:#3949ab;font-weight:700;padding:12px 14px 4px">‹ 리스트확인</div>';
-  var isAdm=CU&&CU.role==='admin';
+  var isAdm=_lpAdm('pback');
   if(!isAdm && !_isChong() && !getFeatureCtrl('pback','active')) return '<div class="pb-wrap">'+_bk+'<div class="pb-empty">🧾 프백 소명 기능이 아직 활성화되지 않았습니다.</div></div>';
   return '<div class="pb-wrap">'+_bk+'<div id="pb-root"><div class="pb-empty">불러오는 중…</div></div></div>';
 }
 var PB_SUB='menu'; var LOSS_DATA=null; var _LOSS_NEW={}; var LOSS_HIST={}, LOSS_SEL='', LOSS_CUR='';
+var _LP_TABS={pback:'프백 소명',loss:'분실 차감',wf:'가중요인',emv:'월초 예상 물량',sla:'SLA 점수',rp:'라우트 수행율',fk:'허위 배송완료'};
+var _LP_ROLES=['관리자','총괄','팀장','조장'];
+window._lpPerm=window._lpPerm||null;
+function _lpLoad(force){if(!sbClient)return;if(!force&&(window._lpPerm||window._lpLd))return;window._lpLd=1;
+  sbClient.from('app_settings').select('value').eq('key','list_perm').maybeSingle().then(function(r){var v=r&&r.data&&r.data.value;if(typeof v==='string'){try{v=JSON.parse(v);}catch(e){v=null;}}var was=window._lpPerm;window._lpPerm=(v&&typeof v==='object')?v:{};if(!was){try{_reRenderCurTab();}catch(e){}}},function(){window._lpPerm={};});}
+function _lpRep(){try{return !!(CU&&((typeof ROOT_ADMIN!=='undefined'&&(CU.id===ROOT_ADMIN.id||CU.name===ROOT_ADMIN.id))||(typeof _isRep==='function'&&_isRep())));}catch(e){return false;}}
+function _lpMyRole(){if(!CU)return '';if(_lpRep())return '대표';var e={};try{e=(_driverExt&&_driverExt[CU.name])||{};}catch(_){}
+  if(typeof _driverExt!=='undefined'&&_driverExt===null&&typeof _loadDriverExt==='function'&&!window._s34ld){window._s34ld=1;_loadDriverExt().then(function(){try{_reRenderCurTab();}catch(_e){}});}
+  if(e.drole)return e.drole;return {admin:'관리자',leader:'팀장',sub:'조장',driver:'기사'}[CU.role]||'기사';}
+function _lpRoles(tab){_lpLoad();var p=window._lpPerm||{};return Array.isArray(p[tab])?p[tab]:['관리자','총괄'];}
+function _lpAdm(tab){if(!CU)return false;var r=_lpMyRole();if(r==='대표')return true;return _lpRoles(tab).indexOf(r)>=0;}
+window._lpAdm=_lpAdm;
+function _lpBar(tab){if(!_lpRep())return '';var rs=_lpRoles(tab);
+  return '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#fff8e1;border:1px solid #ffe082;border-radius:10px;padding:7px 10px;margin:8px 12px 0;font-size:12px;color:#795548;font-weight:700"><span>🔐 '+_LP_TABS[tab]+' 관리 권한</span><span style="color:#5d4037">'+(rs.length?rs.join('·'):'대표만')+'</span><button onclick="_lpOpen(\''+tab+'\')" style="margin-left:auto;border:1.5px solid #ffb300;background:#fff;color:#e65100;border-radius:8px;padding:3px 10px;font-weight:800;font-size:12px;cursor:pointer">바꾸기</button></div>';}
+function _lpOpen(tab){if(!_lpRep())return;var rs=_lpRoles(tab);var o=document.getElementById('lp-ov');if(o)o.remove();o=document.createElement('div');o.id='lp-ov';
+  o.style.cssText='position:fixed;inset:0;background:rgba(20,20,40,.5);display:flex;align-items:center;justify-content:center;padding:16px 16px 84px;z-index:100060';
+  o.innerHTML='<div style="background:#fff;border-radius:14px;width:100%;max-width:380px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.3)"><div style="padding:12px 16px;background:#e65100;color:#fff;font-weight:800;font-size:15px">🔐 '+_LP_TABS[tab]+' — 관리 권한</div>'
+   +'<div style="padding:12px 16px;font-size:12.5px;color:#5d4037;line-height:1.6">체크한 직급은 이 탭에서 <b>파일 올리기·승인·배정·알림</b> 같은 관리 기능을 쓸 수 있어요. 대표는 항상 가능해요.</div>'
+   +_LP_ROLES.map(function(r){return '<label style="display:flex;align-items:center;gap:10px;padding:10px 16px;border-top:1px solid #f3e5d8;font-size:14px;font-weight:800;color:#37474f;cursor:pointer"><input type="checkbox" class="lp-ck" value="'+r+'"'+(rs.indexOf(r)>=0?' checked':'')+' style="width:20px;height:20px">'+r+'</label>';}).join('')
+   +'<div style="display:flex;gap:8px;padding:12px 16px"><button onclick="document.getElementById(\'lp-ov\').remove()" style="flex:1;padding:11px;border:1px solid #cfd8dc;background:#fff;border-radius:10px;font-weight:800;cursor:pointer">닫기</button><button id="lp-sv" onclick="_lpSave(\''+tab+'\')" style="flex:2;padding:11px;border:none;background:#e65100;color:#fff;border-radius:10px;font-weight:800;cursor:pointer">저장</button></div></div>';
+  o.onclick=function(e){if(e.target===o)o.remove();};document.body.appendChild(o);}
+async function _lpSave(tab){if(!_lpRep())return;var b=document.getElementById('lp-sv');if(b){b.disabled=true;b.textContent='저장 중…';}
+  var sel=[].slice.call(document.querySelectorAll('#lp-ov .lp-ck')).filter(function(x){return x.checked;}).map(function(x){return x.value;});
+  try{var r0=await sbClient.from('app_settings').select('value').eq('key','list_perm').maybeSingle();var v=r0&&r0.data&&r0.data.value;if(typeof v==='string'){try{v=JSON.parse(v);}catch(e){v=null;}}v=(v&&typeof v==='object')?v:{};
+    v[tab]=sel;v._by=CU.name;v._at=new Date().toISOString();var r=await sbClient.from('app_settings').upsert({key:'list_perm',value:JSON.stringify(v)},{onConflict:'key'});if(r&&r.error)throw new Error(r.error.message);
+    window._lpPerm=v;var o=document.getElementById('lp-ov');if(o)o.remove();try{showToast('🔐 '+_LP_TABS[tab]+' 권한: '+(sel.length?sel.join('·'):'대표만'),true);}catch(e){}try{_reRenderCurTab();}catch(e){}
+  }catch(e){alert('저장 실패: '+(e.message||e));if(b){b.disabled=false;b.textContent='저장';}}}
+/*[s35]*/
 function pgPback(){
-  if(PB_SUB==='loss'){ setTimeout(lossInit,50); return pgLossPage(); }
-  if(PB_SUB==='pback'){ setTimeout(pbInit,50); return pgPbackSomyeong(); }
-  if(PB_SUB==='wf'){ setTimeout(wfInit,50); return pgWfPage(); }
-  if(PB_SUB==='emv'){ setTimeout(emvInit,50); return pgEmvPage(); }
-  if(PB_SUB==='sla'){ setTimeout(slaInit,50); return pgSlaPage(); }
-  if(PB_SUB==='rp'){ setTimeout(rpInit,50); return pgRpPage(); }
-  if(PB_SUB==='fk'){ setTimeout(fkInit,50); return pgFkPage(); }   // [v978]
+  if(PB_SUB==='loss'){ setTimeout(lossInit,50); return _lpBar('loss')+pgLossPage(); }
+  if(PB_SUB==='pback'){ setTimeout(pbInit,50); return _lpBar('pback')+pgPbackSomyeong(); }
+  if(PB_SUB==='wf'){ setTimeout(wfInit,50); return _lpBar('wf')+pgWfPage(); }
+  if(PB_SUB==='emv'){ setTimeout(emvInit,50); return _lpBar('emv')+pgEmvPage(); }
+  if(PB_SUB==='sla'){ setTimeout(slaInit,50); return _lpBar('sla')+pgSlaPage(); }
+  if(PB_SUB==='rp'){ setTimeout(rpInit,50); return _lpBar('rp')+pgRpPage(); }
+  if(PB_SUB==='fk'){ setTimeout(fkInit,50); return _lpBar('fk')+pgFkPage(); }   // [v978]
   setTimeout(function(){try{pbMenuScan();}catch(e){}},40);return pgPbackMenu();
 }
 function pbGoSub(x){ try{ if(window._PB_SIG&&_PB_SIG[x]!=null)_pbSetSeen(x,_PB_SIG[x]); }catch(e){} PB_SUB=x; var mc=document.getElementById('mc'); if(mc) mc.innerHTML=pgPback(); }
@@ -17331,7 +17359,7 @@ async function _rpDo(file){var st=document.getElementById('rp-upl-status');
   }catch(e){if(st)st.textContent='❌ 오류: '+((e&&e.message)||e);}}
 function rpUndo(){_uplUndo('route_perf_data','route_perf_data_backup',rpInit);}
 function _rpAdminBox(){
-  if(!(CU&&CU.role==='admin'))return '';
+  if(!_lpAdm('rp'))return '';
   var on=getFeatureCtrl('routeperf','active');
   return '<div style="background:#fff;border:1px solid #cfe3df;border-radius:12px;padding:10px 11px;margin-bottom:11px">'
     +'<div style="font-size:12px;font-weight:800;color:#00695c;margin-bottom:7px">⚙️ 관리자 · 라우트 수행율</div>'
@@ -17345,7 +17373,7 @@ function _rpAdminBox(){
 }
 function pgRpPage(){
   pbInjectStyle();
-  var isAdm=CU&&CU.role==='admin';
+  var isAdm=_lpAdm('rp');
   var bk='<div onclick="pbGoMenu()" style="cursor:pointer;font-size:13px;color:#00695c;font-weight:700;padding:12px 14px 4px">‹ 리스트확인</div>';
   // 위험 라우트는 홈에 전체 공유되므로, 페이지도 누구나 열람 가능(관리자만 업로드/토글).
   return '<div class="pb-wrap">'+bk+'<div style="padding:2px 12px 16px"><div id="rp-root"><div class="pb-empty">불러오는 중…</div></div></div></div>';
@@ -17532,7 +17560,7 @@ async function _fkDo(file){var st=document.getElementById('fk-upl-status');
   }catch(e){if(st)st.textContent='❌ 오류: '+((e&&e.message)||e);}}
 function fkUndo(){_uplUndo('fake_dlv_data','fake_dlv_data_backup',fkInit);}
 function _fkAdminBox(){
-  if(!(CU&&CU.role==='admin'))return '';
+  if(!_lpAdm('fk'))return '';
   var on=getFeatureCtrl('fakedlv','active');
   return '<div style="background:#fff;border:1px solid #f1c7c7;border-radius:12px;padding:10px 11px;margin-bottom:11px">'
     +'<div style="font-size:12px;font-weight:800;color:#c62828;margin-bottom:7px">⚙️ 관리자 · 허위 배송완료 현황 <span style="font-weight:600;color:#a1887f">(본사 「WK○○ 허위 배송완료처리현황」 엑셀)</span></div>'
@@ -17547,7 +17575,7 @@ function _fkAdminBox(){
 function pgFkPage(){
   pbInjectStyle();
   var bk='<div onclick="pbGoMenu()" style="cursor:pointer;font-size:13px;color:#c62828;font-weight:700;padding:12px 14px 4px">‹ 리스트확인</div>';
-  if(!(CU&&CU.role==='admin')&&!getFeatureCtrl('fakedlv','active'))return '<div class="pb-wrap">'+bk+'<div style="text-align:center;padding:44px 18px;color:#5a6b7a;font-size:15px;font-weight:700;">🚫 허위 배송완료 현황 기능이 아직 활성화되지 않았습니다.</div></div>';
+  if(!_lpAdm('fk')&&!_isChong()&&!getFeatureCtrl('fakedlv','active'))return '<div class="pb-wrap">'+bk+'<div style="text-align:center;padding:44px 18px;color:#5a6b7a;font-size:15px;font-weight:700;">🚫 허위 배송완료 현황 기능이 아직 활성화되지 않았습니다.</div></div>';
   return '<div class="pb-wrap">'+bk+'<div style="padding:2px 12px 16px"><div id="fk-root"><div class="pb-empty">불러오는 중…</div></div></div></div>';
 }
 async function fkInit(){
@@ -17609,7 +17637,7 @@ function fkRender(){
 }
 function pgSlaPage(){
   pbInjectStyle();
-  var isAdm=CU&&CU.role==='admin';
+  var isAdm=_lpAdm('sla');
   var bk='<div onclick="pbGoMenu()" style="cursor:pointer;font-size:13px;color:#3a2d8f;font-weight:700;padding:12px 14px 4px">‹ 리스트확인</div>';
   if(!isAdm && !_isChong() && !getFeatureCtrl('sla','active')) return '<div class="pb-wrap">'+bk+'<div style="text-align:center;padding:44px 18px;color:#5a6b7a;font-size:15px;font-weight:700;">📈 SLA 점수 확인 기능이 아직 활성화되지 않았습니다.</div></div>';
   return '<div class="pb-wrap">'+bk+'<div style="padding:2px 12px 16px">'+_featureBar('sla')+'<div id="sla-root"><div class="pb-empty">불러오는 중…</div></div></div></div>';
@@ -17624,7 +17652,7 @@ async function slaInit(){
 function slaShow(v){ if(v==='avg'){SLA_VIEW='avg';} else {SLA_VIEW='month'; SLA_SEL=+v;} slaRender(); }
 function slaRender(){
   var root=document.getElementById('sla-root'); if(!root)return;
-  var _uc=(CU&&CU.role==='admin')?_uplCard('sla','SLA 점수'):'';
+  var _uc=_lpAdm('sla')?_uplCard('sla','SLA 점수'):'';
   if(!SLA_D||!SLA_D.months||!slaAvail().length){ root.innerHTML=_uc+'<div style="text-align:center;padding:44px 18px;color:#5a6b7a;font-size:15px;font-weight:700;line-height:1.7;">아직 공유된 SLA 점수가 없습니다.<br><span style="font-size:12.5px;color:#98a3af;font-weight:600;">관리자가 스케줄 프로그램에서 전송하면 표시됩니다.</span></div>'; return; }
   root.innerHTML=_uc+slaPills()+((SLA_VIEW==='avg')?slaAvgView():slaMonthView());
 }
@@ -17669,7 +17697,7 @@ function slaAvgView(){
 
 function pgEmvPage(){
   pbInjectStyle();
-  var isAdm=CU&&CU.role==='admin';
+  var isAdm=_lpAdm('emv');
   var bk='<div onclick="pbGoMenu()" style="cursor:pointer;font-size:13px;color:#274b8f;font-weight:700;padding:12px 14px 4px">‹ 리스트확인</div>';
   if(!isAdm && !_isChong() && !getFeatureCtrl('earlymonth','active')) return '<div class="pb-wrap">'+bk+'<div class="pb-empty">📦 월초 예상 물량 기능이 아직 활성화되지 않았습니다.</div></div>';
   return '<div class="pb-wrap"><style>@keyframes emvGlow{0%,100%{box-shadow:0 0 5px 1px rgba(255,206,92,.6),inset 0 0 0 2px rgba(255,255,255,.18);}50%{box-shadow:0 0 16px 4px rgba(255,206,92,.98),inset 0 0 0 2px rgba(255,255,255,.4);}}@keyframes emvSweep{0%{left:-60%;}60%,100%{left:130%;}}.emv-shine{position:relative;overflow:hidden;animation:emvGlow 1.6s ease-in-out infinite;}.emv-shine::after{content:"";position:absolute;top:0;left:-60%;width:38%;height:100%;background:linear-gradient(120deg,transparent,rgba(255,224,150,.9),transparent);transform:skewX(-20deg);animation:emvSweep 2.3s linear infinite;pointer-events:none;}</style>'+bk+'<div style="padding:2px 12px 16px">'+_featureBar('earlymonth')+'<div id="emv-root"><div class="pb-empty">불러오는 중…</div></div></div></div>';
@@ -17721,7 +17749,7 @@ function _emvSchedRegroup(rs){
 function emvShow(v){ EMV_VIEW=v; emvRender(); }
 function emvRender(){
   var root=document.getElementById('emv-root'); if(!root)return;
-  var _uc=(CU&&CU.role==='admin')?_uplCard('emv','월초 예상 물량','#1B5E5A'):'';
+  var _uc=_lpAdm('emv')?_uplCard('emv','월초 예상 물량','#1B5E5A'):'';
   if(!EMV_D||!EMV_D.routes||!EMV_D.routes.length){ root.innerHTML=_uc+'<div style="text-align:center;padding:44px 18px;color:#5a6b7a;font-size:15.5px;font-weight:700;line-height:1.7;">아직 공유된 월초 예상 물량이 없습니다.<br><span style="font-size:12.5px;color:#98a3af;font-weight:600;">관리자가 스케줄 프로그램에서 업로드하면 표시됩니다.</span></div>'; return; }
   var _eds=EMV_D.dates||[];
   if(_eds.length){ var _last=emvFullDate(_eds[_eds.length-1]); if(_last){ var _t=new Date(); var _td=_t.getFullYear()+'-'+('0'+(_t.getMonth()+1)).slice(-2)+'-'+('0'+_t.getDate()).slice(-2); if(_td>_last){ root.innerHTML=_uc+'<div style="text-align:center;padding:44px 18px;color:#5a6b7a;font-size:15px;font-weight:700;line-height:1.7;">이번 월초 예상 물량 기간이 종료되었습니다.<br><span style="font-size:12.5px;color:#98a3af;font-weight:600;">다음 자료가 업로드되면 표시됩니다.</span></div>'; return; } } }
@@ -17769,7 +17797,7 @@ function emvMineHtml(){
 
 function pgWfPage(){
   pbInjectStyle();
-  var isAdm=CU&&CU.role==='admin';
+  var isAdm=_lpAdm('wf');
   var bk='<div onclick="pbGoMenu()" style="cursor:pointer;font-size:13px;color:#5e35b1;font-weight:700;padding:12px 14px 4px">‹ 리스트확인</div>';
   if(!isAdm && !_isChong() && !getFeatureCtrl('weightfactor','active')) return '<div class="pb-wrap">'+bk+'<div class="pb-empty">📊 가중요인 확인 기능이 아직 활성화되지 않았습니다.</div></div>';
   return '<div class="pb-wrap">'+bk+'<div style="padding:2px 12px 16px">'+_featureBar('weightfactor')+'<div id="wf-root"><div class="pb-empty">불러오는 중…</div></div></div></div>';
@@ -17784,7 +17812,7 @@ async function wfInit(){
 }
 function wfRender(){
   var root=document.getElementById('wf-root'); if(!root)return;
-  var _uc=(CU&&CU.role==='admin')?_uplCard('wf','가중요인','#5e35b1'):'';
+  var _uc=_lpAdm('wf')?_uplCard('wf','가중요인','#5e35b1'):'';
   if(!WF_D||!WF_D.blocks||!WF_D.blocks.length){ root.innerHTML=_uc+'<div class="pb-empty">아직 공유된 가중요인 자료가 없습니다.<br><span style="font-size:11px;color:#999">관리자가 스케줄 프로그램에서 업로드하면 표시됩니다.</span></div>'; return; }
   root.innerHTML=_uc+((WF_VIEW==='mine')?wfMineHtml():wfSumHtml());
 }
@@ -17928,7 +17956,7 @@ function lossRender(){
   var d=LOSS_DATA||{records:[]};
   var recs=_lossDedup(d.records||[]);
   var active=recs.filter(function(x){return x.status!=='nofault'&&!x.missing_final;});
-  var isAdm=CU&&CU.role==='admin';
+  var isAdm=_lpAdm('loss');
   var me=norm_name_js((CU&&CU.name)||'');
   var totCnt=active.length, totAmt=active.reduce(function(s,x){return s+(+x.amount||0);},0);
   var cfCnt=active.filter(function(x){return x.confirmed===true;}).length;
@@ -18050,7 +18078,7 @@ async function _lossSave(){
    기록은 레코드의 drv_ovr {from(쿠팡 기사),to,by,at} 에 남고, 엑셀을 다시 올려도 유지됨. */
 /* [v963] 기사 지정 = 카드 안에서 바로 고르는 드롭다운 (전체 기사 · 그날 근무자는 라우트 표시해서 위쪽) */
 async function lossAssignOpen(wb){
-  if(!(CU&&CU.role==='admin')||!LOSS_DATA)return;
+  if(!_lpAdm('loss')||!LOSS_DATA)return;
   if(window._lossAsgOpen===String(wb)){window._lossAsgOpen=null;lossRender();return;}
   window._lossAsgOpen=String(wb);lossRender();
   var x=(LOSS_DATA.records||[]).find(function(r){return String(r.wb)===String(wb);});if(!x)return;
@@ -18262,7 +18290,7 @@ function pbRender(){var root=document.getElementById('pb-root');if(!root)return;
   /* ★v995: 다시 그려도 보던 위치 유지 */
   var keep=[],e=root.parentElement;while(e){if(e.scrollTop>0)keep.push([e,e.scrollTop]);e=e.parentElement;}
   var se=document.scrollingElement;if(se&&se.scrollTop>0)keep.push([se,se.scrollTop]);
-  root.innerHTML=(CU&&CU.role==='admin')?(pbMyOwnBlock()+pbAdminHtml()):pbDriverHtml();
+  root.innerHTML=_lpAdm('pback')?(pbMyOwnBlock()+pbAdminHtml()):pbDriverHtml();
   keep.forEach(function(k){try{k[0].scrollTop=k[1];}catch(_){}});}
 /* ★v995: 저장·소명불가 후 같은 기사의 다음 미작성 건 자동 열기 */
 function pbNextId(id){var it=PB_ITEMS.find(function(x){return x.id==id;});if(!it)return null;var n=norm_name_js(it.driver_name||'');
@@ -18311,7 +18339,7 @@ function pbUnsubToggle(di){var el=document.getElementById('pb-unsub-d'+di);if(!e
 // 관리자: 미작성(pending) 기사 전원에게 프백 소명 알림 1회 발송
 async function pbNotifyPending(){
   if(!sbClient){alert('서버 연결이 필요합니다.');return;}
-  if(!(CU&&CU.role==='admin')){alert('관리자만 가능합니다.');return;}
+  if(!_lpAdm('pback')){alert('관리자만 가능합니다.');return;}
   if(isQuietHour()){alert('🔕 야간 알림 금지 시간(기본 22:00~07:00)입니다.\n허용 시간에 발송해주세요.');return;}
   var btn=document.getElementById('pb-notify-btn');
   var byDrv={};
@@ -18532,7 +18560,7 @@ function pbOpen(id){var it=PB_ITEMS.find(function(x){return x.id==id;});if(!it)r
   var btns='';
   if(it.status==='cant')btns='<button class="pb-btn revert" onclick="pbRevert('+it.id+')">되돌려 다시 작성</button>';
   else if(it.status==='submitted'||it.status==='approved'){}
-  else if(!(CU&&CU.role==='admin') && !pbIsOpen())btns='<div class="pb-ban" style="background:#eceff1;border:1.5px solid #b0bec5;color:#455a64"><b style="display:block;color:#546e7a;font-size:12px;margin-bottom:3px">🔒 소명 마감</b>'+pbPeriodLabel()+' 소명 기간이 마감되었습니다. 다음달 1일부터 작성할 수 있습니다.</div>';
+  else if(!_lpAdm('pback') && !pbIsOpen())btns='<div class="pb-ban" style="background:#eceff1;border:1.5px solid #b0bec5;color:#455a64"><b style="display:block;color:#546e7a;font-size:12px;margin-bottom:3px">🔒 소명 마감</b>'+pbPeriodLabel()+' 소명 기간이 마감되었습니다. 다음달 1일부터 작성할 수 있습니다.</div>';
   else btns='<button class="pb-btn'+(direct?'':' save')+'" onclick="pbSave('+it.id+')">'+(direct?'제출하기':'저장하기')+'</button><button class="pb-btn cant" onclick="pbCant('+it.id+')">소명 불가</button>'+'<button class="pb-btn" style="background:#eef1ff;color:#3949ab;border:1.5px solid #c5cae9;margin-top:6px" onclick="pbReassign('+it.id+')">🔀 기사 지정 (다른 기사에게)</button>'+(direct?'':'<p style="text-align:center;font-size:11px;color:#999;margin-top:8px">현재 ['+(mode==='approval'?'관리자 승인':'관리자 일괄')+'] 방식 → 저장만, 제출은 관리자가</p>');
   document.getElementById('pb-sheet').innerHTML='<div class="pb-sh"><div><div style="font-size:17px;font-weight:800">'+pbEsc(it.pdd_date||'')+' · '+pbEsc(it.route||'')+'</div><div style="font-size:12px;color:#cfe3d6">'+pbEsc(it.camp||'')+' · '+pbEsc(it.type||'')+'</div></div><span class="x" onclick="pbCloseOv()">×</span></div><div class="pb-sb">'+ban+'<div class="pb-lbl">📷 사진 — 탭하면 확대</div>'+pbPicsHtml(it)+''+_pbLbl('소명 내용 입력',it.reason)+'<textarea class="pb-ta" id="pb-rsn">'+pbEsc(_pbBody(it.reason))+'</textarea>'+btns+'</div>';
   document.getElementById('pb-ov').classList.add('show');
@@ -18543,7 +18571,7 @@ function _pbBody(r){return _pbSplitR(r).body;}
 function _pbMerge(note,body){body=String(body||'').trim();note=String(note||'').trim();if(note&&body)return note+String.fromCharCode(10)+body;return note||body;}
 function _pbLbl(txt,r){var n=_pbNote(r);var tag=n?(' <span style="font-weight:700;color:#3949ab;font-size:11px;background:#eef1ff;border:1px solid #c5cae9;border-radius:8px;padding:1px 8px;margin-left:6px;white-space:nowrap">🔀 '+pbEsc(n)+'</span>'):'';return '<div class="pb-lbl" style="display:flex;align-items:center;flex-wrap:wrap;gap:3px">'+txt+tag+'</div>';}
 function pbReview(id){var it=PB_ITEMS.find(function(x){return x.id==id;});if(!it)return;
-  document.getElementById('pb-sheet').innerHTML='<div class="pb-sh"><div><div style="font-size:17px;font-weight:800">'+pbEsc(it.driver_name)+' · '+pbEsc(it.route)+'</div><div style="font-size:12px;color:#cfe3d6">'+pbEsc(it.pdd_date||'')+' · '+pbEsc(it.camp||'')+' · '+pbEsc(it.type||'')+'</div></div><span class="x" onclick="pbCloseOv()">×</span></div><div class="pb-sb"><div class="pb-lbl">📷 사진 — 탭하면 확대</div>'+pbPicsHtml(it)+''+_pbLbl('기사 소명 내용',it.reason)+'<div class="pb-rd">'+pbEsc(_pbBody(it.reason)||'(내용 없음)')+'</div><div class="pb-lbl">반려 사유 (반려 시 기사에게 표시)</div><textarea class="pb-ta" id="pb-rjr" style="min-height:54px;border-color:#e0a98c">'+pbEsc(PB_DEFRJ)+'</textarea><div class="pb-b2"><button style="background:#fff;color:#c0392b;border:1.5px solid #e0a0a0" onclick="pbReject('+it.id+')">반려</button><button style="background:#2d6040;color:#fff" onclick="pbApprove('+it.id+')">승인</button></div><div class="pb-b2" style="margin-top:8px"><button style="background:#eceff1;color:#546e7a;border:1.5px solid #cfd8dc" onclick="pbCant('+it.id+')">소명 불가</button><button style="background:#fff;color:#b71c1c;border:1.5px solid #ef9a9a" onclick="pbDelete('+it.id+')">🗑️ 삭제</button></div>'+((CU&&CU.role==='admin')?'<button style="width:100%;margin-top:8px;padding:11px;border-radius:10px;background:#eef1ff;color:#3949ab;border:1.5px solid #c5cae9;font-weight:800;font-size:14px;cursor:pointer" onclick="pbReassign('+it.id+')">🔀 다른 기사에게 넘기기</button>':'')+'</div>';
+  document.getElementById('pb-sheet').innerHTML='<div class="pb-sh"><div><div style="font-size:17px;font-weight:800">'+pbEsc(it.driver_name)+' · '+pbEsc(it.route)+'</div><div style="font-size:12px;color:#cfe3d6">'+pbEsc(it.pdd_date||'')+' · '+pbEsc(it.camp||'')+' · '+pbEsc(it.type||'')+'</div></div><span class="x" onclick="pbCloseOv()">×</span></div><div class="pb-sb"><div class="pb-lbl">📷 사진 — 탭하면 확대</div>'+pbPicsHtml(it)+''+_pbLbl('기사 소명 내용',it.reason)+'<div class="pb-rd">'+pbEsc(_pbBody(it.reason)||'(내용 없음)')+'</div><div class="pb-lbl">반려 사유 (반려 시 기사에게 표시)</div><textarea class="pb-ta" id="pb-rjr" style="min-height:54px;border-color:#e0a98c">'+pbEsc(PB_DEFRJ)+'</textarea><div class="pb-b2"><button style="background:#fff;color:#c0392b;border:1.5px solid #e0a0a0" onclick="pbReject('+it.id+')">반려</button><button style="background:#2d6040;color:#fff" onclick="pbApprove('+it.id+')">승인</button></div><div class="pb-b2" style="margin-top:8px"><button style="background:#eceff1;color:#546e7a;border:1.5px solid #cfd8dc" onclick="pbCant('+it.id+')">소명 불가</button><button style="background:#fff;color:#b71c1c;border:1.5px solid #ef9a9a" onclick="pbDelete('+it.id+')">🗑️ 삭제</button></div>'+(_lpAdm('pback')?'<button style="width:100%;margin-top:8px;padding:11px;border-radius:10px;background:#eef1ff;color:#3949ab;border:1.5px solid #c5cae9;font-weight:800;font-size:14px;cursor:pointer" onclick="pbReassign('+it.id+')">🔀 다른 기사에게 넘기기</button>':'')+'</div>';
   document.getElementById('pb-ov').classList.add('show');
 }
 function pbView(id){var it=PB_ITEMS.find(function(x){return x.id==id;});if(!it)return;
@@ -18554,8 +18582,8 @@ async function pbUpd(id,patch,goNext){var ok=true;try{var r=await sbClient.from(
   if(ok&&goNext){var nx=pbNextId(id);if(nx){var it2=PB_ITEMS.find(function(x){return x.id==id;});var n2=norm_name_js((it2&&it2.driver_name)||'');var left=PB_ITEMS.filter(function(x){return norm_name_js(x.driver_name||'')===n2&&(x.status==='pending'||x.status==='rejected');}).length;
     if(typeof showToast==='function')showToast('✔ 저장됨 → 다음 건 (남은 '+left+'건)',true);setTimeout(function(){pbOpen(nx);},250);}
     else if(typeof showToast==='function')showToast('✔ 저장됨 · 이 기사 소명은 모두 끝났어요 👍',true);}}
-function pbSave(id){if(!(CU&&CU.role==='admin')&&!pbIsOpen()){alert(pbPeriodLabel()+' 소명 기간이 마감되었습니다.\n다음달 1일부터 작성할 수 있습니다.');return;}var el=document.getElementById('pb-rsn');var r=el?el.value.trim():'';if(!r){alert('소명 내용을 입력해주세요');return;}pbUpd(id,{reason:_pbMerge(window._pbCurNote,r),status:'answered',reject_reason:''},true);}
-function pbCant(id){if(!(CU&&CU.role==='admin')&&!pbIsOpen()){alert(pbPeriodLabel()+' 소명 기간이 마감되었습니다.\n다음달 1일부터 작성할 수 있습니다.');return;}if(!confirm('소명 불가로 처리할까요?\n(폼 제출에서 제외되고 소명불가로 분류됩니다)'))return;var el=document.getElementById('pb-rsn');var r=el?el.value.trim():'';pbUpd(id,{status:'cant',reason:_pbMerge(window._pbCurNote,r)||undefined,reject_reason:''},true);}
+function pbSave(id){if(!_lpAdm('pback')&&!pbIsOpen()){alert(pbPeriodLabel()+' 소명 기간이 마감되었습니다.\n다음달 1일부터 작성할 수 있습니다.');return;}var el=document.getElementById('pb-rsn');var r=el?el.value.trim():'';if(!r){alert('소명 내용을 입력해주세요');return;}pbUpd(id,{reason:_pbMerge(window._pbCurNote,r),status:'answered',reject_reason:''},true);}
+function pbCant(id){if(!_lpAdm('pback')&&!pbIsOpen()){alert(pbPeriodLabel()+' 소명 기간이 마감되었습니다.\n다음달 1일부터 작성할 수 있습니다.');return;}if(!confirm('소명 불가로 처리할까요?\n(폼 제출에서 제외되고 소명불가로 분류됩니다)'))return;var el=document.getElementById('pb-rsn');var r=el?el.value.trim():'';pbUpd(id,{status:'cant',reason:_pbMerge(window._pbCurNote,r)||undefined,reject_reason:''},true);}
 function pbApprove(id){pbUpd(id,{status:'approved',approved_by:(CU&&CU.name)||'',reject_reason:''});}
 function pbReject(id){var el=document.getElementById('pb-rjr');var rj=el?el.value.trim():'';pbUpd(id,{status:'rejected',reject_reason:rj||PB_DEFRJ});}
 async function pbDelete(id){
@@ -25147,7 +25175,7 @@ document.addEventListener('DOMContentLoaded',wrap);setTimeout(wrap,1500);
 window._coApprovers=async function(fallback){try{var r=await sbClient.from('drivers').select('name,role,status').in('role',['leader','admin']);var s={};(r.data||[]).forEach(function(d){if(d.name&&d.status!=='rejected')s[d.name]=1;});var a=Object.keys(s);return a.length?a:(fallback||[]);}catch(e){return fallback||[];}};
 })();
 </script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='d69a6bbc88';
+window.__TFB='94aa5a243c';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
