@@ -1484,7 +1484,7 @@ function _tfAskMaster(after){
 /* 자동로그인 된 폰 → 저장된 정보로 출입증 받기 (받기 전까지 서버 요청은 잠깐 대기) */
 var _tfBindRetry=0;
 /* [v991] 앱 버전 보고: 누가 아직 예전 버전을 쓰는지 서버에서 확인 → 모두 새 버전일 때만 잠금을 다시 켬 */
-var TF_APPV='v1029';
+var TF_APPV='v1030';
 /* [v992] 화면 위 이름 아래 줄에 버전 표시 (예: 관리자 · v992) */
 setInterval(function(){try{var h=document.getElementById('har');if(h&&!document.getElementById('tf-ver-tag')){var t=document.createElement('span');t.id='tf-ver-tag';t.textContent=TF_APPV;t.style.cssText='display:inline-block;margin-left:5px;font-size:10px;font-weight:800;opacity:.55;vertical-align:middle;white-space:nowrap';h.appendChild(t);}}catch(e){}},1500);
 function _tfReportVer(){try{if(!window.CU||!CU.name||!sbClient)return;var k='appver:'+CU.name;var v=JSON.stringify({v:TF_APPV,at:new Date().toISOString(),bound:!!(_tfBindSt&&_tfBindSt.ok),role:CU.role||''});
@@ -12505,6 +12505,7 @@ function _statusBadges(name){
   try{if(inspComplete(name)){h+='<span class="tfgold" style="font-size:9px;font-weight:900;padding:2px 8px;border-radius:9px;background:#e7f6ec;color:#1b7a3f">🔧 점검-완료</span> ';}else if(inspWarn(name)){h+='<span style="font-size:9px;font-weight:900;padding:2px 7px;border-radius:9px;background:#c62828;color:#fff;display:inline-flex;align-items:center;gap:3px">⚠ <span style="color:#ffe600;animation:tfblink .8s steps(1,end) infinite">점검-경고</span></span> ';}}catch(e){}
   return h;
 }
+function _erRl(d){try{if(typeof _dhDrole==='function')return _dhDrole(d,(typeof _driverExt!=='undefined'&&_driverExt)||{});}catch(e){}return {admin:'관리자',leader:'팀장',sub:'조장',driver:'기사'}[d.role]||'기사';}function _erRo(d){var i=(typeof DH_ROLES!=='undefined')?DH_ROLES.indexOf(_erRl(d)):-1;return i<0?99:i;}function _erRc(d){try{var s=DH_RSTYLE[_erRl(d)];if(s)return s.tx;}catch(e){}return '#2e7d32';}/*[s33]*/
 function _erDrvCard(d){
   var roleLabel={'admin':'관리자','leader':'팀장','sub':'조장','driver':'기사'};
   var roleColors={'admin':'#c62828','leader':'#1565c0','sub':'#6a1b9a','driver':'#2e7d32'};
@@ -12514,7 +12515,7 @@ function _erDrvCard(d){
   var carNo=ext.carno||d.car_no||d.carNo||'';var cpid=ext.cpid||((d.coupang_id||d.coupangId||'').replace(/@df$/,''))||'';
   var _bj=_deDig(ext.jumin||'').slice(0,6);var birth=_bj.length===6?(_bj.slice(0,2)+'.'+_bj.slice(2,4)+'.'+_bj.slice(4,6)):'';
   var viewer=(CU&&CU.role)||'driver';var seeBirth=(viewer==='admin'||viewer==='leader');
-  var rc=roleColors[d.role]||'#333';var rl=roleLabel[d.role]||'기사';
+  var rc=_erRc(d);var rl=_erRl(d);
   var badges=(typeof _statusBadges==='function')?_statusBadges(d.name):'';
   var actBtn=(viewer==='admin')?'<button onclick="openDriverDetail(\''+d.name+'\')" style="padding:6px 11px;background:#37474f;border:none;border-radius:8px;font-size:12px;font-weight:700;color:#fff;cursor:pointer;white-space:nowrap;flex-shrink:0">📋 상세</button>':(viewer==='leader'?'<button onclick="erEditDriver(\''+d.name+'\')" style="padding:6px 12px;background:#f0f4ff;border:1px solid #c5cae9;border-radius:8px;font-size:12px;font-weight:700;color:#3949ab;cursor:pointer;white-space:nowrap;flex-shrink:0">✏️ 수정</button>':'');
   var callMain=mp?'<a href="tel:'+mp+'" style="flex:1;display:inline-flex;align-items:center;justify-content:center;gap:4px;background:#2e9e5b;color:#fff;border-radius:10px;padding:9px 0;font-size:13px;font-weight:800;text-decoration:none">📞 메인 '+_deP(mp)+'</a>':'<span style="flex:1;text-align:center;background:#eef2f6;color:#aab;border-radius:10px;padding:9px 0;font-size:13px;font-weight:800">📞 메인 미등록</span>';
@@ -12547,13 +12548,13 @@ function pgEmergencyContact(){
   var roleColors={'admin':'#c62828','leader':'#1565c0','sub':'#6a1b9a','driver':'#2e7d32'};
   var _canSeeBlind=(CU.role==='admin');
   var drivers=Object.values(db).filter(function(d){return d.name&&d.name!==ROOT_ADMIN.id&&d.role!=='admin'&&d.status==='approved'&&(!d.blind||_canSeeBlind);});
-  drivers.sort(function(a,b){var ra=roleOrder[a.role]||3,rb=roleOrder[b.role]||3;if(ra!==rb)return ra-rb;return (a.name||'').localeCompare((b.name||''),'ko');});
+  drivers.sort(function(a,b){var ra=_erRo(a),rb=_erRo(b);if(ra!==rb)return ra-rb;return (a.name||'').localeCompare((b.name||''),'ko');});
   function _buildCard(d){return _erDrvCard(d);}
   function buildList(list){
     if(!list.length)return '<div style="color:#aaa;font-size:13px;padding:20px;text-align:center">검색 결과 없음</div>';
     var lastRole='';var h='';
     list.forEach(function(d){
-      if(d.role!==lastRole){if(lastRole!=='')h+='</div>';var rl=roleLabel[d.role]||'기사';var rc=roleColors[d.role]||'#333';h+='<div style="font-size:15px;font-weight:900;color:'+rc+';background:'+rc+'18;border-left:5px solid '+rc+';border-radius:6px;padding:10px 14px;margin:14px 0 6px;letter-spacing:1px">'+rl+'</div><div>';lastRole=d.role;}
+      if(_erRl(d)!==lastRole){if(lastRole!=='')h+='</div>';var rl=_erRl(d);var rc=_erRc(d);h+='<div style="font-size:15px;font-weight:900;color:'+rc+';background:'+rc+'18;border-left:5px solid '+rc+';border-radius:6px;padding:10px 14px;margin:14px 0 6px;letter-spacing:1px">'+rl+'</div><div>';lastRole=_erRl(d);}
       h+=_buildCard(d);
     });
     if(lastRole!=='')h+='</div>';return h;
@@ -12596,12 +12597,12 @@ function erSearch(q){
     var _csb=(CU.role==='admin');
     return d.name&&d.name!==ROOT_ADMIN.id&&d.role!=='admin'&&d.status==='approved'&&(!d.blind||_csb)&&(!sq||d.name.indexOf(sq)>=0||(d.phone&&d.phone.indexOf(sq)>=0)||carMatch||digitMatch);
   });
-  drivers.sort(function(a,b){var ra=roleOrder[a.role]||3,rb=roleOrder[b.role]||3;if(ra!==rb)return ra-rb;return (a.name||'').localeCompare((b.name||''),'ko');});
+  drivers.sort(function(a,b){var ra=_erRo(a),rb=_erRo(b);if(ra!==rb)return ra-rb;return (a.name||'').localeCompare((b.name||''),'ko');});
   var el=document.getElementById('er-list');if(!el)return;
   if(!drivers.length){el.innerHTML='<div style="color:#aaa;font-size:13px;padding:20px;text-align:center">검색 결과 없음</div>';return;}
   var lastRole='';var h='';
   drivers.forEach(function(d){
-    if(d.role!==lastRole){if(lastRole!=='')h+='</div>';var rl=roleLabel[d.role]||'기사';var rc=roleColors[d.role]||'#333';h+='<div style="font-size:15px;font-weight:900;color:'+rc+';background:'+rc+'18;border-left:5px solid '+rc+';border-radius:6px;padding:10px 14px;margin:14px 0 6px;letter-spacing:1px">'+rl+'</div><div>';lastRole=d.role;}
+    if(_erRl(d)!==lastRole){if(lastRole!=='')h+='</div>';var rl=_erRl(d);var rc=_erRc(d);h+='<div style="font-size:15px;font-weight:900;color:'+rc+';background:'+rc+'18;border-left:5px solid '+rc+';border-radius:6px;padding:10px 14px;margin:14px 0 6px;letter-spacing:1px">'+rl+'</div><div>';lastRole=_erRl(d);}
     h+=_erDrvCard(d);
   });
   if(lastRole!=='')h+='</div>';el.innerHTML=h;
@@ -24852,7 +24853,7 @@ h+=step('✅','기사가 열어서 확인',o&&o.at?hm(o.at):'아직 안 봄',!!(
 })();
 </script>
 <script>/* [s03] 빈칸 수정 */</script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='9de2403b68';
+window.__TFB='6a5f4fc6e2';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
