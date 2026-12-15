@@ -339,7 +339,7 @@ function render(){
  if((VIEW==='msetl'||VIEW==='qsetl')&&stKeep()){document.getElementById('crumb').textContent='정산';return;}   /* [r62] 계산 중 20초 새로고침에 화면이 다시 그려지지 않게 */
  if((VIEW==='mcafe'||VIEW==='cafe')&&CF.keep()){document.getElementById('crumb').textContent='구인 홍보';return;}   /* [r49] 쓰던 글이 20초 새로고침에 지워지지 않게 */   /* [r36] 20초 새로고침 때 지도를 다시 그리지 않음 */
  document.getElementById('crumb').textContent=(curNav().find(function(n){return n[0]===VIEW;})||[])[2]||'';
- var me=(D.audit||[])[0];document.getElementById('meAt').textContent='QUICKOPS r91 · 데이터 '+new Date(D.now).toLocaleString('ko-KR');
+ var me=(D.audit||[])[0];document.getElementById('meAt').textContent='QUICKOPS r92 · 데이터 '+new Date(D.now).toLocaleString('ko-KR');
  var f=MODE==='company'?({my:vMy,mconn:vMconn,mem:vMem,mpw:vMpw,mlog:vMlog,msetl:vMsetl,mtax:vMtax,mlogin:vMlogin,mroute:vMroute,mcafe:vMcafe}[VIEW]||vMy):(MODE==='tf'?({dash:vDash,msetl:vMsetl,bill:vBill,mpw:vMpw}[VIEW]||vDash):{mpw:vMpw,acct:vAcct,dash:vDash,route:vRoute,cafe:vCafe,co:vCo,apply:vApply,feat:vFeat,share:vShare,conn:vConn,brand:vBrand,plan:vPlan,setl:vSetl,qsetl:vMsetl,s3:vS3,upd:vUpd,log:vLog}[VIEW]||vDash);
  var y=document.querySelector('.main').scrollTop;
  document.getElementById('page').classList.toggle('pfull',VIEW==='route'||VIEW==='mroute');   /* [r37] */
@@ -1363,11 +1363,29 @@ function vDash(){var D=stDr(),dl=0,rt=0,fr=0;D.forEach(function(d){d.daily.forEa
 /* ───── 2. 정산 실행 (마법사) ───── */
 var WZ=['본사 파일','미적용분','아이디·특별단가','기사 선택','계산·확인','확정·내보내기'];
 window.fgWz=function(n){F.wz=n;stPaint();};
-function fgUpCard(){var o=[MN,NX].map(function(m,i){var y=(i&&MN===12)?YR+1:YR;return y+'-'+p2(m);});F.upym=F.upym||o[1];
- return card('📄 본사 정산 파일 올려서 계산하기 <span class="newb">새 기능</span>','<div class="st-row" style="gap:8px;flex-wrap:wrap"><select class="fsel" onchange="FG.upym=this.value">'+o.map(function(v){return '<option value="'+v+'"'+(v===F.upym?' selected':'')+'>'+(+v.slice(0,4))+'년 '+(+v.slice(5))+'월 정산</option>';}).join('')+'</select><input id="fgUpF" type="file" accept=".xlsx" style="font-size:13px;max-width:260px"> '+btn(F.upb?'올리는 중…':'▶ 올리고 계산하기','fgUpGo()','pri')+'</div>'+
-  '<p class="st-note" style="margin:8px 0 0">계산은 <b>PC 정산 프로그램과 같은 계산 코드</b>로, PC가 마지막에 올린 설정(기사·단가·선지급·수기 줄)을 써요. 기사는 본사 파일에 나온 아이디(별칭 포함)로 자동 선택돼요. 결과는 아래 목록에 생기고 엑셀로 받을 수 있어요.<br>🔒 확정·기사 앱 반영·선지급 \'완료\' 넘기기는 지금처럼 PC에서 해요 (퀵옵스가 원본이 될 때 켜요).</p>');}
+function fgUpOpts(){var o=[],y=(MN===12?YR+1:YR),m=NX;for(var i=0;i<15;i++){o.push(y+'-'+p2(m));m--;if(m<1){m=12;y--;}}if(F.upym&&o.indexOf(F.upym)<0)o.unshift(F.upym);return o;}/*[r92]*/
+function fgUpCard(){var o=fgUpOpts();F.upym=F.upym||o[1];
+ return card('📄 본사 정산 파일 올려서 계산하기 <span class="newb">새 기능</span>','<div class="st-row" style="gap:8px;flex-wrap:wrap"><select id="fgUpM" class="fsel" onchange="FG.upym=this.value;fgUpNote()">'+o.map(function(v){return '<option value="'+v+'"'+(v===F.upym?' selected':'')+'>'+(+v.slice(0,4))+'년 '+(+v.slice(5))+'월 정산</option>';}).join('')+'</select><input id="fgUpF" type="file" accept=".xlsx" style="font-size:13px;max-width:260px" onchange="fgUpDetect(this)"> '+btn(F.upb?'올리는 중…':'▶ 올리고 계산하기','fgUpGo()','pri')+'</div>'+
+  '<div id="fgUpDet" style="margin-top:8px">'+fgUpNoteH()+'</div><p class="st-note" style="margin:8px 0 0">📅 파일을 고르면 엑셀 안의 <b>\'YYYY년 M월 정산서\'</b>를 읽어 정산월을 자동으로 맞춰요. 계산은 <b>PC 정산 프로그램과 같은 계산 코드</b>로, PC가 마지막에 올린 설정(기사·단가·선지급·수기 줄)을 써요. 기사는 본사 파일에 나온 아이디(별칭 포함)로 자동 선택돼요. 결과는 아래 목록에 생기고 엑셀로 받을 수 있어요.<br>🔒 확정·기사 앱 반영·선지급 \'완료\' 넘기기는 지금처럼 PC에서 해요 (퀵옵스가 원본이 될 때 켜요).</p>');}
+
+/*[r92] 정산월 자동 감지 */
+function fgYmTxt(v){return (+v.slice(0,4))+'년 '+(+v.slice(5))+'월 정산';}
+function fgUpNoteH(){var d=F.updet;if(!d)return '';if(!d.ym)return '<div style="padding:8px 12px;border-radius:10px;background:#fef2f2;border:1px solid #fca5a5;color:#b91c1c;font-weight:800;font-size:13px">⚠ 파일에서 정산월을 못 찾았어요 — 정산월을 직접 골라 주세요</div>';
+ var ok=d.ym===F.upym;return '<div style="padding:8px 12px;border-radius:10px;font-weight:800;font-size:13px;'+(ok?'background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46':'background:#fff7ed;border:1px solid #fdba74;color:#c2410c')+'">'+(ok?'✓ ':'⚠ ')+'파일 = <b>'+fgYmTxt(d.ym)+'</b> <span style="font-weight:600">('+E(d.src)+')</span>'+(ok?' → 정산월 자동으로 맞췄어요':' · 지금 고른 '+fgYmTxt(F.upym)+'과 달라요')+'</div>';}
+window.fgUpNote=function(){var el=document.getElementById('fgUpDet');if(el)el.innerHTML=fgUpNoteH();};
+function fgUpSetYm(ym){F.upym=ym;var sl=document.getElementById('fgUpM');if(sl){var o=fgUpOpts();sl.innerHTML=o.map(function(v){return '<option value="'+v+'"'+(v===ym?' selected':'')+'>'+fgYmTxt(v)+'</option>';}).join('');}}
+function fgSettleYmOf(dt){var d=new Date(dt);if(isNaN(d))return null;var y=d.getFullYear(),m=d.getMonth()+1;if(d.getDate()>=26){m++;if(m>12){m=1;y++;}}return y+'-'+p2(m);}
+function fgUpScan(wb,fname){var re=/(20\d{2})\s*년\s*(\d{1,2})\s*월\s*정산서/,re2=/(20\d{2})\s*년\s*(\d{1,2})\s*월/,hit=null;
+ wb.SheetNames.slice(0,4).forEach(function(n){if(hit)return;var A=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:'',raw:false,range:0}).slice(0,6);A.forEach(function(r){r.forEach(function(x){if(hit)return;var m=re.exec(String(x));if(m)hit={ym:m[1]+'-'+p2(+m[2]),src:'엑셀 \''+n+'\' 시트 제목'};});});});
+ if(hit)return hit;
+ var m=re2.exec(fname||'');if(m)return {ym:m[1]+'-'+p2(+m[2]),src:'파일 이름'};
+ var sn=wb.SheetNames.filter(function(n){return /정산원천/.test(n);})[0];if(sn){var A=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:'',raw:false});var h=A[0]||[],di=h.findIndex(function(x){return /배송일자|일자/.test(String(x));});if(di>=0){var mx='';A.slice(1).forEach(function(r){var v=String(r[di]||'').slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(v)&&v>mx)mx=v;});if(mx)return {ym:fgSettleYmOf(mx+'T00:00:00'),src:'배송일자 마지막 날 '+mx};}}
+ return {ym:null,src:''};}
+window.fgUpDetect=function(inp){var f=inp.files&&inp.files[0];F.updet=null;fgUpNote();if(!f)return;
+ var go=function(){var rd=new FileReader();rd.onload=function(){try{var wb=XLSX.read(new Uint8Array(rd.result),{type:'array',sheetRows:3000});var d=fgUpScan(wb,f.name);F.updet=d;if(d.ym)fgUpSetYm(d.ym);fgUpNote();if(d.ym)toast(fgYmTxt(d.ym)+'으로 맞췄어요');}catch(e){F.updet={ym:null,src:''};fgUpNote();}};rd.readAsArrayBuffer(f);};
+ if(window.XLSX)go();else{var sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=go;sc.onerror=function(){toast('엑셀 도구를 못 불러왔어요 — 정산월을 직접 골라 주세요',true);};document.head.appendChild(sc);}};
 window.fgUpGo=function(){var f=(document.getElementById('fgUpF')||{}).files;f=f&&f[0];if(!f){toast('본사 정산 파일(xlsx)을 골라 주세요',true);return;}if(F.upb)return;if(f.size>15e6){toast('파일이 너무 커요',true);return;}
- var ym=F.upym;if(!confirm(f.name+' → '+(+ym.slice(5))+'월 정산으로 계산할까요?'))return;F.upb=1;stPaint();var rd=new FileReader();
+ var ym=F.upym;if(F.updet&&F.updet.ym&&F.updet.ym!==ym&&!confirm('⚠ 파일은 '+fgYmTxt(F.updet.ym)+'인데 '+fgYmTxt(ym)+'으로 고르셨어요.\n정말 '+fgYmTxt(ym)+'으로 계산할까요?'))return;if(!confirm(f.name+' → '+fgYmTxt(ym)+'으로 계산할까요?'))return;F.upb=1;stPaint();var rd=new FileReader();
  rd.onload=function(){var b64=String(rd.result).split(',')[1];rpc('qo_settle_upload_run',{p_company:stCo(),p_ym:ym,p_name:f.name,p_b64:b64}).then(function(){F.upb=0;toast('올렸어요 — 계산 시작 (보통 10~30초)');STV.ym=ym;STV.run=null;STV.job=null;return stLoad();}).catch(function(e){F.upb=0;toast(e.message||String(e),true);stPaint();});};
  rd.onerror=function(){F.upb=0;toast('파일을 못 읽었어요',true);stPaint();};rd.readAsDataURL(f);};
 function fgEymYm(){var o=[YR+'-'+p2(MN),(MN===12?YR+1:YR)+'-'+p2(NX)];return F.eym&&o.indexOf(F.eym)>=0?F.eym:o[1];}
