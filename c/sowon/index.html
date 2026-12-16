@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ko"><head><script>/* [co-shim] 업체 앱 사본 (sowon) — 원본 v1037 / 4974b89a */(function(){var CO='sowon',P='co.'+CO+':';window.TF_COMPANY=CO;window.__QO={url:'https://czpinyfirgvkhdfnvkls.supabase.co',key:'sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN'};window.TF_CO_BUILD='sowon/v1037/4974b89a';
+<!DOCTYPE html><html lang="ko"><head><script>/* [co-shim] 업체 앱 사본 (sowon) — 원본 v1038 / 5dc9e773 */(function(){var CO='sowon',P='co.'+CO+':';window.TF_COMPANY=CO;window.__QO={url:'https://czpinyfirgvkhdfnvkls.supabase.co',key:'sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN'};window.TF_CO_BUILD='sowon/v1038/5dc9e773';
 try{var raw=window.localStorage;var keys=function(){var a=[];for(var i=0;i<raw.length;i++){var k=raw.key(i);if(k&&k.indexOf(P)===0)a.push(k);}return a;};
 var W={getItem:function(k){return raw.getItem(P+k);},setItem:function(k,v){return raw.setItem(P+k,String(v));},removeItem:function(k){return raw.removeItem(P+k);},clear:function(){keys().forEach(function(k){raw.removeItem(k);});},key:function(n){var a=keys();return n<a.length?a[n].slice(P.length):null;}};
 Object.defineProperty(W,'length',{get:function(){return keys().length;}});Object.defineProperty(window,'localStorage',{configurable:true,get:function(){return W;}});window.__CO_LS_OK=(window.localStorage===W);}catch(e){window.__CO_LS_OK=false;}
@@ -1518,7 +1518,7 @@ function _tfAskMaster(after){
 /* 자동로그인 된 폰 → 저장된 정보로 출입증 받기 (받기 전까지 서버 요청은 잠깐 대기) */
 var _tfBindRetry=0;
 /* [v991] 앱 버전 보고: 누가 아직 예전 버전을 쓰는지 서버에서 확인 → 모두 새 버전일 때만 잠금을 다시 켬 */
-var TF_APPV='v1037';
+var TF_APPV='v1038';
 /* [v992] 화면 위 이름 아래 줄에 버전 표시 (예: 관리자 · v992) */
 setInterval(function(){try{var h=document.getElementById('har');if(h&&!document.getElementById('tf-ver-tag')){var t=document.createElement('span');t.id='tf-ver-tag';t.textContent=TF_APPV;t.style.cssText='display:inline-block;margin-left:5px;font-size:10px;font-weight:800;opacity:.55;vertical-align:middle;white-space:nowrap';h.appendChild(t);}}catch(e){}},1500);
 function _tfReportVer(){try{if(!window.CU||!CU.name||!sbClient)return;var k='appver:'+CU.name;var v=JSON.stringify({v:TF_APPV,at:new Date().toISOString(),bound:!!(_tfBindSt&&_tfBindSt.ok),role:CU.role||''});
@@ -2672,7 +2672,7 @@ function ctRtExpand(v){var out=[];String(v==null?'':v).toUpperCase().replace(/_/
 function ctSup(){var v=parseInt((window._ctCfg||{}).supAmt,10);return isNaN(v)?10:v;}
 function ctWf(){var v=parseInt((window._ctCfg||{}).wFull,10);return isNaN(v)?25:v;}
 /* [v848] 계약별 금액 덮어쓰기 ov={s:회사지원, w:가중요인} — 비우면 공통값 */function _ctNum(v){return (v===undefined||v===null||String(v).trim()==='')?null:(parseInt(String(v).replace(/[^0-9]/g,''),10)||0);}
-function ctRtPrice(r,ov){var rp=_ctRpAll(),mp=_ctRmap();var k=mp[r]?mp[r]:r;var p=rp[k];if(!p)return null;var b=+p[0],gs=Math.min(ctSup(),b),b0=b-gs;var os=ov?_ctNum(ov.s):null,ow=ov?_ctNum(ov.w):null;var sp=(os!==null)?os:gs;var w=(ow!==null)?ow:Math.max(+p[1]||0,ctWf());return {b:b0+sp,w:w,s:sp,b0:b0,old:(k!==r?k:'')};}
+function ctRtPrice(r,ov){var rp=_ctRpAll(),mp=_ctRmap();var k=mp[r]?mp[r]:r;var p=rp[k];if(!p){var ra=((window._ctCfg||{}).ralias)||{};if(ra[r]&&rp[ra[r]])p=rp[ra[r]];}/*[s41]*/if(!p)return null;var b=+p[0],gs=Math.min(ctSup(),b),b0=b-gs;var os=ov?_ctNum(ov.s):null,ow=ov?_ctNum(ov.w):null;var sp=(os!==null)?os:gs;var w=(ow!==null)?ow:Math.max(+p[1]||0,ctWf());return {b:b0+sp,w:w,s:sp,b0:b0,old:(k!==r?k:'')};}
 /* [v844] 단가 구성 표시: 기본 + 지원 + 가중요인 (+ 백업) */function ctBrk(o,bk){if(!o||o.miss)return '';var s0=(o.s!=null)?o.s:ctSup(),b0=(o.b0!=null)?o.b0:(o.b-s0);return '기본 '+b0+' + 지원 '+s0+' + 가중요인 '+o.w+((bk&&o.x)?' + 백업 '+o.x:'');}
 function ctRtCalc(route,x,ov){x=x||0;return ctRtExpand(route).map(function(r){var p=ctRtPrice(r,ov);return p?{r:r,b:p.b,w:p.w,s:p.s,b0:p.b0,x:x,t:p.b+p.w+x,old:p.old}:{r:r,miss:1};});}
 function ctBkx(v){var n=_ctNum(v);return n!==null?n:(parseInt((window._ctCfg||{}).bkExtra,10)||0);}
@@ -25197,7 +25197,7 @@ document.addEventListener('DOMContentLoaded',wrap);setTimeout(wrap,1500);
 window._coApprovers=async function(fallback){try{var r=await sbClient.from('drivers').select('name,role,status').in('role',['leader','admin']);var s={};(r.data||[]).forEach(function(d){if(d.name&&d.status!=='rejected')s[d.name]=1;});var a=Object.keys(s);return a.length?a:(fallback||[]);}catch(e){return fallback||[];}};
 })();
 </script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='866372cce0';
+window.__TFB='73db2025d4';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
