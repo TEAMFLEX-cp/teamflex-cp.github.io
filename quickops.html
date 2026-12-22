@@ -196,7 +196,7 @@ img{max-width:100%}.seg{flex-wrap:wrap;max-width:100%}.card{overflow-wrap:break-
 'use strict';
 var SB_URL='https://czpinyfirgvkhdfnvkls.supabase.co', SB_KEY='sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN';
 var sb=null, D=null, VIEW='dash', SELCO=null, LAST=0, TIMER=null, MODE=null, ME=null, SU={profiles:[],accounts:[]};
-var NAV=[['dash','📊','관제'],['co','🏢','업체 관리'],['apply','📝','가입 신청'],['feat','🧩','기능 설정'],['route','🗺️','라우트 지도'],['cafe','📣','구인 홍보'],['share','🔗','업체별 공유'],['conn','🔐','로그인 계정'],['brand','🎨','로고·아이콘'],['plan','💳','요금제'],['setl','🧾','정산 연동'],['qsetl','🧮','정산 계산'],['s3','🛰️','새 감지 전환'],['upd','🚀','업데이트 배포'],['acct','👤','계정 관리'],['log','📜','변경 기록'],['mpw','🔑','내 계정']];
+var NAV=[['dash','📊','관제'],['co','🏢','업체 관리'],['apply','📝','가입 신청'],['feat','🧩','기능 설정'],['route','🗺️','라우트 지도'],['cafe','📣','구인 홍보'],['share','🔗','업체별 공유'],['conn','🔐','로그인 계정'],['brand','🎨','로고·아이콘'],['plan','💳','요금제'],['setl','🧾','정산 연동'],['qsetl','🧮','정산 계산'],['s3','🛰️','새 감지 전환'],['upd','🚀','업데이트 배포'],['opskey','🗝️','업체 자동 추가'],['acct','👤','계정 관리'],['log','📜','변경 기록'],['mpw','🔑','내 계정']];
 var GRP={nav:'앱 하단 탭',sub:'탭 안의 세부 기능',home:'홈 화면 기능',adm:'관리자 메뉴',qo:'퀵옵스 기능 (기사 앱에는 안 보임)'};
 var PAY={m:'월 결제',y:'카드 연 구독',c:'현금 1년'};
 var CNAV=[['my','🏠','우리 업체'],['mconn','🔐','로그인 계정'],['mem','👥','직원·직급'],['mpw','🔑','내 계정'],['mlog','📜','변경 기록']];
@@ -337,10 +337,11 @@ function render(){
  renderNav();
  if((VIEW==='mroute'||VIEW==='route')&&RZ.keep()){document.getElementById('crumb').textContent='라우트 지도';return;}
  if((VIEW==='msetl'||VIEW==='qsetl')&&stKeep()){document.getElementById('crumb').textContent='정산';return;}   /* [r62] 계산 중 20초 새로고침에 화면이 다시 그려지지 않게 */
+ if(VIEW==='opskey'&&OKY.keep()){document.getElementById('crumb').textContent='업체 자동 추가';return;}/*[r101] 붙여 넣는 중엔 새로고침이 지우지 않게*/
  if((VIEW==='mcafe'||VIEW==='cafe')&&CF.keep()){document.getElementById('crumb').textContent='구인 홍보';return;}   /* [r49] 쓰던 글이 20초 새로고침에 지워지지 않게 */   /* [r36] 20초 새로고침 때 지도를 다시 그리지 않음 */
  document.getElementById('crumb').textContent=(curNav().find(function(n){return n[0]===VIEW;})||[])[2]||'';
- var me=(D.audit||[])[0];document.getElementById('meAt').textContent='QUICKOPS r100 · 데이터 '+new Date(D.now).toLocaleString('ko-KR');
- var f=MODE==='company'?({my:vMy,mconn:vMconn,mem:vMem,mpw:vMpw,mlog:vMlog,msetl:vMsetl,mtax:vMtax,mlogin:vMlogin,mroute:vMroute,mcafe:vMcafe}[VIEW]||vMy):(MODE==='tf'?({dash:vDash,msetl:vMsetl,bill:vBill,mpw:vMpw}[VIEW]||vDash):{mpw:vMpw,acct:vAcct,dash:vDash,route:vRoute,cafe:vCafe,co:vCo,apply:vApply,feat:vFeat,share:vShare,conn:vConn,brand:vBrand,plan:vPlan,setl:vSetl,qsetl:vMsetl,s3:vS3,upd:vUpd,log:vLog}[VIEW]||vDash);
+ var me=(D.audit||[])[0];document.getElementById('meAt').textContent='QUICKOPS r101 · 데이터 '+new Date(D.now).toLocaleString('ko-KR');
+ var f=MODE==='company'?({my:vMy,mconn:vMconn,mem:vMem,mpw:vMpw,mlog:vMlog,msetl:vMsetl,mtax:vMtax,mlogin:vMlogin,mroute:vMroute,mcafe:vMcafe}[VIEW]||vMy):(MODE==='tf'?({dash:vDash,msetl:vMsetl,bill:vBill,mpw:vMpw}[VIEW]||vDash):{mpw:vMpw,acct:vAcct,dash:vDash,route:vRoute,cafe:vCafe,co:vCo,apply:vApply,feat:vFeat,share:vShare,conn:vConn,brand:vBrand,plan:vPlan,setl:vSetl,qsetl:vMsetl,s3:vS3,upd:vUpd,opskey:vOpskey,log:vLog}[VIEW]||vDash);
  var y=document.querySelector('.main').scrollTop;
  document.getElementById('page').classList.toggle('pfull',VIEW==='route'||VIEW==='mroute');   /* [r37] */
  document.getElementById('page').innerHTML=lgAlert()+f();
@@ -946,6 +947,21 @@ async function updLoad(){var o={tf:null,cos:{},req:null,log:[]};
  await Promise.all((D.companies||[]).filter(function(c){return !c.is_owner&&c.status!=='applied';}).map(async function(c){try{var t=await (await fetch(APP_ORIGIN+'/c/'+c.id+'/index.html?x='+Date.now(),{cache:'no-store'})).text();var m=t.match(/TF_CO_BUILD='([^']+)'/);o.cos[c.id]=m?m[1].split('/'):null;}catch(e){o.cos[c.id]=null;}}));
  try{o.req=await coGet('qo_deploy_req');}catch(e){}try{o.log=(await coGet('qo_deploy_log'))||[];}catch(e){}
  UPD=o;if(VIEW==='upd')render();}
+/* [r101] 업체 자동 추가용 열쇠 — 넣은 값은 금고에만, 화면·Claude 어디에도 다시 안 보임 */
+var OKY={st:null,keep:function(){var a=document.getElementById('oky_supabase'),b=document.getElementById('oky_github');return !!((a&&a.value)||(b&&b.value)||(document.activeElement&&/^oky_/.test(document.activeElement.id||'')));}};
+function okyLoad(){rpc('qo_admin_opskeys',{}).then(function(r){OKY.st=r||{};if(VIEW==='opskey')render();}).catch(function(e){OKY.st={_err:e.message};if(VIEW==='opskey')render();});}
+window.okySave=function(k){var el=document.getElementById('oky_'+k);var v=(el&&el.value||'').trim();if(!v)return toast('열쇠를 붙여 넣어 주세요',true);
+ rpc('qo_admin_set_opskey',{p_kind:k,p_secret:v}).then(function(){el.value='';toast('금고에 안전하게 넣었어요');OKY.st=null;okyLoad();}).catch(function(e){toast(e.message||String(e),true);});};
+function vOpskey(){if(!OKY.st){setTimeout(okyLoad,0);}
+ var st=OKY.st||{},L={supabase:['수파베이스 열쇠','업체마다 새 창고(수파베이스 프로젝트)를 만들고 표·권한을 세팅해요','sbp_','https://supabase.com/dashboard/account/tokens'],github:['깃허브 열쇠','업체 앱을 만들어 업체 주소에 자동으로 올려요','github_pat_','https://github.com/settings/personal-access-tokens/new']};
+ var h='<h1>업체 자동 추가</h1><p class="subt">아래 두 열쇠가 들어 있으면, <b>업체를 \'운영\'으로 바꾸는 순간</b> 서버가 창고 만들기 → 표 세팅 → 앱 만들기·올리기 → 감지 켜기까지 한 번에 해요. 업체는 팀즈·메타어드민 로그인만 하면 돼요.</p>';
+ h+='<div class="help">🔒 넣은 열쇠는 <b>금고(암호화)</b>에만 들어가고, 이 화면을 포함해 어디에서도 다시 보이지 않아요. 바꿀 때는 새 값을 다시 넣으면 돼요.</div>';
+ ['supabase','github'].forEach(function(k){var x=st[k],l=L[k];
+  h+='<div class="card" style="margin-bottom:12px"><h3>'+l[0]+' '+(x&&x.set_at?pill('ok','들어 있음'):pill('warn','비어 있음'))+'<span class="r"><a class="btn sm" href="'+l[3]+'" target="_blank" rel="noopener">열쇠 만드는 화면 열기 ↗</a></span></h3>'+
+   '<p class="muted" style="margin:4px 0 8px">'+l[1]+(x&&x.set_at?' · 마지막으로 넣은 때 '+new Date(x.set_at).toLocaleString('ko-KR'):'')+'</p>'+
+   '<div style="display:flex;gap:8px;flex-wrap:wrap"><input id="oky_'+k+'" type="password" autocomplete="new-password" placeholder="'+l[2]+'… 로 시작하는 값을 붙여 넣기" style="flex:1;min-width:220px"><button class="btn" onclick="okySave(\''+k+'\')">금고에 넣기</button></div></div>';});
+ if(st._err)h+='<div class="card"><p class="muted">'+esc(st._err)+'</p></div>';
+ return h;}
 function vUpd(){var h='<h1>업데이트 배포</h1><p class="subt">팀플 앱에서 먼저 시험하고 확인이 끝나면, 여기서 <b>모든 업체 앱에 같은 업데이트</b>를 배포해요. 업체마다 로고·이름·창고·설정은 그대로 두고 기능만 바뀌어요.</p>';
  if(!UPD){setTimeout(updLoad,0);return h+'<div class="card"><p class="muted">버전 확인 중…</p></div>';}
  h+='<div class="card" style="margin-bottom:14px"><h3>지금 버전<span class="r"><button class="btn sm" onclick="UPD=null;render()">다시 확인</button></span></h3>'+row('<b>팀플 앱 (원본)</b>','<span class="mono">'+esc(UPD.tf||'—')+'</span>');
