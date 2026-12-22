@@ -1484,7 +1484,7 @@ function _tfAskMaster(after){
 /* 자동로그인 된 폰 → 저장된 정보로 출입증 받기 (받기 전까지 서버 요청은 잠깐 대기) */
 var _tfBindRetry=0;
 /* [v991] 앱 버전 보고: 누가 아직 예전 버전을 쓰는지 서버에서 확인 → 모두 새 버전일 때만 잠금을 다시 켬 */
-var TF_APPV='v1040';
+var TF_APPV='v1041';
 /* [v992] 화면 위 이름 아래 줄에 버전 표시 (예: 관리자 · v992) */
 setInterval(function(){try{var h=document.getElementById('har');if(h&&!document.getElementById('tf-ver-tag')){var t=document.createElement('span');t.id='tf-ver-tag';t.textContent=TF_APPV;t.style.cssText='display:inline-block;margin-left:5px;font-size:10px;font-weight:800;opacity:.55;vertical-align:middle;white-space:nowrap';h.appendChild(t);}}catch(e){}},1500);
 function _tfReportVer(){try{if(!window.CU||!CU.name||!sbClient)return;var k='appver:'+CU.name;var v=JSON.stringify({v:TF_APPV,at:new Date().toISOString(),bound:!!(_tfBindSt&&_tfBindSt.ok),role:CU.role||''});
@@ -13647,7 +13647,7 @@ try{if(window.tfMdExt)(_mdCases||[]).forEach(function(c){if(c._reshare&&tfMdExt.
   var el=document.getElementById('md-list');
   if(!el)return;
   var _mine=_lpMineOn()&&(CU.role==='admin'||CU.role==='leader');/*[s43]*/
-  if(_mine){var _myIds={};[CU.id,_rqDrvIdOf(CU.name)].forEach(function(v){v=String(v||'').replace(/@df$/i,'').toLowerCase();if(v){_myIds[v]=1;}});cases=(cases||[]).filter(function(c){return norm_name_js(String(c.driver_name||'').trim())===norm_name_js(CU.name)||_myIds[String(c.driver_id||'').replace(/@df$/i,'').toLowerCase()];});}
+  if(_mine){var _myIds={};[CU.id,_rqDrvIdOf(_lpMeName())].forEach(function(v){v=String(v||'').replace(/@df$/i,'').toLowerCase();if(v){_myIds[v]=1;}});cases=(cases||[]).filter(function(c){return norm_name_js(String(c.driver_name||'').trim())===norm_name_js(_lpMeName())||_myIds[String(c.driver_id||'').replace(/@df$/i,'').toLowerCase()];});}
   var isAdmin=CU.role==='admin'&&!_mine;
   var isLeader=CU.role==='leader'&&!_mine; // 조장(sub)은 현재 기사와 동일 → 팀장 권한 제외
   var canDelete=isAdmin||isLeader; // 삭제: 관리자 + 총괄·팀장
@@ -16804,14 +16804,16 @@ function _lpRoles(tab){_lpLoad();var p=window._lpPerm||{};return Array.isArray(p
 function _lpAdm(tab){if(!CU)return false;var r=_lpMyRole();if(r==='대표')return true;return _lpRoles(tab).indexOf(r)>=0;}
 window._lpAdm=_lpAdm;
 /*[s43] 내 것 보기 */window._lpMine=window._lpMine||false;
-function _lpMineCan(){try{return !!(CU&&CU.name&&typeof _rqDrvIdOf==='function'&&_rqDrvIdOf(CU.name));}catch(e){return false;}}
+function _lpMeName(){/*[s44] 로그인 이름이 '관리자'여도 아이디로 내 기사 이름 찾기*/try{if(!CU)return '';var n=String(CU.name||'').trim();if(n&&_rqDrvIdOf(n))return n;var nm=_rqDrvNameOf(CU.id);return nm||n;}catch(e){return (CU&&CU.name)||'';}}
+window._lpMeName=_lpMeName;
+function _lpMineCan(){try{var n=_lpMeName();return !!(n&&typeof _rqDrvIdOf==='function'&&_rqDrvIdOf(n));}catch(e){return false;}}
 function _lpMineOn(){return !!(window._lpMine&&_lpMineCan());}
 function _lpView(tab){return _lpAdm(tab)&&!_lpMineOn();}
 window._lpView=_lpView;
 function _lpMineSet(v){window._lpMine=!!v;try{_reRenderCurTab(true);}catch(e){}}
 window._lpMineSet=_lpMineSet;
 function _lpMineBar(show){if(!show||!_lpMineCan())return '';var on=_lpMineOn();var b=function(lb,v,sel){return '<button onclick="_lpMineSet('+v+')" style="flex:1;padding:8px 0;border:none;border-radius:9px;font-size:13px;font-weight:800;cursor:pointer;'+(sel?'background:#1565c0;color:#fff;box-shadow:0 1px 4px rgba(21,101,192,.35)':'background:transparent;color:#546e7a')+'">'+lb+'</button>';};
-  return '<div style="display:flex;gap:4px;background:#eceff1;border-radius:11px;padding:3px;margin:8px 12px 0">'+b('👥 전체',0,!on)+b('🙋 내 것 ('+String(CU.name).replace(/[<>&"]/g,'')+')',1,on)+'</div>';}
+  return '<div style="display:flex;gap:4px;background:#eceff1;border-radius:11px;padding:3px;margin:8px 12px 0">'+b('👥 전체',0,!on)+b('🙋 내 것 ('+String(_lpMeName()).replace(/[<>&"]/g,'')+')',1,on)+'</div>';}
 function _lpBar(tab){if(!_lpRep())return '';var rs=_lpRoles(tab);
   return '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#fff8e1;border:1px solid #ffe082;border-radius:10px;padding:7px 10px;margin:8px 12px 0;font-size:12px;color:#795548;font-weight:700"><span>🔐 '+_LP_TABS[tab]+' 관리 권한</span><span style="color:#5d4037">'+(rs.length?rs.join('·'):'대표만')+'</span><button onclick="_lpOpen(\''+tab+'\')" style="margin-left:auto;border:1.5px solid #ffb300;background:#fff;color:#e65100;border-radius:8px;padding:3px 10px;font-weight:800;font-size:12px;cursor:pointer">바꾸기</button></div>';}
 function _lpOpen(tab){if(!_lpRep())return;var rs=_lpRoles(tab);var o=document.getElementById('lp-ov');if(o)o.remove();o=document.createElement('div');o.id='lp-ov';
@@ -17746,7 +17748,7 @@ function lossRender(){
   var recs=_lossDedup(d.records||[]);
   var active=recs.filter(function(x){return x.status!=='nofault'&&!x.missing_final;});
   var isAdm=_lpView('loss');/*[s43]*/
-  var me=norm_name_js((CU&&CU.name)||'');
+  var me=norm_name_js(_lpMeName()||'');/*[s44]*/
   var totCnt=active.length, totAmt=active.reduce(function(s,x){return s+(+x.amount||0);},0);
   var cfCnt=active.filter(function(x){return x.confirmed===true;}).length;
   if(!isAdm){var _pm=recs.filter(function(x){return norm_name_js(x.driver_name||'')===me;});var _pa=_pm.filter(function(x){return x.status!=='nofault'&&!x.missing_final;});totCnt=_pa.length;totAmt=_pa.reduce(function(s,x){return s+(+x.amount||0);},0);cfCnt=_pa.filter(function(x){return x.confirmed===true;}).length;}
@@ -18063,7 +18065,7 @@ async function pbInit(){
   try{var _all=[],_from=0,_eff=null;while(true){var q=await sbClient.from('pback_somyeong').select('*').eq('period',pbPeriod()).order('pdd_date',{ascending:true}).range(_from,_from+999);if(!q||q.error||!q.data){break;}_all=_all.concat(q.data);if(_eff===null)_eff=q.data.length;if(q.data.length===0||q.data.length<_eff)break;_from+=q.data.length;if(_from>50000)break;}PB_ITEMS=_all;}catch(e){PB_ITEMS=[];}
   pbRender();
 }
-function pbMyItems(){var n=norm_name_js((CU&&CU.name)||'');return PB_ITEMS.filter(function(it){return norm_name_js(it.driver_name||'')===n;});}
+function pbMyItems(){var n=norm_name_js(_lpMeName()||'')/*[s44]*/;return PB_ITEMS.filter(function(it){return norm_name_js(it.driver_name||'')===n;});}
 function pbCounts(arr){var c={pending:0,answered:0,approved:0,submitted:0,rejected:0,failed:0,cant:0};arr.forEach(function(i){if(c[i.status]!=null)c[i.status]++;});c.total=arr.length;c.unsub=c.pending+c.answered+c.approved+c.rejected+c.failed;return c;}
 function pbRowHtml(it){var s=PB_ST[it.status]||PB_ST.pending;return '<div class="pb-row" onclick="pbOpen('+it.id+')"><div><div class="d">'+pbEsc(it.pdd_date||'')+' · '+pbEsc(it.route||'')+'</div><div class="m">'+pbEsc(it.camp||'')+' · '+pbEsc(it.type||'')+'</div></div><div style="display:flex;align-items:center;gap:8px"><span class="pb-bd" style="background:'+s.bg+';color:'+s.c+'">'+s.t+'</span><span style="color:#bbb;font-size:18px">›</span></div></div>';}
 function pbMyOwnBlock(){
@@ -18072,7 +18074,7 @@ function pbMyOwnBlock(){
   var act=mine.filter(function(i){return ['pending','answered','approved','rejected','failed'].indexOf(i.status)>=0;});
   if(!act.length)return '';
   return '<div class="pb-card" style="border:1.5px solid #a5d6a7;background:#f4fbf5;margin-bottom:10px">'+
-    '<div style="font-size:13px;font-weight:800;color:#1b5e20;margin-bottom:6px">🧾 내 소명 ('+pbEsc((CU&&CU.name)||'')+') · '+act.length+'건 <span style="font-size:11px;font-weight:600;color:#66896e">— 눌러서 작성</span></div>'+
+    '<div style="font-size:13px;font-weight:800;color:#1b5e20;margin-bottom:6px">🧾 내 소명 ('+pbEsc(_lpMeName()||'')+') · '+act.length+'건 <span style="font-size:11px;font-weight:600;color:#66896e">— 눌러서 작성</span></div>'+
     act.map(pbRowHtml).join('')+'</div>';
 }
 function pbRender(){var root=document.getElementById('pb-root');if(!root)return;
@@ -24916,7 +24918,7 @@ h+=step('✅','기사가 열어서 확인',o&&o.at?hm(o.at):'아직 안 봄',!!(
 })();
 </script>
 <script>/* [s03] 빈칸 수정 */</script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='4376845140';
+window.__TFB='3cc4a011cb';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
