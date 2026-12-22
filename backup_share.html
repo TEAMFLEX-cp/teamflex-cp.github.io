@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>백업 공유 목업 v11</title>
+<title>백업 공유 v12</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{margin:0;background:#0e2238;font-family:'Malgun Gothic','맑은 고딕',sans-serif;color:#12314f;display:flex;justify-content:center;padding:0}
@@ -65,7 +65,7 @@
   .calc .li{display:flex;justify-content:space-between;font-size:12px;padding:3px 0;color:#4a5a6a}.calc .tot{display:flex;justify-content:space-between;font-size:15px;font-weight:900;color:#1565c0;border-top:1.5px solid #cfe0f5;margin-top:5px;padding-top:6px}
   .mapimg{width:100%;border-radius:11px;border:1.5px solid #cfe0f5;margin-top:8px;display:block}
   .mapph{width:100%;height:120px;border-radius:11px;border:1.5px dashed #b9cbe0;background:#f4f8fc;display:grid;place-items:center;color:#8aa0b8;font-size:12px;font-weight:800;margin-top:8px}
-  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#123a6b;color:#fff;padding:11px 20px;border-radius:22px;font-size:13px;font-weight:800;z-index:99;opacity:0;transition:opacity .2s}.toast.show{opacity:1}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#123a6b;color:#fff;padding:11px 20px;border-radius:22px;font-size:13px;font-weight:800;z-index:99;opacity:0;transition:opacity .2s;pointer-events:none;visibility:hidden}.toast.show{opacity:1;visibility:visible}/*[bs-toastfix] 안 보이는 알림창이 버튼 클릭을 가로채지 않게*/
   .note{font-size:11px;color:#0d3b66;background:rgba(255,255,255,.62);border-radius:10px;padding:9px 11px;margin-bottom:10px;line-height:1.6}
   .lock{font-size:11px;color:#8a5a00;background:#fff6e0;border:1px solid #ffe2a8;border-radius:10px;padding:9px 11px;margin-top:8px;line-height:1.55}
   .hl{font-size:9.5px;font-weight:900;padding:1px 6px;border-radius:8px;background:#c62828;color:#ffe600;margin-left:3px}
@@ -415,6 +415,7 @@ function listHtml(which){var allv=ROLE==='admin'&&BP_ALLV[which];var arr=allv?re
   if(which==='sup'){var mySlots=slots.filter(function(x){return meSlot(x)&&x.status==='open';}).sort(sortByDate);
     if(mySlots.length){h+='<div style="font-size:12px;font-weight:900;color:#0d3b66;margin:8px 2px 6px">🙌 내 지원 가능 등록 (매칭 대기)</div>';
       mySlots.forEach(function(sl){h+='<div class="card req '+(sl.status==='open'?'open':'matched')+'"><div class="row" style="margin-bottom:6px">'+dBadge(sl.date)+typeBadge(sl.type)+(sl.status==='open'?'<span class="badge b-blue">🔵 매칭 대기</span>':'<span class="badge b-amber">🟠 매칭됨</span>')+'</div><div class="meta">가능 '+sl.qty+'개 · 희망 '+money(sl.unit)+'/개</div>'+(sl.status==='open'?('<div style="margin-top:8px"><button class="btn b3" onclick="cancelSlot('+sl.id+')">🗑 지원 취소</button></div>'):'')+'</div>';});}}
+  if(which==='mine'&&!allv){var _sc2=settleScope,_cu2=bpSetYM(TODAY);var _gave=reqs.filter(function(r){return iAmSup(r)&&!meReq(r)&&r.status!=='rejected'&&(_sc2==='all'||bpSetYM(r.date)===_sc2||(_sc2===_cu2&&r.status!=='done'));}).length;if(_gave)h+='<div class="card" onclick="go(\'sup\')" style="cursor:pointer;border:2px solid #a5d6a7;background:#f4fbf5;padding:11px 13px"><b style="color:#1b7a4b">🚚 내가 지원한 건 '+_gave+'건</b><div style="font-size:12px;color:#4f7a5f;margin-top:3px">내가 도와준 건은 <b>내 지원</b> 탭에 있어요. 눌러서 보기 ›</div></div>';}/*[bs-gavecard]*/
   if(which==='sup'&&!allv){var _got=reqs.filter(function(r){return meReq(r)&&r.status!=='rejected';}).length;if(_got)h+='<div class="card" onclick="go(\'mine\')" style="cursor:pointer;border:2px solid #ef9a9a;background:#fff8f8;padding:11px 13px"><b style="color:#c62828">🙋 내가 지원받은 건 '+_got+'건</b><div style="font-size:12px;color:#8a6060;margin-top:3px">도움받은 건은 <b>내 등록</b> 탭에 있어요. 눌러서 보기 ›</div></div>';}
   if(!flt.length)h+='<div class="note">해당 없음</div>';
   flt.forEach(function(r){if(r.status==='done'){h+=doneCompact(r,allv?'':which);return;}h+=reqCard(r);});
