@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>백업 공유 v12</title>
+<title>백업 공유 v13</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{margin:0;background:#0e2238;font-family:'Malgun Gothic','맑은 고딕',sans-serif;color:#12314f;display:flex;justify-content:center;padding:0}
@@ -399,26 +399,33 @@ function bpYMNavHtml(){var curYM=bpSetYM(TODAY),_sy=settleScope==='all'?curYM:se
     +'<div style="flex:1;text-align:center;background:'+(settleScope==='all'?'#fff':'#1565c0')+';color:'+(settleScope==='all'?'#33475b':'#fff')+';border-radius:12px;padding:8px 6px;font-weight:900;font-size:14px;cursor:pointer" onclick="settleScope=\''+_sy+'\';render()">'+bpYMlabel(_sy)+(_sy===curYM?' <span style="font-size:10.5px;opacity:.85">· 이번 정산월</span>':'')+'</div>'
     +'<button onclick="settleScope=bpYMadd(\''+_sy+'\',1);render()" style="'+B+'">▶</button>'
     +'<span class="fchip '+(settleScope==='all'?'on':'')+'" style="margin:0" onclick="settleScope=\'all\';render()">전체</span></div>';}
-function listHtml(which){var allv=ROLE==='admin'&&BP_ALLV[which];var arr=allv?reqs.filter(function(r){return r.status!=='rejected'&&(which==='mine'||(r.supporters&&r.supporters.length));}):(which==='mine'?reqs.filter(function(r){return meReq(r)&&r.status!=='rejected';}):reqs.filter(function(r){return iAmSup(r)&&!meReq(r)&&r.status!=='rejected';}));
+function listHtml(which){var allv=ROLE==='admin'&&BP_ALLV[which];var arr=allv?reqs.filter(function(r){return r.status!=='rejected'&&(which==='mine'||(r.supporters&&r.supporters.length));}):reqs.filter(function(r){return r.status!=='rejected'&&(meReq(r)||iAmSup(r));});/*[bs-both] 내 것: 지원받은 건 + 지원한 건 같이*/
+  var _isGot=function(r){return meReq(r);};
   /* [월별] 고른 정산월 것만. 이번 정산월을 볼 때는 다른 달의 '진행중' 건도 같이 보여 놓치지 않게 */
   var _sc=settleScope,_cur=bpSetYM(TODAY);if(_sc!=='all')arr=arr.filter(function(r){return bpSetYM(r.date)===_sc||(_sc===_cur&&r.status!=='done');});
   var f=filt[which];var flt=arr.filter(function(r){return f==='all'?true:(f==='ing'?r.status!=='done':r.status==='done');}).sort(sortByDate);
   var doneArr=arr.filter(function(r){return r.status==='done';}),ingArr=arr.filter(function(r){return r.status!=='done';});
   var total=doneArr.reduce(function(a,r){return a+reqTotal(r);},0);
+  var _inc=0,_exp=0,_nInc=0,_nExp=0;if(!allv)doneArr.forEach(function(r){if(_isGot(r)){_exp+=reqTotal(r);_nExp++;}else{_inc+=reqTotal(r);_nInc++;}});var _net=_inc-_exp;
   var grad=which==='sup'?'linear-gradient(135deg,#12a374,#0b6b4a)':'linear-gradient(135deg,#e53935,#b71c1c)';
-  var h=bpYMNavHtml()+'<div class="card" style="background:'+grad+';color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.2)"><div style="font-size:12px;opacity:.92;font-weight:800">'+(allv?'👑 전체 기사 · ':'')+(_sc==='all'?'전체 기간 · ':(+_sc.slice(5,7))+'월 · ')+'정산 기준 총 '+(which==='sup'?'수익 💰':'지출 💸')+'</div><div style="font-size:26px;font-weight:900;margin-top:2px">'+money(total)+'</div><div style="font-size:11px;opacity:.9;margin-top:2px">완료·확정 '+doneArr.length+'건'+(ingArr.length?' · 진행중 '+ingArr.length+'건':'')+'</div></div>';
+  if(!allv)grad=_net>0?'linear-gradient(135deg,#12a374,#0b6b4a)':(_net<0?'linear-gradient(135deg,#e53935,#b71c1c)':'linear-gradient(135deg,#546e7a,#37474f)');
+  var _mon=(_sc==='all'?'전체 기간 · ':(+_sc.slice(5,7))+'월 · ');
+  var h=allv?'':(bpYMNavHtml()+'<div class="card" style="background:'+grad+';color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.2)"><div style="font-size:12px;opacity:.92;font-weight:800">'+_mon+'정산 기준 내 합계 '+(_net>=0?'💰':'💸')+'</div><div style="font-size:26px;font-weight:900;margin-top:2px">'+(_net>0?'+':(_net<0?'-':''))+money(Math.abs(_net))+'</div>'+
+   '<div style="display:flex;gap:6px;margin-top:8px"><div style="flex:1;background:rgba(255,255,255,.18);border-radius:9px;padding:6px 8px"><div style="font-size:10.5px;opacity:.9;font-weight:800">🚚 내가 지원 (수익)</div><div style="font-size:15px;font-weight:900">+'+money(_inc)+'</div><div style="font-size:10px;opacity:.85">'+_nInc+'건</div></div><div style="flex:1;background:rgba(255,255,255,.18);border-radius:9px;padding:6px 8px"><div style="font-size:10.5px;opacity:.9;font-weight:800">🙋 지원받음 (지출)</div><div style="font-size:15px;font-weight:900">-'+money(_exp)+'</div><div style="font-size:10px;opacity:.85">'+_nExp+'건</div></div></div>'+
+   '<div style="font-size:11px;opacity:.9;margin-top:5px">완료·확정 '+doneArr.length+'건'+(ingArr.length?' · 진행중 '+ingArr.length+'건':'')+'</div></div>');/*[bs-both]*/
+  if(allv)h=bpYMNavHtml()+'<div class="card" style="background:'+grad+';color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.2)"><div style="font-size:12px;opacity:.92;font-weight:800">'+(allv?'👑 전체 기사 · ':'')+(_sc==='all'?'전체 기간 · ':(+_sc.slice(5,7))+'월 · ')+'정산 기준 총 '+(which==='sup'?'수익 💰':'지출 💸')+'</div><div style="font-size:26px;font-weight:900;margin-top:2px">'+money(total)+'</div><div style="font-size:11px;opacity:.9;margin-top:2px">완료·확정 '+doneArr.length+'건'+(ingArr.length?' · 진행중 '+ingArr.length+'건':'')+'</div></div>';
   if(which==='sup')h+='<div style="margin-bottom:11px"><button class="btn b2" onclick="startSupReg()">＋ 요청 없이 지원 등록 (역지원 → 확정 요청)</button>'+(ROLE==='admin'?'<button class="btn" style="margin-top:8px;background:linear-gradient(135deg,#5e35b1,#3949ab);color:#fff;font-weight:900" onclick="startSupReg(\'adm\')">👑 관리자 직접 등록 (요청·확정 없이 바로 반영)</button>':'')+'</div>';
-  h+='<div class="note">'+(which==='mine'?'내가 <b>백업을 요청</b>한 건 + 나에게 온 <b>확정 요청</b> + <b>관리자가 등록한 지원받은 건</b>.':'내가 <b>지원·협상·협업제안</b> 받은 건. 개인협업은 완료건이 합산 반영돼요.')+'</div>';
+  h+='<div class="note">'+(!allv?'내가 <b>지원받은 건</b>(🙋 빨강 · 지출)과 내가 <b>지원한 건</b>(🚚 초록 · 수익)을 같이 보여요. 위 합계 = 수익 − 지출.':which==='mine'?'내가 <b>백업을 요청</b>한 건 + 나에게 온 <b>확정 요청</b> + <b>관리자가 등록한 지원받은 건</b>.':'내가 <b>지원·협상·협업제안</b> 받은 건. 개인협업은 완료건이 합산 반영돼요.')+'</div>';
   h+='<div style="background:#fff3e0;border:1.5px solid #ffb74d;border-radius:10px;padding:10px 12px;margin:8px 0 6px;color:#e65100;font-weight:800;font-size:12px;line-height:1.6">⚠️ 주 6일 이상 근무는 지원이 불가합니다.<br>주 7일 근무는 신청하시면 안 됩니다.</div>';
   if(ROLE==='admin')h+='<div style="margin:6px 0 2px"><span class="fchip '+(allv?'on':'')+'" onclick="BP_ALLV[\''+which+'\']=true;render()">👑 전체 기사</span><span class="fchip '+(allv?'':'on')+'" onclick="BP_ALLV[\''+which+'\']=false;render()">👤 내 것만</span></div>';
   h+='<div style="margin:4px 0 6px">'+['all','ing','done'].map(function(k){var l={all:'전체',ing:'진행중',done:'완료·확정'}[k];return '<span class="fchip '+(f===k?'on':'')+'" onclick="filt[\''+which+'\']=\''+k+'\';render()">'+l+'</span>';}).join('')+'</div>';
   if(which==='sup'){var mySlots=slots.filter(function(x){return meSlot(x)&&x.status==='open';}).sort(sortByDate);
     if(mySlots.length){h+='<div style="font-size:12px;font-weight:900;color:#0d3b66;margin:8px 2px 6px">🙌 내 지원 가능 등록 (매칭 대기)</div>';
       mySlots.forEach(function(sl){h+='<div class="card req '+(sl.status==='open'?'open':'matched')+'"><div class="row" style="margin-bottom:6px">'+dBadge(sl.date)+typeBadge(sl.type)+(sl.status==='open'?'<span class="badge b-blue">🔵 매칭 대기</span>':'<span class="badge b-amber">🟠 매칭됨</span>')+'</div><div class="meta">가능 '+sl.qty+'개 · 희망 '+money(sl.unit)+'/개</div>'+(sl.status==='open'?('<div style="margin-top:8px"><button class="btn b3" onclick="cancelSlot('+sl.id+')">🗑 지원 취소</button></div>'):'')+'</div>';});}}
-  if(which==='mine'&&!allv){var _sc2=settleScope,_cu2=bpSetYM(TODAY);var _gave=reqs.filter(function(r){return iAmSup(r)&&!meReq(r)&&r.status!=='rejected'&&(_sc2==='all'||bpSetYM(r.date)===_sc2||(_sc2===_cu2&&r.status!=='done'));}).length;if(_gave)h+='<div class="card" onclick="go(\'sup\')" style="cursor:pointer;border:2px solid #a5d6a7;background:#f4fbf5;padding:11px 13px"><b style="color:#1b7a4b">🚚 내가 지원한 건 '+_gave+'건</b><div style="font-size:12px;color:#4f7a5f;margin-top:3px">내가 도와준 건은 <b>내 지원</b> 탭에 있어요. 눌러서 보기 ›</div></div>';}/*[bs-gavecard]*/
-  if(which==='sup'&&!allv){var _got=reqs.filter(function(r){return meReq(r)&&r.status!=='rejected';}).length;if(_got)h+='<div class="card" onclick="go(\'mine\')" style="cursor:pointer;border:2px solid #ef9a9a;background:#fff8f8;padding:11px 13px"><b style="color:#c62828">🙋 내가 지원받은 건 '+_got+'건</b><div style="font-size:12px;color:#8a6060;margin-top:3px">도움받은 건은 <b>내 등록</b> 탭에 있어요. 눌러서 보기 ›</div></div>';}
+  if(false&&which==='mine'&&!allv){var _sc2=settleScope,_cu2=bpSetYM(TODAY);var _gave=reqs.filter(function(r){return iAmSup(r)&&!meReq(r)&&r.status!=='rejected'&&(_sc2==='all'||bpSetYM(r.date)===_sc2||(_sc2===_cu2&&r.status!=='done'));}).length;if(_gave)h+='<div class="card" onclick="go(\'sup\')" style="cursor:pointer;border:2px solid #a5d6a7;background:#f4fbf5;padding:11px 13px"><b style="color:#1b7a4b">🚚 내가 지원한 건 '+_gave+'건</b><div style="font-size:12px;color:#4f7a5f;margin-top:3px">내가 도와준 건은 <b>내 지원</b> 탭에 있어요. 눌러서 보기 ›</div></div>';}/*[bs-gavecard]*/
+  if(false&&which==='sup'&&!allv){var _got=reqs.filter(function(r){return meReq(r)&&r.status!=='rejected';}).length;if(_got)h+='<div class="card" onclick="go(\'mine\')" style="cursor:pointer;border:2px solid #ef9a9a;background:#fff8f8;padding:11px 13px"><b style="color:#c62828">🙋 내가 지원받은 건 '+_got+'건</b><div style="font-size:12px;color:#8a6060;margin-top:3px">도움받은 건은 <b>내 등록</b> 탭에 있어요. 눌러서 보기 ›</div></div>';}
   if(!flt.length)h+='<div class="note">해당 없음</div>';
-  flt.forEach(function(r){if(r.status==='done'){h+=doneCompact(r,allv?'':which);return;}h+=reqCard(r);});
+  flt.forEach(function(r){if(r.status==='done'){h+=doneCompact(r,allv?'':(_isGot(r)?'mine':'sup'));return;}h+=reqCard(r);});
   return h;
 }
 // ── 요청 등록 ──
