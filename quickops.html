@@ -196,7 +196,7 @@ img{max-width:100%}.seg{flex-wrap:wrap;max-width:100%}.card{overflow-wrap:break-
 'use strict';
 var SB_URL='https://czpinyfirgvkhdfnvkls.supabase.co', SB_KEY='sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN';
 var sb=null, D=null, VIEW='dash', SELCO=null, LAST=0, TIMER=null, MODE=null, ME=null, SU={profiles:[],accounts:[]};
-var NAV=[['dash','📊','관제'],['co','🏢','업체 관리'],['apply','📝','가입 신청'],['feat','🧩','기능 설정'],['route','🗺️','라우트 지도'],['cafe','📣','구인 홍보'],['share','🔗','업체별 공유'],['conn','🔐','로그인 계정'],['brand','🎨','로고·아이콘'],['plan','💳','요금제'],['setl','🧾','정산 연동'],['qsetl','🧮','정산 계산'],['s3','🛰️','새 감지 전환'],['upd','🚀','업데이트 배포'],['opskey','🗝️','업체 자동 추가'],['acct','👤','계정 관리'],['log','📜','변경 기록'],['mpw','🔑','내 계정']];
+var NAV=[['dash','📊','관제'],['co','🏢','업체 관리'],['hqn','📢','공지사항'],['apply','📝','가입 신청'],['feat','🧩','기능 설정'],['route','🗺️','라우트 지도'],['cafe','📣','구인 홍보'],['share','🔗','업체별 공유'],['conn','🔐','로그인 계정'],['brand','🎨','로고·아이콘'],['plan','💳','요금제'],['setl','🧾','정산 연동'],['qsetl','🧮','정산 계산'],['s3','🛰️','새 감지 전환'],['upd','🚀','업데이트 배포'],['opskey','🗝️','업체 자동 추가'],['acct','👤','계정 관리'],['log','📜','변경 기록'],['mpw','🔑','내 계정']];
 var GRP={nav:'앱 하단 탭',sub:'탭 안의 세부 기능',home:'홈 화면 기능',adm:'관리자 메뉴',qo:'퀵옵스 기능 (기사 앱에는 안 보임)'};
 var PAY={m:'월 결제',y:'카드 연 구독',c:'현금 1년'};
 var CNAV=[['my','🏠','우리 업체'],['mconn','🔐','로그인 계정'],['mem','👥','직원·직급'],['mpw','🔑','내 계정'],['mlog','📜','변경 기록']];
@@ -337,11 +337,11 @@ function render(){
  renderNav();
  if((VIEW==='mroute'||VIEW==='route')&&RZ.keep()){document.getElementById('crumb').textContent='라우트 지도';return;}
  if((VIEW==='msetl'||VIEW==='qsetl')&&stKeep()){document.getElementById('crumb').textContent='정산';return;}   /* [r62] 계산 중 20초 새로고침에 화면이 다시 그려지지 않게 */
- if(VIEW==='opskey'&&OKY.keep()){document.getElementById('crumb').textContent='업체 자동 추가';return;}/*[r101] 붙여 넣는 중엔 새로고침이 지우지 않게*/
+ if(hqnKeep()){document.getElementById('crumb').textContent='공지사항';return;}/*[r102] 쓰는 중엔 새로고침이 안 지움*/ if(VIEW==='opskey'&&OKY.keep()){document.getElementById('crumb').textContent='업체 자동 추가';return;}/*[r101] 붙여 넣는 중엔 새로고침이 지우지 않게*/
  if((VIEW==='mcafe'||VIEW==='cafe')&&CF.keep()){document.getElementById('crumb').textContent='구인 홍보';return;}   /* [r49] 쓰던 글이 20초 새로고침에 지워지지 않게 */   /* [r36] 20초 새로고침 때 지도를 다시 그리지 않음 */
  document.getElementById('crumb').textContent=(curNav().find(function(n){return n[0]===VIEW;})||[])[2]||'';
- var me=(D.audit||[])[0];document.getElementById('meAt').textContent='QUICKOPS r101 · 데이터 '+new Date(D.now).toLocaleString('ko-KR');
- var f=MODE==='company'?({my:vMy,mconn:vMconn,mem:vMem,mpw:vMpw,mlog:vMlog,msetl:vMsetl,mtax:vMtax,mlogin:vMlogin,mroute:vMroute,mcafe:vMcafe}[VIEW]||vMy):(MODE==='tf'?({dash:vDash,msetl:vMsetl,bill:vBill,mpw:vMpw}[VIEW]||vDash):{mpw:vMpw,acct:vAcct,dash:vDash,route:vRoute,cafe:vCafe,co:vCo,apply:vApply,feat:vFeat,share:vShare,conn:vConn,brand:vBrand,plan:vPlan,setl:vSetl,qsetl:vMsetl,s3:vS3,upd:vUpd,opskey:vOpskey,log:vLog}[VIEW]||vDash);
+ var me=(D.audit||[])[0];document.getElementById('meAt').textContent='QUICKOPS r102 · 데이터 '+new Date(D.now).toLocaleString('ko-KR');
+ var f=MODE==='company'?({my:vMy,mconn:vMconn,mem:vMem,mpw:vMpw,mlog:vMlog,msetl:vMsetl,mtax:vMtax,mlogin:vMlogin,mroute:vMroute,mcafe:vMcafe}[VIEW]||vMy):(MODE==='tf'?({dash:vDash,msetl:vMsetl,bill:vBill,mpw:vMpw}[VIEW]||vDash):{mpw:vMpw,acct:vAcct,dash:vDash,route:vRoute,cafe:vCafe,co:vCo,apply:vApply,feat:vFeat,share:vShare,conn:vConn,brand:vBrand,plan:vPlan,setl:vSetl,qsetl:vMsetl,s3:vS3,upd:vUpd,opskey:vOpskey,hqn:vHqn,log:vLog}[VIEW]||vDash);
  var y=document.querySelector('.main').scrollTop;
  document.getElementById('page').classList.toggle('pfull',VIEW==='route'||VIEW==='mroute');   /* [r37] */
  document.getElementById('page').innerHTML=lgAlert()+f();
@@ -962,6 +962,74 @@ function vOpskey(){if(!OKY.st){setTimeout(okyLoad,0);}
    '<div style="display:flex;gap:8px;flex-wrap:wrap"><input id="oky_'+k+'" type="password" autocomplete="new-password" placeholder="'+l[2]+'… 로 시작하는 값을 붙여 넣기" style="flex:1;min-width:220px"><button class="btn" onclick="okySave(\''+k+'\')">금고에 넣기</button></div></div>';});
  if(st._err)h+='<div class="card"><p class="muted">'+esc(st._err)+'</p></div>';
  return h;}
+/* ═══ [r102] 📢 공지사항 — 운영자(대표님)만. 고른 업체(또는 전체) 기사 앱 공지에 '퀵옵스 업데이트'로 올라감 ═══ */
+var HQN={list:null,all:true,sel:{},err:'',busy:false,edit:null,imgs:[],d:null,open:{}};
+function hqnCos(){return (D.companies||[]).filter(function(c){return c.status==='active'||c.status==='onboarding';});}
+async function hqnLoad(){HQN.at=Date.now();try{HQN.list=await rpc('qo_hq_notices',{})||[];HQN.err='';}catch(e){HQN.list=[];HQN.err=e.message||String(e);}if(VIEW==='hqn'){hqnSave();render();}}
+function hqnKeep(){var a=document.activeElement;return VIEW==='hqn'&&a&&(a.id==='hq_t'||a.id==='hq_b');}
+function hqnSave(){var g=function(i){return document.getElementById(i);};if(!g('hq_t'))return;HQN.d={t:g('hq_t').value,b:g('hq_b').value,pin:g('hq_pin').checked,push:g('hq_push').checked,days:g('hq_days').value};}
+function hqnRe(){hqnSave();var a=document.activeElement;if(a&&a.blur)a.blur();render();}
+function hqnFill(){var d=HQN.d,g=function(i){return document.getElementById(i);};if(d&&g('hq_t')){g('hq_t').value=d.t;g('hq_b').value=d.b;g('hq_pin').checked=d.pin;g('hq_push').checked=d.push;g('hq_days').value=d.days;}hqnPrev();}
+function hqnAll(v){if(HQN.edit)return;HQN.all=v;if(v)HQN.sel={};hqnRe();}
+function hqnPick(id){if(HQN.edit)return;HQN.sel[id]=!HQN.sel[id];HQN.all=false;hqnRe();}
+function hqnTargets(){if(HQN.edit)return HQN.edit.targets;return HQN.all?hqnCos().map(function(c){return c.id;}):Object.keys(HQN.sel).filter(function(k){return HQN.sel[k];});}
+/* 사진: 최대 5장, 긴 변 1280px로 줄여서 올림 */
+function hqnPhoto(inp){var fs=[].slice.call(inp.files||[]);inp.value='';fs.slice(0,5-HQN.imgs.length).forEach(function(f){var rd=new FileReader();rd.onload=function(){var im=new Image();im.onload=function(){var k=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);HQN.imgs.push(c.toDataURL('image/jpeg',.85));hqnRe();};im.src=rd.result;};rd.readAsDataURL(f);});if(fs.length>5-HQN.imgs.length)toast('사진은 5장까지예요',true);}
+function hqnPhotoDel(i){HQN.imgs.splice(i,1);hqnRe();}
+function hqnPrev(){var t=(document.getElementById('hq_t')||{}).value||'',b=(document.getElementById('hq_b')||{}).value||'',pin=(document.getElementById('hq_pin')||{}).checked;
+ var e=document.getElementById('hq_pv');if(!e)return;
+ e.innerHTML='<div class="hqp-c'+(pin?' pin':'')+'"><div class="hqp-l"><span>⚡</span><small>퀵옵스</small><b>업데이트</b></div><div class="hqp-r"><div class="hqp-h"><b>'+esc(t||'제목을 넣어 주세요')+'</b></div><div class="hqp-m">퀵옵스 본사 · 방금</div><div class="hqp-b">'+esc(b||'내용이 여기에 보여요').replace(/\n/g,'<br>')+'</div>'+(HQN.imgs.length?'<div class="hqp-im">'+HQN.imgs.map(function(s){return '<img src="'+s+'">';}).join('')+'</div>':'')+'</div></div>';}
+function hqnArgs(){var g=function(i){return document.getElementById(i);};return {p_title:g('hq_t').value.trim(),p_body:g('hq_b').value.trim(),p_images:HQN.imgs.slice(),p_pinned:g('hq_pin').checked,p_push:g('hq_push').checked,p_days:+g('hq_days').value||0};}
+async function hqnPost(){if(HQN.busy)return;var a=hqnArgs(),tg=hqnTargets();
+ if(!a.p_title){toast('제목을 넣어 주세요',true);return;}if(!tg.length){toast('보낼 업체를 골라 주세요',true);return;}
+ var names=tg.map(function(id){var c=co(id);return c?c.name:id;});
+ if(HQN.edit){if(!confirm('고친 내용을 '+names.join(', ')+' 앱 공지에 바로 반영할까요?\n(알림은 다시 보내지 않아요)'))return;}
+ else if(!confirm((HQN.all?'전체 업체 ('+tg.length+'곳)':names.join(', '))+'\n\n기사 앱 공지사항에 올릴까요?\n'+(a.p_push?'🔔 알림도 보내요 (밤 시간엔 아침 7시에)':'알림은 안 보내요')))return;
+ HQN.busy=true;try{
+  if(HQN.edit){a.p_id=HQN.edit.id;await rpc('qo_hq_notice_edit',a);toast('고친 내용을 업체 앱에 반영하는 중이에요');}
+  else{a.p_targets=tg;a.p_all=HQN.all;await rpc('qo_hq_notice_post',a);toast('올리기 시작했어요 — 업체마다 결과가 아래에 떠요');}
+  HQN.edit=null;HQN.d=null;HQN.imgs=[];HQN.open.sent=true;['hq_t','hq_b'].forEach(function(i){var e=document.getElementById(i);if(e)e.value='';});await hqnLoad();}catch(e){toast(e.message||String(e),true);}finally{HQN.busy=false;}}
+function hqnEdit(id){var n=(HQN.list||[]).find(function(x){return x.id===id;});if(!n)return;HQN.edit={id:id,targets:n.targets.slice(),title:n.title};HQN.imgs=(n.images||[]).slice();HQN.d={t:n.title,b:n.body||'',pin:!!n.pinned,push:!!n.push,days:String(n.days||0)};render();var m=document.querySelector('.main');if(m)m.scrollTop=0;}
+function hqnCancel(){HQN.edit=null;HQN.d=null;HQN.imgs=[];render();}
+async function hqnDel(id){if(!confirm('이 공지를 모든 업체 앱에서 내릴까요?\n(업체 앱 공지 목록에서 사라져요)'))return;try{await rpc('qo_hq_notice_del',{p_id:id});toast('내리는 중이에요');await hqnLoad();}catch(e){toast(e.message||String(e),true);}}
+function hqnTog(k,el){HQN.open[k]=el.open;}
+function hqnSt(d){if(!d)return pill('unk','대기');if(d.st==='ok')return pill('ok','게시됨'+(d.reads!=null?' · 읽음 '+d.reads+(d.total?'/'+d.total:'')+'명':''));if(d.st==='fail')return pill('bad','실패')+(d.err?' <small class="muted">'+esc(d.err)+'</small>':'');if(d.st==='del')return pill('unk','내림');if(d.st==='edit')return pill('warn','고치는 중');return pill('warn','올리는 중');}
+function hqnItem(n){var del=n.deleted;return '<div class="hq-it"'+(del?' style="opacity:.6"':'')+'><h4>'+(n.pinned?'<span class="hqp-imp">📌 중요</span>':'')+esc(n.title)+(n.push?' <span class="muted" style="font-size:11.5px">🔔 알림</span>':'')+(n.edited_at?' <span class="muted" style="font-size:11.5px">· 고침 '+new Date(n.edited_at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+'</span>':'')+
+  '<span style="margin-left:auto;display:flex;gap:6px">'+(del?pill('unk','내림'):'<button class="btn sm" onclick="hqnEdit('+n.id+')">✏️ 수정</button><button class="btn sm dan" onclick="hqnDel('+n.id+')">내리기</button>')+'</span></h4>'+
+  '<div class="muted" style="font-size:12px">'+new Date(n.created_at).toLocaleString('ko-KR')+' · '+(n.all?'전체 업체':'고른 업체')+(n.days?' · '+n.days+'일 게시':' · 계속 게시')+'</div>'+
+  (n.body?'<div style="font-size:13px;margin-top:6px;white-space:pre-wrap;color:var(--ink2)">'+esc(n.body)+'</div>':'')+
+  ((n.images||[]).length?'<div class="hq-ims">'+n.images.map(function(s){return '<img src="'+esc(s)+'">';}).join('')+'</div>':'')+
+  '<div class="hq-rows">'+(n.targets||[]).map(function(id){var c=co(id);return '<div class="hq-row"><b>'+esc(c?c.name:id)+'</b>'+hqnSt((n.deliv||{})[id])+'</div>';}).join('')+'</div></div>';}
+function vHqn(){if(MODE!=='super')return '<h1>공지사항</h1><p class="subt">운영자만 쓸 수 있어요.</p>';
+ if(HQN.list===null||Date.now()-(HQN.at||0)>15000)setTimeout(hqnLoad,0);
+ var cs=hqnCos(),tg=hqnTargets(),E=HQN.edit;
+ var h='<style>.hq-g{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;align-items:start}@media(max-width:900px){.hq-g{grid-template-columns:1fr}}'+
+  '.hq-cos{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}.hq-co{display:flex;align-items:center;gap:7px;border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;font-weight:700;background:#fff}.hq-co.on{border-color:var(--acc);background:#eef2ff;color:#3730a3}.hq-co small{font-weight:600;color:var(--ink2)}.hq-co.lock{cursor:default;opacity:.85}'+
+  '.hq-f{display:flex;flex-direction:column;gap:10px}.hq-f input[type=text]{border:1px solid var(--line);border-radius:8px;padding:9px 10px;font-size:14px;box-sizing:border-box;width:100%}.hq-f textarea{border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit;font-size:13.5px;min-height:130px;resize:vertical;width:100%;box-sizing:border-box}.hq-op{display:flex;flex-wrap:wrap;gap:14px;align-items:center;font-size:13px}.hq-op label{display:flex;gap:6px;align-items:center;cursor:pointer}.hq-op input[type=checkbox]{width:17px;height:17px}.hq-op select{border:1px solid var(--line);border-radius:8px;padding:6px 8px}'+
+  '.hq-ph{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.hq-th{position:relative;width:74px;height:74px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}.hq-th img{width:100%;height:100%;object-fit:cover}.hq-th b{position:absolute;top:3px;right:3px;background:rgba(0,0,0,.65);color:#fff;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:12px;cursor:pointer}.hq-add{width:74px;height:74px;border:1.5px dashed #94a3b8;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;color:#475569;font-size:11.5px;font-weight:700;background:#f8fafc}.hq-add span{font-size:22px}'+
+  '.hqp{background:#e9ecf5;border-radius:14px;padding:12px}.hqp-c{display:flex;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 3px 9px rgba(0,0,0,.13)}.hqp-c.pin{outline:2px solid #f59e0b}.hqp-l{flex:none;width:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#fff;background:linear-gradient(120deg,#1e1b4b,#4338ca,#0ea5e9);padding:10px 4px}.hqp-l span{font-size:20px}.hqp-l small{font-size:10.5px;font-weight:800;opacity:.9}.hqp-l b{font-size:14px}.hqp-r{flex:1;min-width:0;padding:10px 12px}.hqp-h{font-size:14.5px}.hqp-imp{background:#fee2e2;color:#b91c1c;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:800}.hqp-m{color:#64748b;font-size:11.5px;margin:3px 0 7px}.hqp-b{font-size:13px;line-height:1.6;color:#334155}.hqp-im{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.hqp-im img{width:64px;height:64px;object-fit:cover;border-radius:8px}'+
+  '.hq-it{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:#fff}.hq-it h4{margin:0 0 4px;font-size:14.5px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.hq-ims{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.hq-ims img{width:60px;height:60px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}.hq-rows{display:flex;flex-direction:column;gap:5px;margin-top:8px}.hq-row{display:flex;align-items:center;gap:8px;font-size:12.5px;flex-wrap:wrap;background:#f8fafc;border-radius:8px;padding:6px 9px}.hq-row b{min-width:110px}'+
+  'details.hq-d>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px}details.hq-d>summary::-webkit-details-marker{display:none}details.hq-d>summary:after{content:"펼치기 ▼";margin-left:auto;font-size:12px;color:var(--ink2);font-weight:700}details.hq-d[open]>summary:after{content:"접기 ▲"}details.hq-m{border:1px solid var(--line);border-radius:10px;margin:10px 0;padding:8px 12px;background:#f8fafc}details.hq-m>summary{cursor:pointer;font-weight:800;font-size:13.5px}</style>';
+ h+='<h1>공지사항</h1><p class="subt">고른 업체(또는 전체 업체)의 <b>기사 앱 공지사항</b>에 <b>⚡퀵옵스 업데이트</b> 뱃지를 달고 올라가요. 업체 관리자는 고치거나 지울 수 없어요. <b>운영자(대표님)만</b> 보이는 메뉴예요.</p>';
+ h+='<div class="hq-g"><div class="card">'+(E?'<h3>✏️ 공지 수정 <span class="r"><button class="btn sm" onclick="hqnCancel()">취소</button></span></h3><div class="help warn" style="margin:0 0 10px">“'+esc(E.title)+'” 고치는 중 — 저장하면 받은 업체 앱에 바로 바뀌어요 (받는 업체는 그대로)</div>':'<h3>✏️ 새 공지</h3>');
+ h+='<div style="font-weight:800;font-size:13px">받는 업체 <span class="muted" style="font-weight:600">· '+tg.length+'곳</span></div><div class="hq-cos">'+
+  (E?tg.map(function(id){var c=co(id);return '<div class="hq-co on lock">☑ '+esc(c?c.name:id)+'</div>';}).join(''):
+  '<div class="hq-co'+(HQN.all?' on':'')+'" onclick="hqnAll(true)">🌐 전체 업체 <small>'+cs.length+'곳</small></div>'+
+  cs.map(function(c){var on=!HQN.all&&HQN.sel[c.id];return '<div class="hq-co'+(on?' on':'')+'" onclick="hqnPick(\''+esc(c.id)+'\')">'+(on?'☑':'☐')+' '+esc(c.name)+(c.status!=='active'?' <small>(운영 전)</small>':'')+'</div>';}).join(''))+'</div>';
+ h+='<div class="hq-f"><input type="text" id="hq_t" maxlength="80" placeholder="제목" oninput="hqnPrev()"><textarea id="hq_b" placeholder="내용 — 기사님들이 보는 공지예요" oninput="hqnPrev()"></textarea>'+
+  '<div class="hq-ph">'+HQN.imgs.map(function(s,i){return '<div class="hq-th"><img src="'+s+'"><b onclick="hqnPhotoDel('+i+')">✕</b></div>';}).join('')+(HQN.imgs.length<5?'<label class="hq-add"><span>📷</span>사진 추가<input type="file" accept="image/*" multiple style="display:none" onchange="hqnPhoto(this)"></label>':'')+'<span class="muted" style="font-size:11.5px">최대 5장</span></div>'+
+  '<div class="hq-op"><label><input type="checkbox" id="hq_pin" onchange="hqnPrev()"> 📌 중요 (맨 위 고정)</label><label><input type="checkbox" id="hq_push" checked'+(E?' disabled':'')+'> 🔔 알림 보내기'+(E?' <small class="muted">(수정은 알림 안 감)</small>':'')+'</label><label>게시 기간 <select id="hq_days"><option value="0">계속</option><option value="3">3일</option><option value="7" selected>7일</option><option value="30">30일</option></select></label></div>'+
+  '<div style="display:flex;gap:8px;justify-content:flex-end">'+(E?'<button class="btn" onclick="hqnCancel()">취소</button><button class="btn pri" onclick="hqnPost()">💾 수정 저장</button>':'<button class="btn pri" onclick="hqnPost()">📢 '+(HQN.all?'전체 업체에':tg.length+'곳에')+' 올리기</button>')+'</div></div></div>';
+ h+='<div class="card"><h3>📱 업체 기사 앱에 이렇게 보여요</h3><div class="hqp" id="hq_pv"></div><p class="muted" style="font-size:12px;margin:8px 0 0">업체 앱 공지사항에 ⚡퀵옵스 업데이트 뱃지로 쌓이고, 🔔를 켜면 그 업체 기사들에게 알림이 가요.</p></div></div>';
+ /* 보낸 공지: 접어 두고, 1달 지난 건 달 단위로 또 접음 */
+ var L=HQN.list||[],cut=Date.now()-30*864e5,rec=L.filter(function(n){return new Date(n.created_at).getTime()>=cut;}),old=L.filter(function(n){return new Date(n.created_at).getTime()<cut;}),mon={};
+ old.forEach(function(n){var d=new Date(n.created_at),k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');(mon[k]=mon[k]||[]).push(n);});
+ h+='<div class="card" style="margin-top:14px"><details class="hq-d"'+(HQN.open.sent?' open':'')+' ontoggle="hqnTog(\'sent\',this)"><summary>📜 보낸 공지 <span class="muted" style="font-weight:600;font-size:12px">'+L.length+'건 · 최근 1달 '+rec.length+'건 · 업체마다 실제로 올라갔는지 확인해서 보여줘요</span></summary><div style="margin-top:12px">'+(HQN.err?'<div class="help warn">'+esc(HQN.err)+'</div>':'')+
+  (rec.length?rec.map(hqnItem).join(''):'<p class="muted">최근 1달 동안 보낸 공지가 없어요</p>')+
+  Object.keys(mon).sort().reverse().map(function(k){return '<details class="hq-m"'+(HQN.open[k]?' open':'')+' ontoggle="hqnTog(\''+k+'\',this)"><summary>🗂️ '+k.slice(0,4)+'년 '+(+k.slice(5))+'월 · '+mon[k].length+'건</summary><div style="margin-top:8px">'+mon[k].map(hqnItem).join('')+'</div></details>';}).join('')+'</div></details></div>';
+ setTimeout(hqnFill,0);
+ return h;}
+
 function vUpd(){var h='<h1>업데이트 배포</h1><p class="subt">팀플 앱에서 먼저 시험하고 확인이 끝나면, 여기서 <b>모든 업체 앱에 같은 업데이트</b>를 배포해요. 업체마다 로고·이름·창고·설정은 그대로 두고 기능만 바뀌어요.</p>';
  if(!UPD){setTimeout(updLoad,0);return h+'<div class="card"><p class="muted">버전 확인 중…</p></div>';}
  h+='<div class="card" style="margin-bottom:14px"><h3>지금 버전<span class="r"><button class="btn sm" onclick="UPD=null;render()">다시 확인</button></span></h3>'+row('<b>팀플 앱 (원본)</b>','<span class="mono">'+esc(UPD.tf||'—')+'</span>');
