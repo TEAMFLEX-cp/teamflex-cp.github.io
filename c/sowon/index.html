@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ko"><head><script>/* [co-shim] 업체 앱 사본 (sowon) — 원본 v1050 / d578d35e */(function(){var CO='sowon',P='co.'+CO+':';window.TF_COMPANY=CO;window.__QO={url:'https://czpinyfirgvkhdfnvkls.supabase.co',key:'sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN'};window.TF_CO_BUILD='sowon/v1050/d578d35e';
+<!DOCTYPE html><html lang="ko"><head><script>/* [co-shim] 업체 앱 사본 (sowon) — 원본 v1051 / 32b1309e */(function(){var CO='sowon',P='co.'+CO+':';window.TF_COMPANY=CO;window.__QO={url:'https://czpinyfirgvkhdfnvkls.supabase.co',key:'sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN'};window.TF_CO_BUILD='sowon/v1051/32b1309e';
 try{var raw=window.localStorage;var keys=function(){var a=[];for(var i=0;i<raw.length;i++){var k=raw.key(i);if(k&&k.indexOf(P)===0)a.push(k);}return a;};
 var W={getItem:function(k){return raw.getItem(P+k);},setItem:function(k,v){return raw.setItem(P+k,String(v));},removeItem:function(k){return raw.removeItem(P+k);},clear:function(){keys().forEach(function(k){raw.removeItem(k);});},key:function(n){var a=keys();return n<a.length?a[n].slice(P.length):null;}};
 Object.defineProperty(W,'length',{get:function(){return keys().length;}});Object.defineProperty(window,'localStorage',{configurable:true,get:function(){return W;}});window.__CO_LS_OK=(window.localStorage===W);}catch(e){window.__CO_LS_OK=false;}
@@ -1518,7 +1518,7 @@ function _tfAskMaster(after){
 /* 자동로그인 된 폰 → 저장된 정보로 출입증 받기 (받기 전까지 서버 요청은 잠깐 대기) */
 var _tfBindRetry=0;
 /* [v991] 앱 버전 보고: 누가 아직 예전 버전을 쓰는지 서버에서 확인 → 모두 새 버전일 때만 잠금을 다시 켬 */
-var TF_APPV='v1050';
+var TF_APPV='v1051';
 /* [v992] 화면 위 이름 아래 줄에 버전 표시 (예: 관리자 · v992) */
 setInterval(function(){try{var h=document.getElementById('har');if(h&&!document.getElementById('tf-ver-tag')){var t=document.createElement('span');t.id='tf-ver-tag';t.textContent=TF_APPV;t.style.cssText='display:inline-block;margin-left:5px;font-size:10px;font-weight:800;opacity:.55;vertical-align:middle;white-space:nowrap';h.appendChild(t);}}catch(e){}},1500);
 function _tfReportVer(){try{if(!window.CU||!CU.name||!sbClient)return;var k='appver:'+CU.name;var v=JSON.stringify({v:TF_APPV,at:new Date().toISOString(),bound:!!(_tfBindSt&&_tfBindSt.ok),role:CU.role||''});
@@ -17797,16 +17797,24 @@ async function emvArcOpen(ym){if(EMV_ARC.sel===ym){emvArcClose();return;}EMV_ARC
   if(!EMV_ARC.cur){EMV_ARC.cur=EMV_D;EMV_ARC.sg=EMV_SG;}EMV_D=EMV_ARC.data;try{await emvLoadSchedGroups();}catch(e){}emvRender();}
 function emvArcClose(){if(EMV_ARC.cur!==null||EMV_ARC.sel){if(EMV_ARC.sel){EMV_D=EMV_ARC.cur;EMV_SG=EMV_ARC.sg;}}EMV_ARC.sel=null;EMV_ARC.data=null;EMV_ARC.cur=null;EMV_ARC.sg=null;emvRender();}
 function _emvRange(D){var ds=(D&&D.dates)||[];if(!ds.length)return '';var a=emvFullDate(ds[0],D),b=emvFullDate(ds[ds.length-1],D);var f=function(s){return s?(+s.slice(5,7))+'/'+(+s.slice(8,10)):'';};return f(a)+'~'+f(b);}
-function emvArcHtml(){if(EMV_ARC.keys===null){setTimeout(emvArcLoad,0);return '<div style="font-size:12px;color:#98a3af;margin:6px 2px 12px">지난 월초 물량 불러오는 중…</div>';}
-  var now=new Date(),cy=now.getFullYear(),cm=now.getMonth()+1,has={};EMV_ARC.keys.forEach(function(k){has[k]=1;});
-  var ys={};ys[cy]=1;ys[cy-1]=1;EMV_ARC.keys.forEach(function(k){ys[+k.slice(0,4)]=1;});var YL=Object.keys(ys).map(Number).sort();
-  var y=EMV_ARC.year||(EMV_ARC.sel?+EMV_ARC.sel.slice(0,4):cy);
-  var h='<div style="background:#fff;border:1px solid #cfe3dc;border-radius:12px;padding:11px 12px;margin-bottom:12px"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:9px"><b style="font-size:13.5px;color:#12463f">📚 월초 물량 보관함</b><span style="font-size:11px;color:#7a8a99">관리자만 · 지난 자료 다시 보기</span><span style="margin-left:auto;display:flex;gap:5px">'+
-   YL.map(function(v){var on=v===y;return '<button onclick="emvArcYear('+v+')" style="border:1.5px solid '+(on?'#1B5E5A':'#d5dde6')+';background:'+(on?'#1B5E5A':'#fff')+';color:'+(on?'#fff':'#455a64')+';border-radius:8px;padding:4px 10px;font-weight:800;font-size:12.5px;cursor:pointer">'+v+'년</button>';}).join('')+'</span></div>';
-  h+='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px">';
-  for(var m=1;m<=12;m++){var ym=y+'-'+('0'+m).slice(-2),ok=!!has[ym],sel=EMV_ARC.sel===ym,isNow=(y===cy&&m===cm);
-   h+='<div '+(ok?'onclick="emvArcOpen(\''+ym+'\')"':'')+' style="border-radius:10px;padding:8px 4px;text-align:center;cursor:'+(ok?'pointer':'default')+';border:1.5px solid '+(sel?'#ffb300':ok?'#7cc5ad':'#eceff3')+';background:'+(sel?'#fff8e1':ok?'#e8f5ef':'#f7f8fa')+';color:'+(ok?'#12463f':'#b0b8c2')+'"><div style="font-weight:900;font-size:14px">'+m+'월'+(isNow?'<span style="display:block;font-size:9.5px;color:#e65100;font-weight:800">이번 달</span>':'')+'</div><div style="font-size:10px;font-weight:700;margin-top:2px">'+(ok?'📦 자료 있음':'—')+'</div></div>';}
-  h+='</div></div>';return h;}
+function emvArcHtml(){/*[s54]*/if(EMV_ARC.keys===null){setTimeout(emvArcLoad,0);}
+  var now=new Date(),cy=now.getFullYear(),cm=now.getMonth()+1,K=EMV_ARC.keys||[],has={};K.forEach(function(k){has[k]=1;});
+  var open=!!(EMV_ARC.open||EMV_ARC.sel),tab=EMV_ARC.tab||(EMV_ARC.sel&&+EMV_ARC.sel.slice(0,4)<cy?'past':'cur');
+  var nPast=K.filter(function(k){return +k.slice(0,4)<cy;}).length,nCur=K.length-nPast;
+  var h='<div style="background:#fff;border:1px solid #cfe3dc;border-radius:12px;margin-bottom:12px;overflow:hidden"><div onclick="emvArcTog()" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:11px 12px;cursor:pointer"><b style="font-size:13.5px;color:#12463f">📚 월초 물량 보관함</b><span style="font-size:11px;color:#7a8a99">관리자만 · 2년 보관 · '+(EMV_ARC.keys===null?'불러오는 중…':K.length+'개월')+'</span><span style="margin-left:auto;font-size:12px;font-weight:800;color:#1B5E5A">'+(open?'접기 ▲':'펼치기 ▼')+'</span></div>';
+  if(!open)return h+'</div>';
+  function tb(k,l){var on=tab===k;return '<button onclick="emvArcTab(\''+k+'\')" style="flex:1;border:1.5px solid '+(on?'#1B5E5A':'#d5dde6')+';background:'+(on?'#1B5E5A':'#fff')+';color:'+(on?'#fff':'#455a64')+';border-radius:9px;padding:7px 8px;font-weight:800;font-size:13px;cursor:pointer">'+l+'</button>';}
+  h+='<div style="padding:0 12px 12px"><div style="display:flex;gap:6px;margin-bottom:10px">'+tb('past','🗂️ 지난 년도 ('+nPast+')')+tb('cur','📅 '+cy+'년 ('+nCur+')')+'</div>';
+  function grid(y){var g='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px">';
+   for(var m=1;m<=12;m++){var ym=y+'-'+('0'+m).slice(-2),ok=!!has[ym],sel=EMV_ARC.sel===ym,isNow=(y===cy&&m===cm);
+    g+='<div '+(ok?'onclick="emvArcOpen(\''+ym+'\')"':'')+' style="border-radius:10px;padding:8px 4px;text-align:center;cursor:'+(ok?'pointer':'default')+';border:1.5px solid '+(sel?'#ffb300':ok?'#7cc5ad':'#eceff3')+';background:'+(sel?'#fff8e1':ok?'#e8f5ef':'#f7f8fa')+';color:'+(ok?'#12463f':'#b0b8c2')+'"><div style="font-weight:900;font-size:14px">'+m+'월</div>'+(isNow?'<div style="font-size:9.5px;color:#e65100;font-weight:800">이번 달</div>':'')+'<div style="font-size:10px;font-weight:700;margin-top:2px;white-space:nowrap">'+(ok?'📦 있음':'—')+'</div></div>';}
+   return g+'</div>';}
+  if(tab==='past'){var ys={};K.forEach(function(k){var y=+k.slice(0,4);if(y<cy)ys[y]=1;});var YL=Object.keys(ys).map(Number).sort(function(a,b){return b-a;});
+   h+=YL.length?YL.map(function(y){return '<div style="font-weight:900;font-size:13px;color:#455a64;margin:8px 2px 6px">'+y+'년</div>'+grid(y);}).join(''):'<div style="font-size:12.5px;color:#98a3af;padding:10px 4px">지난 년도 자료가 없어요</div>';}
+  else{h+=grid(cy);var fy={};K.forEach(function(k){var y=+k.slice(0,4);if(y>cy)fy[y]=1;});Object.keys(fy).map(Number).sort().forEach(function(y){h+='<div style="font-weight:900;font-size:13px;color:#455a64;margin:10px 2px 6px">'+y+'년 <span style="font-size:11px;color:#7a8a99;font-weight:700">(미리 올라온 자료)</span></div>'+grid(y);});}
+  return h+'</div></div>';}
+function emvArcTog(){EMV_ARC.open=!(EMV_ARC.open||EMV_ARC.sel);if(!EMV_ARC.open&&EMV_ARC.sel){emvArcClose();return;}emvRender();}
+function emvArcTab(k){EMV_ARC.tab=k;EMV_ARC.open=true;emvRender();}
 function emvRender(){/*[s53]*/
   var root=document.getElementById('emv-root'); if(!root)return;
   var adm=_lpAdm('emv'),_uc=adm?_uplCard('emv','월초 예상 물량','#1B5E5A'):'',arc=adm?emvArcHtml():'';
@@ -25355,7 +25363,7 @@ document.addEventListener('DOMContentLoaded',wrap);setTimeout(wrap,1500);
 window._coApprovers=async function(fallback){try{var r=await sbClient.from('drivers').select('name,role,status').in('role',['leader','admin']);var s={};(r.data||[]).forEach(function(d){if(d.name&&d.status!=='rejected')s[d.name]=1;});var a=Object.keys(s);return a.length?a:(fallback||[]);}catch(e){return fallback||[];}};
 })();
 </script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='6f057c2c19';
+window.__TFB='0168519734';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
