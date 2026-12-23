@@ -1484,7 +1484,7 @@ function _tfAskMaster(after){
 /* 자동로그인 된 폰 → 저장된 정보로 출입증 받기 (받기 전까지 서버 요청은 잠깐 대기) */
 var _tfBindRetry=0;
 /* [v991] 앱 버전 보고: 누가 아직 예전 버전을 쓰는지 서버에서 확인 → 모두 새 버전일 때만 잠금을 다시 켬 */
-var TF_APPV='v1049';
+var TF_APPV='v1050';
 /* [v992] 화면 위 이름 아래 줄에 버전 표시 (예: 관리자 · v992) */
 setInterval(function(){try{var h=document.getElementById('har');if(h&&!document.getElementById('tf-ver-tag')){var t=document.createElement('span');t.id='tf-ver-tag';t.textContent=TF_APPV;t.style.cssText='display:inline-block;margin-left:5px;font-size:10px;font-weight:800;opacity:.55;vertical-align:middle;white-space:nowrap';h.appendChild(t);}}catch(e){}},1500);
 function _tfReportVer(){try{if(!window.CU||!CU.name||!sbClient)return;var k='appver:'+CU.name;var v=JSON.stringify({v:TF_APPV,at:new Date().toISOString(),bound:!!(_tfBindSt&&_tfBindSt.ok),role:CU.role||''});
@@ -16910,7 +16910,11 @@ function wfMyRoutes(){
 /* ════════ 월초 예상 물량 (앱) ════════ */
 var EMV_D=null, EMV_VIEW='all';
 function emvHeat(v,mn,mx){var t=(mx>mn)?(v-mn)/(mx-mn):0;if(t<0.2)return['#f4f9f5','#5a6b60'];if(t<0.45)return['#dcefe1','#2d6040'];if(t<0.7)return['#b7ddc0','#1e4a30'];return['#8ecb9d','#14351f'];}
-function emvFullDate(lbl){ var m=String(lbl||'').match(/(\d{1,2})[\/.](\d{1,2})/); if(!m)return ''; var yr=2026; try{ if(EMV_D&&EMV_D.updated){var ym=String(EMV_D.updated).match(/(\d{4})/); if(ym)yr=+ym[1];} }catch(e){} return yr+'-'+('0'+m[1]).slice(-2)+'-'+('0'+m[2]).slice(-2); }
+function emvFullDate(lbl,D){/*[s53] 연도 넘김(12월→1월) 반영*/D=D||EMV_D;var m=String(lbl||'').match(/(\d{1,2})[\/.](\d{1,2})/);if(!m)return '';
+  var yr=new Date().getFullYear(),um=new Date().getMonth()+1;try{var u=String((D&&D.updated)||'');var ym=u.match(/^(\d{4})-(\d{2})/);if(ym){yr=+ym[1];um=+ym[2];}else{var y2=u.match(/(\d{4})/);if(y2)yr=+y2[1];}}catch(e){}
+  var ds=(D&&D.dates)||[],pm=null,hit=false;for(var i=0;i<ds.length;i++){var mm=String(ds[i]).match(/(\d{1,2})[\/.](\d{1,2})/);if(!mm)continue;var mo=+mm[1];if(pm===null){if(mo<um-6)yr++;else if(mo>um+6)yr--;}else if(mo<pm)yr++;pm=mo;if(+mm[1]===+m[1]&&+mm[2]===+m[2]){hit=true;break;}}
+  if(!hit&&pm===null){if(+m[1]<um-6)yr++;}
+  return yr+'-'+('0'+m[1]).slice(-2)+'-'+('0'+m[2]).slice(-2); }
 function emvRoutesOn(fulldate){ var nm=norm_name_js((CU&&CU.name)||''); var set={}; try{ var key=Object.keys(DW||{}).find(function(k){return norm_name_js(k)===nm;}); if(key){ var weeks=DW[key]||{}; Object.keys(weeks).forEach(function(wk){ var day=weeks[wk]; if(day&&day[fulldate]){ wfExpandRoute(day[fulldate]).forEach(function(r){set[r]=1;}); } }); } }catch(e){} return Object.keys(set); }
 /* ════════ SLA 점수 (앱) ════════ */
 var SLA_D=null, SLA_VIEW='month', SLA_SEL=null;
@@ -17495,7 +17499,7 @@ function pgEmvPage(){
   return '<div class="pb-wrap"><style>@keyframes emvGlow{0%,100%{box-shadow:0 0 5px 1px rgba(255,206,92,.6),inset 0 0 0 2px rgba(255,255,255,.18);}50%{box-shadow:0 0 16px 4px rgba(255,206,92,.98),inset 0 0 0 2px rgba(255,255,255,.4);}}@keyframes emvSweep{0%{left:-60%;}60%,100%{left:130%;}}.emv-shine{position:relative;overflow:hidden;animation:emvGlow 1.6s ease-in-out infinite;}.emv-shine::after{content:"";position:absolute;top:0;left:-60%;width:38%;height:100%;background:linear-gradient(120deg,transparent,rgba(255,224,150,.9),transparent);transform:skewX(-20deg);animation:emvSweep 2.3s linear infinite;pointer-events:none;}</style>'+bk+'<div style="padding:2px 12px 16px">'+_featureBar('earlymonth')+'<div id="emv-root"><div class="pb-empty">불러오는 중…</div></div></div></div>';
 }
 async function emvInit(){
-  var root=document.getElementById('emv-root'); if(!root)return; EMV_D=null;
+  var root=document.getElementById('emv-root'); if(!root)return; EMV_D=null;EMV_ARC.sel=null;EMV_ARC.cur=null;EMV_ARC.keys=null;/*[s53]*/
   try{ var q=await sbClient.from('app_settings').select('value').eq('key','early_month_volume').maybeSingle();
        if(q&&q.data&&q.data.value){ EMV_D=typeof q.data.value==='string'?JSON.parse(q.data.value):q.data.value; } }catch(e){}
   try{ await emvLoadSchedGroups(); }catch(e){}   // [v880] 스케줄 라우트 기준 묶음
@@ -17539,15 +17543,39 @@ function _emvSchedRegroup(rs){
   return out;
 }
 function emvShow(v){ EMV_VIEW=v; emvRender(); }
-function emvRender(){
+/* ═══ [s53] 관리자: 지난 월초 물량 — 년도별·월별 달력 ═══ */
+var EMV_ARC={keys:null,year:null,sel:null,data:null,cur:null,sg:null};
+async function emvArcLoad(){try{var r=await sbClient.from('app_settings').select('key').like('key','emv_hist_%').limit(500);EMV_ARC.keys=((r&&r.data)||[]).map(function(x){return x.key.slice(9);}).sort();}catch(e){EMV_ARC.keys=[];}emvRender();}
+function emvArcYear(y){EMV_ARC.year=y;emvRender();}
+async function emvArcOpen(ym){if(EMV_ARC.sel===ym){emvArcClose();return;}EMV_ARC.sel=ym;EMV_ARC.data=null;emvRender();
+  try{var r=await sbClient.from('app_settings').select('value').eq('key','emv_hist_'+ym).maybeSingle();var v=r&&r.data&&r.data.value;EMV_ARC.data=v?(typeof v==='string'?JSON.parse(v):v):{};}catch(e){EMV_ARC.data={};}
+  if(!EMV_ARC.cur){EMV_ARC.cur=EMV_D;EMV_ARC.sg=EMV_SG;}EMV_D=EMV_ARC.data;try{await emvLoadSchedGroups();}catch(e){}emvRender();}
+function emvArcClose(){if(EMV_ARC.cur!==null||EMV_ARC.sel){if(EMV_ARC.sel){EMV_D=EMV_ARC.cur;EMV_SG=EMV_ARC.sg;}}EMV_ARC.sel=null;EMV_ARC.data=null;EMV_ARC.cur=null;EMV_ARC.sg=null;emvRender();}
+function _emvRange(D){var ds=(D&&D.dates)||[];if(!ds.length)return '';var a=emvFullDate(ds[0],D),b=emvFullDate(ds[ds.length-1],D);var f=function(s){return s?(+s.slice(5,7))+'/'+(+s.slice(8,10)):'';};return f(a)+'~'+f(b);}
+function emvArcHtml(){if(EMV_ARC.keys===null){setTimeout(emvArcLoad,0);return '<div style="font-size:12px;color:#98a3af;margin:6px 2px 12px">지난 월초 물량 불러오는 중…</div>';}
+  var now=new Date(),cy=now.getFullYear(),cm=now.getMonth()+1,has={};EMV_ARC.keys.forEach(function(k){has[k]=1;});
+  var ys={};ys[cy]=1;ys[cy-1]=1;EMV_ARC.keys.forEach(function(k){ys[+k.slice(0,4)]=1;});var YL=Object.keys(ys).map(Number).sort();
+  var y=EMV_ARC.year||(EMV_ARC.sel?+EMV_ARC.sel.slice(0,4):cy);
+  var h='<div style="background:#fff;border:1px solid #cfe3dc;border-radius:12px;padding:11px 12px;margin-bottom:12px"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:9px"><b style="font-size:13.5px;color:#12463f">📚 월초 물량 보관함</b><span style="font-size:11px;color:#7a8a99">관리자만 · 지난 자료 다시 보기</span><span style="margin-left:auto;display:flex;gap:5px">'+
+   YL.map(function(v){var on=v===y;return '<button onclick="emvArcYear('+v+')" style="border:1.5px solid '+(on?'#1B5E5A':'#d5dde6')+';background:'+(on?'#1B5E5A':'#fff')+';color:'+(on?'#fff':'#455a64')+';border-radius:8px;padding:4px 10px;font-weight:800;font-size:12.5px;cursor:pointer">'+v+'년</button>';}).join('')+'</span></div>';
+  h+='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px">';
+  for(var m=1;m<=12;m++){var ym=y+'-'+('0'+m).slice(-2),ok=!!has[ym],sel=EMV_ARC.sel===ym,isNow=(y===cy&&m===cm);
+   h+='<div '+(ok?'onclick="emvArcOpen(\''+ym+'\')"':'')+' style="border-radius:10px;padding:8px 4px;text-align:center;cursor:'+(ok?'pointer':'default')+';border:1.5px solid '+(sel?'#ffb300':ok?'#7cc5ad':'#eceff3')+';background:'+(sel?'#fff8e1':ok?'#e8f5ef':'#f7f8fa')+';color:'+(ok?'#12463f':'#b0b8c2')+'"><div style="font-weight:900;font-size:14px">'+m+'월'+(isNow?'<span style="display:block;font-size:9.5px;color:#e65100;font-weight:800">이번 달</span>':'')+'</div><div style="font-size:10px;font-weight:700;margin-top:2px">'+(ok?'📦 자료 있음':'—')+'</div></div>';}
+  h+='</div></div>';return h;}
+function emvRender(){/*[s53]*/
   var root=document.getElementById('emv-root'); if(!root)return;
-  var _uc=_lpAdm('emv')?_uplCard('emv','월초 예상 물량','#1B5E5A'):'';
-  if(!EMV_D||!EMV_D.routes||!EMV_D.routes.length){ root.innerHTML=_uc+'<div style="text-align:center;padding:44px 18px;color:#5a6b7a;font-size:15.5px;font-weight:700;line-height:1.7;">아직 공유된 월초 예상 물량이 없습니다.<br><span style="font-size:12.5px;color:#98a3af;font-weight:600;">관리자가 스케줄 프로그램에서 업로드하면 표시됩니다.</span></div>'; return; }
+  var adm=_lpAdm('emv'),_uc=adm?_uplCard('emv','월초 예상 물량','#1B5E5A'):'',arc=adm?emvArcHtml():'';
+  if(adm&&EMV_ARC.sel){var D=EMV_ARC.data;var top=_uc+arc+'<div style="display:flex;align-items:center;gap:8px;margin:0 2px 8px;flex-wrap:wrap"><b style="font-size:14px;color:#12463f">🗂️ '+EMV_ARC.sel.slice(0,4)+'년 '+(+EMV_ARC.sel.slice(5))+'월 월초 물량 '+(D&&D.dates?'· '+_emvRange(D):'')+'</b><button onclick="emvArcClose()" style="margin-left:auto;border:1.5px solid #1B5E5A;background:#fff;color:#1B5E5A;border-radius:8px;padding:5px 10px;font-weight:800;font-size:12.5px;cursor:pointer">← 지금 월초 물량</button></div>';
+   if(!D){root.innerHTML=top+'<div class="pb-empty">불러오는 중…</div>';return;}
+   if(!D.routes||!D.routes.length){root.innerHTML=top+'<div class="pb-empty">이 달 자료가 비어 있어요</div>';return;}
+   root.innerHTML=top+emvAllHtml().replace(/<div onclick="emvShow\('mine'\)"[\s\S]*?<\/div>/,'');emvFitTop();return;}
+  if(!EMV_D||!EMV_D.routes||!EMV_D.routes.length){ root.innerHTML=_uc+arc+'<div style="text-align:center;padding:44px 18px;color:#5a6b7a;font-size:15.5px;font-weight:700;line-height:1.7;">아직 공유된 월초 예상 물량이 없습니다.<br><span style="font-size:12.5px;color:#98a3af;font-weight:600;">관리자가 업로드하면 표시됩니다.</span></div>'; return; }
   var _eds=EMV_D.dates||[];
-  if(_eds.length){ var _last=emvFullDate(_eds[_eds.length-1]); if(_last){ var _t=new Date(); var _td=_t.getFullYear()+'-'+('0'+(_t.getMonth()+1)).slice(-2)+'-'+('0'+_t.getDate()).slice(-2); if(_td>_last){ root.innerHTML=_uc+'<div style="text-align:center;padding:44px 18px;color:#5a6b7a;font-size:15px;font-weight:700;line-height:1.7;">이번 월초 예상 물량 기간이 종료되었습니다.<br><span style="font-size:12.5px;color:#98a3af;font-weight:600;">다음 자료가 업로드되면 표시됩니다.</span></div>'; return; } } }
-  root.innerHTML=_uc+((EMV_VIEW==='mine')?emvMineHtml():emvAllHtml());
-  if(EMV_VIEW!=='mine'){ setTimeout(function(){ var b=document.getElementById('emv-bsc'), ti=document.getElementById('emv-tsc-in'); if(b&&ti){ var tbl=b.querySelector('table'); ti.style.width=((tbl?tbl.scrollWidth:b.scrollWidth))+'px'; } },60); }
+  if(_eds.length){ var _last=emvFullDate(_eds[_eds.length-1]); if(_last){ var _t=new Date(); var _td=_t.getFullYear()+'-'+('0'+(_t.getMonth()+1)).slice(-2)+'-'+('0'+_t.getDate()).slice(-2); if(_td>_last){ root.innerHTML=_uc+arc+'<div style="text-align:center;padding:44px 18px;color:#5a6b7a;font-size:15px;font-weight:700;line-height:1.7;">이번 월초 예상 물량 기간('+_emvRange(EMV_D)+')이 끝나 공유를 닫았어요.<br><span style="font-size:12.5px;color:#98a3af;font-weight:600;">'+(adm?'지난 자료는 위 보관함에서 달을 눌러 볼 수 있어요.':'다음 자료가 업로드되면 표시됩니다.')+'</span></div>'; return; } } }
+  root.innerHTML=_uc+arc+((EMV_VIEW==='mine')?emvMineHtml():emvAllHtml());
+  if(EMV_VIEW!=='mine')emvFitTop();
 }
+function emvFitTop(){ setTimeout(function(){ var b=document.getElementById('emv-bsc'), ti=document.getElementById('emv-tsc-in'); if(b&&ti){ var tbl=b.querySelector('table'); ti.style.width=((tbl?tbl.scrollWidth:b.scrollWidth))+'px'; } },60); }
 function emvAllHtml(){
   var ds=EMV_D.dates||[], rs=_emvSchedRegroup(EMV_D.routes||[]);
   var mn=Infinity,mx=-Infinity; rs.forEach(function(r){(r.q||[]).forEach(function(v){if(v<mn)mn=v;if(v>mx)mx=v;});});
@@ -25034,7 +25062,7 @@ h+=step('✅','기사가 열어서 확인',o&&o.at?hm(o.at):'아직 안 봄',!!(
 })();
 </script>
 <script>/* [s03] 빈칸 수정 */</script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='f3291ab80c';
+window.__TFB='7c408c75d8';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
