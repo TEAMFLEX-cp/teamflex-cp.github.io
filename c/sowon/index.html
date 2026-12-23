@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ko"><head><script>/* [co-shim] 업체 앱 사본 (sowon) — 원본 v1053 / 3333e72e */(function(){var CO='sowon',P='co.'+CO+':';window.TF_COMPANY=CO;window.__QO={url:'https://czpinyfirgvkhdfnvkls.supabase.co',key:'sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN'};window.TF_CO_BUILD='sowon/v1053/3333e72e';
+<!DOCTYPE html><html lang="ko"><head><script>/* [co-shim] 업체 앱 사본 (sowon) — 원본 v1054 / 508d965e */(function(){var CO='sowon',P='co.'+CO+':';window.TF_COMPANY=CO;window.__QO={url:'https://czpinyfirgvkhdfnvkls.supabase.co',key:'sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN'};window.TF_CO_BUILD='sowon/v1054/508d965e';
 try{var raw=window.localStorage;var keys=function(){var a=[];for(var i=0;i<raw.length;i++){var k=raw.key(i);if(k&&k.indexOf(P)===0)a.push(k);}return a;};
 var W={getItem:function(k){return raw.getItem(P+k);},setItem:function(k,v){return raw.setItem(P+k,String(v));},removeItem:function(k){return raw.removeItem(P+k);},clear:function(){keys().forEach(function(k){raw.removeItem(k);});},key:function(n){var a=keys();return n<a.length?a[n].slice(P.length):null;}};
 Object.defineProperty(W,'length',{get:function(){return keys().length;}});Object.defineProperty(window,'localStorage',{configurable:true,get:function(){return W;}});window.__CO_LS_OK=(window.localStorage===W);}catch(e){window.__CO_LS_OK=false;}
@@ -1518,7 +1518,7 @@ function _tfAskMaster(after){
 /* 자동로그인 된 폰 → 저장된 정보로 출입증 받기 (받기 전까지 서버 요청은 잠깐 대기) */
 var _tfBindRetry=0;
 /* [v991] 앱 버전 보고: 누가 아직 예전 버전을 쓰는지 서버에서 확인 → 모두 새 버전일 때만 잠금을 다시 켬 */
-var TF_APPV='v1053';
+var TF_APPV='v1054';
 /* [v992] 화면 위 이름 아래 줄에 버전 표시 (예: 관리자 · v992) */
 setInterval(function(){try{var h=document.getElementById('har');if(h&&!document.getElementById('tf-ver-tag')){var t=document.createElement('span');t.id='tf-ver-tag';t.textContent=TF_APPV;t.style.cssText='display:inline-block;margin-left:5px;font-size:10px;font-weight:800;opacity:.55;vertical-align:middle;white-space:nowrap';h.appendChild(t);}}catch(e){}},1500);
 function _tfReportVer(){try{if(!window.CU||!CU.name||!sbClient)return;var k='appver:'+CU.name;var v=JSON.stringify({v:TF_APPV,at:new Date().toISOString(),bound:!!(_tfBindSt&&_tfBindSt.ok),role:CU.role||''});
@@ -3758,9 +3758,27 @@ h+='<div class="ctc-bukbox"><div class="ctc-sttl">택배기사 위·수탁 계�
     '.ctc-agree{border:1px solid #999;background:#fafafa;padding:10px 12px;margin:11px 0;page-break-inside:avoid}.ctc-agree .q{font-size:10.5pt;color:#222;margin-bottom:5px;font-weight:600}'+
     '.ctc-sigblock{page-break-inside:avoid;break-inside:avoid}'+
     '.ctc-bukbox{page-break-inside:avoid;break-inside:avoid}'
+
+  function _ctBadgePrint(body){/*[s57] 배넘버 서류: 서류 1장 = A4 1장*/
+    var css='@page{size:A4;margin:0}html,body{margin:0;padding:0;background:#fff}'+
+      '.bpg{width:210mm;height:296.5mm;padding:11mm 15mm;box-sizing:border-box;overflow:hidden;page-break-after:always;break-after:page;position:relative;background:#fff}'+
+      '.bpg:last-child{page-break-after:auto;break-after:auto}.bpg-in{width:180mm}'+
+      '@media screen{body{background:#8a8f98;padding:10px 0}.bpg{margin:0 auto 10px;box-shadow:0 2px 10px rgba(0,0,0,.35)}}';
+    var js='(function(){var src=document.querySelector(".ctc-paper");if(!src)return;var groups=[[]];[].slice.call(src.childNodes).forEach(function(n){if(n.nodeType===1&&/page-break-before:\\s*always/.test(n.getAttribute("style")||"")&&!n.textContent.trim()){groups.push([]);return;}groups[groups.length-1].push(n);});'+
+      'var box=document.createElement("div");groups.forEach(function(g){if(!g.some(function(n){return n.nodeType===1||String(n.textContent||"").trim();}))return;var pg=document.createElement("div");pg.className="bpg";var inn=document.createElement("div");inn.className="ctc-paper bpg-in";g.forEach(function(n){inn.appendChild(n);});pg.appendChild(inn);box.appendChild(pg);});'+
+      'src.parentNode.replaceChild(box,src);'+
+      'function fit(){[].forEach.call(document.querySelectorAll(".bpg"),function(pg){var inn=pg.firstChild;inn.style.zoom="";inn.style.width="";var W=pg.clientWidth-parseFloat(getComputedStyle(pg).paddingLeft)-parseFloat(getComputedStyle(pg).paddingRight),H=pg.clientHeight-parseFloat(getComputedStyle(pg).paddingTop)-parseFloat(getComputedStyle(pg).paddingBottom);'+
+      'var k=1;for(var i=0;i<4;i++){var h=inn.scrollHeight*k,w=inn.scrollWidth*k;if(h<=H+1&&w<=W+12)break;k=Math.max(0.6,k*Math.min(H/h,w>W+12?W/w:1)*0.995);inn.style.width=(W/k)+"px";inn.style.zoom=k;}pg.setAttribute("data-k",k.toFixed(3));});}'+
+      'fit();window.__bpgFit=fit;})();';
+    var html='<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title> </title><style>'+PRINTCSS+'</style><style>'+css+'</style></head><body>'+body+
+      '<'+'script>'+js+'window.onload=function(){try{if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){window.__bpgFit&&__bpgFit();});}catch(e){}setTimeout(function(){try{window.__bpgFit&&__bpgFit();window.focus();window.print();}catch(e){}},600);};<'+'/script></body></html>';
+    var w=window.open('','_blank');
+    if(!w){alert('팝업이 차단되어 PDF 창을 열 수 없습니다.\\n브라우저 설정에서 팝업을 허용한 뒤 다시 눌러주세요.');return;}
+    w.document.open();w.document.write(html);w.document.close();
+  }
   function ctPdf(){
     if(!LASTD){toast('먼저 계약서를 여세요');return;}
-    var body=docHTML(LASTD,'done');
+    var body=docHTML(LASTD,'done');if(S.kind==='badge')return _ctBadgePrint(body);/*[s57]*/
     var html='<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+(LASTNAME||'계약서')+'</title><style>'+PRINTCSS+'</style><style id="navbadgecolor">#ni-pb .nv-num{background:#3949ab!important}#ni-rq .nv-num{background:#e53935!important}</style></head><body>'+body+'<'+'script>window.onload=function(){setTimeout(function(){try{window.focus();window.print();}catch(e){}},400);};<'+'/script></body></html>';
     var w=window.open('','_blank');
     if(!w){alert('팝업이 차단되어 PDF 창을 열 수 없습니다.\\n브라우저 설정에서 팝업을 허용한 뒤 다시 눌러주세요.');return;}
@@ -25506,7 +25524,7 @@ document.addEventListener('DOMContentLoaded',wrap);setTimeout(wrap,1500);
 window._coApprovers=async function(fallback){try{var r=await sbClient.from('drivers').select('name,role,status').in('role',['leader','admin']);var s={};(r.data||[]).forEach(function(d){if(d.name&&d.status!=='rejected')s[d.name]=1;});var a=Object.keys(s);return a.length?a:(fallback||[]);}catch(e){return fallback||[];}};
 })();
 </script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='5f837c5f8b';
+window.__TFB='e26cadd9a4';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
