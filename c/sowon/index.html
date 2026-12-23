@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ko"><head><script>/* [co-shim] 업체 앱 사본 (sowon) — 원본 v1044 / 49874f46 */(function(){var CO='sowon',P='co.'+CO+':';window.TF_COMPANY=CO;window.__QO={url:'https://czpinyfirgvkhdfnvkls.supabase.co',key:'sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN'};window.TF_CO_BUILD='sowon/v1044/49874f46';
+<!DOCTYPE html><html lang="ko"><head><script>/* [co-shim] 업체 앱 사본 (sowon) — 원본 v1045 / 13588a98 */(function(){var CO='sowon',P='co.'+CO+':';window.TF_COMPANY=CO;window.__QO={url:'https://czpinyfirgvkhdfnvkls.supabase.co',key:'sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN'};window.TF_CO_BUILD='sowon/v1045/13588a98';
 try{var raw=window.localStorage;var keys=function(){var a=[];for(var i=0;i<raw.length;i++){var k=raw.key(i);if(k&&k.indexOf(P)===0)a.push(k);}return a;};
 var W={getItem:function(k){return raw.getItem(P+k);},setItem:function(k,v){return raw.setItem(P+k,String(v));},removeItem:function(k){return raw.removeItem(P+k);},clear:function(){keys().forEach(function(k){raw.removeItem(k);});},key:function(n){var a=keys();return n<a.length?a[n].slice(P.length):null;}};
 Object.defineProperty(W,'length',{get:function(){return keys().length;}});Object.defineProperty(window,'localStorage',{configurable:true,get:function(){return W;}});window.__CO_LS_OK=(window.localStorage===W);}catch(e){window.__CO_LS_OK=false;}
@@ -1518,7 +1518,7 @@ function _tfAskMaster(after){
 /* 자동로그인 된 폰 → 저장된 정보로 출입증 받기 (받기 전까지 서버 요청은 잠깐 대기) */
 var _tfBindRetry=0;
 /* [v991] 앱 버전 보고: 누가 아직 예전 버전을 쓰는지 서버에서 확인 → 모두 새 버전일 때만 잠금을 다시 켬 */
-var TF_APPV='v1044';
+var TF_APPV='v1045';
 /* [v992] 화면 위 이름 아래 줄에 버전 표시 (예: 관리자 · v992) */
 setInterval(function(){try{var h=document.getElementById('har');if(h&&!document.getElementById('tf-ver-tag')){var t=document.createElement('span');t.id='tf-ver-tag';t.textContent=TF_APPV;t.style.cssText='display:inline-block;margin-left:5px;font-size:10px;font-weight:800;opacity:.55;vertical-align:middle;white-space:nowrap';h.appendChild(t);}}catch(e){}},1500);
 function _tfReportVer(){try{if(!window.CU||!CU.name||!sbClient)return;var k='appver:'+CU.name;var v=JSON.stringify({v:TF_APPV,at:new Date().toISOString(),bound:!!(_tfBindSt&&_tfBindSt.ok),role:CU.role||''});
@@ -20027,15 +20027,16 @@ window._raOpen=window._raOpen||false;window._raData=null;
 function _raEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function _raWd(d){return ['일','월','화','수','목','금','토'][new Date(d+'T12:00:00+09:00').getDay()];}
 function _raDs(d){return (+d.slice(5,7))+'/'+(+d.slice(8,10))+'('+_raWd(d)+')';}
+/*[s48]*/function _raBase(n,suf){n=String(n||'').trim();suf=String(suf||'').trim();if(suf&&n.length>suf.length&&n.toUpperCase().slice(-suf.length)===suf.toUpperCase())n=n.slice(0,-suf.length).trim();var m=n.match(/^(.*[\uac00-\ud7a3])\s*[A-Da-d]{1,4}$/);return (m?m[1]:n).trim();}
 function _raMeName(){try{if(typeof _lpMeName==='function')return _lpMeName();}catch(e){}return (CU&&CU.name)||'';}
 async function _raGetCfg(){var r=await sbClient.from('app_settings').select('value').eq('key','cb_ret_auto').maybeSingle();var v=r&&r.data&&r.data.value;if(typeof v==='string'){try{v=JSON.parse(v);}catch(e){v=null;}}v=v||{};if(v.on===undefined)v.on=true;if(v.teams===undefined)v.teams=true;v.camps=v.camps||{};v.skips=v.skips||{};v.ignore=v.ignore||{};return v;}
 async function _raSaveCfg(fn){var v=await _raGetCfg();fn(v);await sbClient.from('app_settings').upsert({key:'cb_ret_auto',value:JSON.stringify(v)},{onConflict:'key'});return v;}
 function _raRetCamps(){var K=window._cbKinds||{},o={};Object.keys(K).forEach(function(k){var m=String(k).match(/(\d+)\s*캠프/);if(m&&(K[k]||[]).indexOf('ret')>=0)o[m[1]]=k;});return o;}
 async function _raLoad(){if(!sbClient)return;window._raAt=Date.now();try{try{if(typeof _rrLoadNow==='function')await _rrLoadNow();}catch(e){}if(!window._cbKinds){try{await _cbLoadCfg(true);}catch(e){}}
   var cfg=await _raGetCfg(),adm=_cbIsAdm(),me=_raMeName(),today=todStr();var rc=_raRetCamps();
-  var q=sbClient.from('weekly_schedules').select('driver_name,work_date,route').gte('work_date',_ymdAdd(today,-45)).lte('work_date',_ymdAdd(today,14)).limit(20000);if(!adm)q=q.eq('driver_name',me);
+  var q=sbClient.from('weekly_schedules').select('driver_name,drv_suffix,work_date,route').gte('work_date',_ymdAdd(today,-45)).lte('work_date',_ymdAdd(today,14)).limit(20000);if(!adm)q=q.like('driver_name',me+'%');
   var r=await q;var rows=(r&&r.data)||[];var by={};
-  rows.forEach(function(x){var n=String(x.driver_name||'').trim(),d=String(x.work_date).slice(0,10);if(!n||!x.route||cfg.ignore[n+'|'+d])return;var c='';try{c=_rrCampKey(x.route,d);}catch(e){}if(!c||c==='?')return;(by[n]=by[n]||{});(by[n][d]=by[n][d]||{})[c]=1;});
+  rows.forEach(function(x){var n=_raBase(x.driver_name,x.drv_suffix),d=String(x.work_date).slice(0,10);if(!adm&&n!==_raBase(me))return;if(!n||!x.route||cfg.ignore[n+'|'+d])return;var c='';try{c=_rrCampKey(x.route,d);}catch(e){}if(!c||c==='?')return;(by[n]=by[n]||{});(by[n][d]=by[n][d]||{})[c]=1;});
   function pick(o){return o['6']?'6':(o['8']?'8':Object.keys(o).sort()[0]);}
   var ev=[];Object.keys(by).forEach(function(n){var ds=Object.keys(by[n]).sort(),pc=null,pd=null;ds.forEach(function(d){var c=pick(by[n][d]);if(pc!==null&&c!==pc&&d>today&&rc[c]&&cfg.camps[rc[c]]!==false)ev.push({n:n,d:d,c:c,pc:pc,pd:pd,camp:rc[c],skip:!!cfg.skips[n+'|'+d]});pc=c;pd=d;});});
   ev.sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:(a.n<b.n?-1:1);});
@@ -25263,7 +25264,7 @@ document.addEventListener('DOMContentLoaded',wrap);setTimeout(wrap,1500);
 window._coApprovers=async function(fallback){try{var r=await sbClient.from('drivers').select('name,role,status').in('role',['leader','admin']);var s={};(r.data||[]).forEach(function(d){if(d.name&&d.status!=='rejected')s[d.name]=1;});var a=Object.keys(s);return a.length?a:(fallback||[]);}catch(e){return fallback||[];}};
 })();
 </script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='25aa72cace';
+window.__TFB='7c0962d43b';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
