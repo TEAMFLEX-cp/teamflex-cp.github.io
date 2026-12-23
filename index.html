@@ -1484,7 +1484,7 @@ function _tfAskMaster(after){
 /* 자동로그인 된 폰 → 저장된 정보로 출입증 받기 (받기 전까지 서버 요청은 잠깐 대기) */
 var _tfBindRetry=0;
 /* [v991] 앱 버전 보고: 누가 아직 예전 버전을 쓰는지 서버에서 확인 → 모두 새 버전일 때만 잠금을 다시 켬 */
-var TF_APPV='v1052';
+var TF_APPV='v1053';
 /* [v992] 화면 위 이름 아래 줄에 버전 표시 (예: 관리자 · v992) */
 setInterval(function(){try{var h=document.getElementById('har');if(h&&!document.getElementById('tf-ver-tag')){var t=document.createElement('span');t.id='tf-ver-tag';t.textContent=TF_APPV;t.style.cssText='display:inline-block;margin-left:5px;font-size:10px;font-weight:800;opacity:.55;vertical-align:middle;white-space:nowrap';h.appendChild(t);}}catch(e){}},1500);
 function _tfReportVer(){try{if(!window.CU||!CU.name||!sbClient)return;var k='appver:'+CU.name;var v=JSON.stringify({v:TF_APPV,at:new Date().toISOString(),bound:!!(_tfBindSt&&_tfBindSt.ok),role:CU.role||''});
@@ -4583,7 +4583,7 @@ var SFE_DEF_GUIDE=[
 '9. 수료되면 **수료증을 저장(또는 캡처)** 해서, 이 화면 아래 **[수료증 올리기]** 로 제출해 주세요.'
 ].join('\n');
 function sfeEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function sfeCo(){try{if(window.CO_NAME)return window.CO_NAME;if((window.TF_COMPANY||'teamflex')==='teamflex')return '팀플렉스 주식회사';var m=document.querySelector('meta[name=apple-mobile-web-app-title]');return (m&&m.content)||'우리 회사';}catch(e){return '우리 회사';}}
+function sfeCo(){try{if(window.CO_NAME)return window.CO_NAME;if((window.TF_COMPANY||'teamflex')==='teamflex')return '팀플렉스'+' 주식회사';/*[s56]*/var m=document.querySelector('meta[name=apple-mobile-web-app-title]');return (m&&m.content)||'우리 회사';}catch(e){return '우리 회사';}}
 async function sfeGet(k,d){try{var r=await sbClient.from('app_settings').select('value').eq('key',k).maybeSingle();var v=r&&r.data&&r.data.value;if(typeof v==='string')v=JSON.parse(v);return v||d;}catch(e){return d;}}
 async function sfePut(k,v){await sbClient.from('app_settings').upsert({key:k,value:JSON.stringify(v)},{onConflict:'key'});}
 async function sfeLoad(){SFE.cfg=await sfeGet('safety_edu',{on:false,title:'2026년 안전보건교육',deadline:'',guide:SFE_DEF_GUIDE,files:[],round:'2026'});
@@ -25213,7 +25213,7 @@ h+=step('✅','기사가 열어서 확인',o&&o.at?hm(o.at):'아직 안 봄',!!(
 })();
 </script>
 <script>/* [s03] 빈칸 수정 */</script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='e87b4890d1';
+window.__TFB='dbd872e8bf';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
