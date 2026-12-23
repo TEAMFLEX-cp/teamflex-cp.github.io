@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ko"><head><script>/* [co-shim] 업체 앱 사본 (sowon) — 원본 v1043 / ecfa2d05 */(function(){var CO='sowon',P='co.'+CO+':';window.TF_COMPANY=CO;window.__QO={url:'https://czpinyfirgvkhdfnvkls.supabase.co',key:'sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN'};window.TF_CO_BUILD='sowon/v1043/ecfa2d05';
+<!DOCTYPE html><html lang="ko"><head><script>/* [co-shim] 업체 앱 사본 (sowon) — 원본 v1044 / 49874f46 */(function(){var CO='sowon',P='co.'+CO+':';window.TF_COMPANY=CO;window.__QO={url:'https://czpinyfirgvkhdfnvkls.supabase.co',key:'sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN'};window.TF_CO_BUILD='sowon/v1044/49874f46';
 try{var raw=window.localStorage;var keys=function(){var a=[];for(var i=0;i<raw.length;i++){var k=raw.key(i);if(k&&k.indexOf(P)===0)a.push(k);}return a;};
 var W={getItem:function(k){return raw.getItem(P+k);},setItem:function(k,v){return raw.setItem(P+k,String(v));},removeItem:function(k){return raw.removeItem(P+k);},clear:function(){keys().forEach(function(k){raw.removeItem(k);});},key:function(n){var a=keys();return n<a.length?a[n].slice(P.length):null;}};
 Object.defineProperty(W,'length',{get:function(){return keys().length;}});Object.defineProperty(window,'localStorage',{configurable:true,get:function(){return W;}});window.__CO_LS_OK=(window.localStorage===W);}catch(e){window.__CO_LS_OK=false;}
@@ -1518,7 +1518,7 @@ function _tfAskMaster(after){
 /* 자동로그인 된 폰 → 저장된 정보로 출입증 받기 (받기 전까지 서버 요청은 잠깐 대기) */
 var _tfBindRetry=0;
 /* [v991] 앱 버전 보고: 누가 아직 예전 버전을 쓰는지 서버에서 확인 → 모두 새 버전일 때만 잠금을 다시 켬 */
-var TF_APPV='v1043';
+var TF_APPV='v1044';
 /* [v992] 화면 위 이름 아래 줄에 버전 표시 (예: 관리자 · v992) */
 setInterval(function(){try{var h=document.getElementById('har');if(h&&!document.getElementById('tf-ver-tag')){var t=document.createElement('span');t.id='tf-ver-tag';t.textContent=TF_APPV;t.style.cssText='display:inline-block;margin-left:5px;font-size:10px;font-weight:800;opacity:.55;vertical-align:middle;white-space:nowrap';h.appendChild(t);}}catch(e){}},1500);
 function _tfReportVer(){try{if(!window.CU||!CU.name||!sbClient)return;var k='appver:'+CU.name;var v=JSON.stringify({v:TF_APPV,at:new Date().toISOString(),bound:!!(_tfBindSt&&_tfBindSt.ok),role:CU.role||''});
@@ -20021,6 +20021,57 @@ function _cbPv(){var job=window._cbJob,w=_cbWbs(window._cbRaw||''),uid=_cbUid(),
   h+=r('모바일 캠프',rqEsc(window._cbMc||'본캠프'));
   if(w.length>1)h+='<div style="margin-top:6px;font-size:11.5px;color:#6a1b9a">※ 송장 '+w.length+'건 → 서베이 '+w.length+'번 각각 제출돼요</div>';
   return h;}
+
+/* ═══ [s47] 반품 송장 자동 요청 카드 ═══ */
+window._raOpen=window._raOpen||false;window._raData=null;
+function _raEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function _raWd(d){return ['일','월','화','수','목','금','토'][new Date(d+'T12:00:00+09:00').getDay()];}
+function _raDs(d){return (+d.slice(5,7))+'/'+(+d.slice(8,10))+'('+_raWd(d)+')';}
+function _raMeName(){try{if(typeof _lpMeName==='function')return _lpMeName();}catch(e){}return (CU&&CU.name)||'';}
+async function _raGetCfg(){var r=await sbClient.from('app_settings').select('value').eq('key','cb_ret_auto').maybeSingle();var v=r&&r.data&&r.data.value;if(typeof v==='string'){try{v=JSON.parse(v);}catch(e){v=null;}}v=v||{};if(v.on===undefined)v.on=true;if(v.teams===undefined)v.teams=true;v.camps=v.camps||{};v.skips=v.skips||{};v.ignore=v.ignore||{};return v;}
+async function _raSaveCfg(fn){var v=await _raGetCfg();fn(v);await sbClient.from('app_settings').upsert({key:'cb_ret_auto',value:JSON.stringify(v)},{onConflict:'key'});return v;}
+function _raRetCamps(){var K=window._cbKinds||{},o={};Object.keys(K).forEach(function(k){var m=String(k).match(/(\d+)\s*캠프/);if(m&&(K[k]||[]).indexOf('ret')>=0)o[m[1]]=k;});return o;}
+async function _raLoad(){if(!sbClient)return;window._raAt=Date.now();try{try{if(typeof _rrLoadNow==='function')await _rrLoadNow();}catch(e){}if(!window._cbKinds){try{await _cbLoadCfg(true);}catch(e){}}
+  var cfg=await _raGetCfg(),adm=_cbIsAdm(),me=_raMeName(),today=todStr();var rc=_raRetCamps();
+  var q=sbClient.from('weekly_schedules').select('driver_name,work_date,route').gte('work_date',_ymdAdd(today,-45)).lte('work_date',_ymdAdd(today,14)).limit(20000);if(!adm)q=q.eq('driver_name',me);
+  var r=await q;var rows=(r&&r.data)||[];var by={};
+  rows.forEach(function(x){var n=String(x.driver_name||'').trim(),d=String(x.work_date).slice(0,10);if(!n||!x.route||cfg.ignore[n+'|'+d])return;var c='';try{c=_rrCampKey(x.route,d);}catch(e){}if(!c||c==='?')return;(by[n]=by[n]||{});(by[n][d]=by[n][d]||{})[c]=1;});
+  function pick(o){return o['6']?'6':(o['8']?'8':Object.keys(o).sort()[0]);}
+  var ev=[];Object.keys(by).forEach(function(n){var ds=Object.keys(by[n]).sort(),pc=null,pd=null;ds.forEach(function(d){var c=pick(by[n][d]);if(pc!==null&&c!==pc&&d>today&&rc[c]&&cfg.camps[rc[c]]!==false)ev.push({n:n,d:d,c:c,pc:pc,pd:pd,camp:rc[c],skip:!!cfg.skips[n+'|'+d]});pc=c;pd=d;});});
+  ev.sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:(a.n<b.n?-1:1);});
+  var st=null;try{var s2=await sbClient.from('app_settings').select('value').eq('key','cb_ret_state').maybeSingle();st=s2&&s2.data&&s2.data.value;if(typeof st==='string')st=JSON.parse(st);}catch(e){}
+  window._raData={cfg:cfg,ev:ev,rc:rc,st:st,me:me,adm:adm};}catch(e){window._raData={err:String(e&&e.message||e)};}
+  _raPaint();}
+function _raToggle(){window._raOpen=!window._raOpen;_raPaint();}
+async function _raSkip(n,d){await _raSaveCfg(function(v){var k=n+'|'+d;if(v.skips[k])delete v.skips[k];else v.skips[k]=1;});_raLoad();}
+async function _raSet(k){await _raSaveCfg(function(v){v[k]=!v[k];});_raLoad();}
+async function _raCamp(c){await _raSaveCfg(function(v){v.camps[c]=(v.camps[c]===false);});_raLoad();}
+function _raSw(on,fn){return '<div onclick="'+fn+'" style="width:42px;height:24px;border-radius:12px;background:'+(on?'#43a047':'#cfd8dc')+';position:relative;cursor:pointer;flex:none"><span style="position:absolute;top:3px;left:'+(on?21:3)+'px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s"></span></div>';}
+function _raPaint(){var el=document.getElementById('cb-ra');if(!el)return;var D=window._raData;
+  var box='background:#fff;border-radius:14px;margin-bottom:10px;border:2px solid #43a047;overflow:hidden';
+  if(!D){el.innerHTML='<div style="'+box+';padding:11px 13px;font-size:13px;color:#2e7d32;font-weight:800">🧾 반품 송장 자동 요청 · 불러오는 중…</div>';return;}
+  if(D.err){el.innerHTML='';return;}
+  var cfg=D.cfg,on=cfg.on!==false,open=window._raOpen,it='border:1px solid #eceff7;border-radius:11px;padding:9px 11px;margin-top:6px;display:flex;gap:8px;align-items:center;font-size:13px;flex-wrap:wrap';
+  var sk='margin-left:auto;border:1.5px solid #ef9a9a;background:#fff;color:#c62828;border-radius:8px;padding:4px 9px;font-weight:800;font-size:12px;cursor:pointer';
+  var hd,bd='';var pl='<span style="background:'+(on?'#2e7d32':'#90a4ae')+';color:#fff;border-radius:9px;padding:1px 8px;font-size:11px;white-space:nowrap">'+(on?'자동':'꺼짐')+'</span>';
+  if(!D.adm){var mine=D.ev.filter(function(e){return e.n===D.me;}),nx=on?mine.filter(function(e){return !e.skip;})[0]:null;
+   hd='🧾 반품 송장 자동 요청 '+pl+'<span style="font-weight:700;font-size:12.5px;color:#33691e;white-space:nowrap">'+(nx?'다음 '+_raDs(nx.d)+' '+nx.c+'캠프 00시':'예정 없음')+'</span>';
+   bd+=nx?'<div style="border-radius:11px;padding:10px 12px;font-size:13.5px;background:#f1f8e9;color:#1b5e20">✅ <b>'+_raDs(nx.d)+' '+nx.c+'캠프</b> 근무 — 그날 <b>00시에 자동 요청</b>돼요.</div>':'<div style="border-radius:11px;padding:10px 12px;font-size:13px;background:#f6f7fb;color:#5c6378">'+(on?'2주 안에 반품 송장이 필요한 캠프로 바뀌는 근무가 없어요.':'관리자가 자동 신청을 꺼 두었어요.')+'</div>';
+   if(on)mine.slice(0,3).forEach(function(e){bd+='<div style="'+it+(e.skip?';opacity:.7':'')+'"><span>📅 <b>'+_raDs(e.d)+'</b> '+e.c+'캠프 · 캠프 변경 '+e.pc+'→'+e.c+(e.skip?' · 이번엔 안 보냄':'')+'</span><button style="'+sk+(e.skip?';border-color:#a5d6a7;color:#2e7d32':'')+'" onclick="_raSkip(\''+_raEsc(e.n)+'\',\''+e.d+'\')">'+(e.skip?'다시 보내기':'이번엔 안 보내기')+'</button></div>';});
+   var st=D.st;if(st&&st.posted_at&&(st.ok||[]).indexOf(D.me)>=0)bd+='<div style="'+it+'"><span>🧾 반품 송장 출력 · '+_raDs(st.date)+'</span><span style="margin-left:auto;color:#1565c0;font-weight:900">✅ 00:00 제출 · 팀즈 공유</span></div>';
+   bd+='<div style="font-size:11.5px;color:#7a8199;margin-top:6px">본인 것만 보여요 · 매일 밤 23:00에 내일 스케줄을 확인해서 00:00에 서베이 제출 → 캠프 팀즈 방에 공유</div>';}
+  else{var tom=_ymdAdd(todStr(),1),tn=D.ev.filter(function(e){return e.d===tom&&!e.skip;}).length;
+   hd='🧾 반품 송장 자동 요청 '+pl+'<span style="font-weight:700;font-size:12.5px;color:#33691e;white-space:nowrap">내일 '+tn+'명</span>';
+   var row='display:flex;align-items:center;gap:10px;background:#f6f7fb;border-radius:11px;padding:9px 11px;margin-bottom:7px';
+   bd+='<div style="'+row+'">'+_raSw(on,"_raSet('on')")+'<div><b>캠프 변경 자동 신청</b><div style="font-size:11.5px;color:#7a8199">한 번 켜면 매일 23:00에 내일 스케줄 확인 → 00:00 서베이 제출</div></div></div>';
+   bd+='<div style="'+row+'">'+_raSw(cfg.teams!==false,"_raSet('teams')")+'<div><b>팀즈 캠프 방에 공유</b><div style="font-size:11.5px;color:#7a8199">서베이 제출이 끝나면 캠프별로 한 번에 글을 올려요</div></div></div>';
+   var ks=Object.keys(D.rc).sort();bd+='<div style="'+row+';flex-wrap:wrap"><b style="width:100%">대상 캠프 <span style="font-weight:600;font-size:11.5px;color:#7a8199">(서베이에 반품 송장 출력이 있는 캠프만 나와요)</span></b>'+(ks.length?ks.map(function(c){var k=D.rc[c],v=cfg.camps[k]!==false;return '<label style="display:flex;align-items:center;gap:5px;font-weight:800;font-size:13px;cursor:pointer"><input type="checkbox" '+(v?'checked':'')+' onchange="_raCamp(\''+_raEsc(k)+'\')" style="width:18px;height:18px">'+c+'캠프</label>';}).join(''):'<span style="font-size:12.5px;color:#c62828">서베이에 반품 송장 출력 항목이 있는 캠프가 아직 없어요</span>')+'</div>';
+   var ups={};D.ev.forEach(function(e){(ups[e.d+'|'+e.c]=ups[e.d+'|'+e.c]||{d:e.d,c:e.c,w:[]}).w.push(e);});var L=Object.keys(ups).sort().slice(0,8).map(function(k){return ups[k];});
+   bd+='<table style="width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px"><tr><th style="text-align:left;color:#5c6378;font-size:11.5px;padding:6px 4px">날짜</th><th style="text-align:left;color:#5c6378;font-size:11.5px">캠프</th><th style="text-align:left;color:#5c6378;font-size:11.5px">기사 (이전 캠프 · 마지막 근무) — 누르면 그날만 빼기</th></tr>'+
+    (L.length?L.map(function(g){return '<tr style="border-top:1px solid #eceff7"><td style="padding:7px 4px"><b>'+_raDs(g.d)+'</b></td><td>'+g.c+'캠프</td><td>'+g.w.map(function(e){var id='';try{id=_rqDrvIdOf(e.n)||'';}catch(_){}return '<span onclick="_raSkip(\''+_raEsc(e.n)+'\',\''+e.d+'\')" style="cursor:pointer;'+(e.skip?'text-decoration:line-through;color:#9e9e9e':'')+'">'+_raEsc(e.n)+' <span style="color:#7a8199">'+_raEsc(id)+'</span> ['+e.pc+'캠프 '+(+e.pd.slice(5,7))+'/'+(+e.pd.slice(8,10))+']</span>';}).join('<br>')+'</td></tr>';}).join(''):'<tr><td colspan="3" style="color:#9e9e9e;padding:8px 4px">2주 안에 대상 없음</td></tr>')+'</table>';
+   var st=D.st;if(st&&st.date)bd+='<div style="font-size:11.5px;color:#7a8199;margin-top:6px">최근 처리: '+_raDs(st.date)+(st.posted_at?' · 제출 '+((st.ok||[]).length)+'건'+((st.fail||[]).length?' · 실패 '+st.fail.join(', '):'')+' · 팀즈 '+Object.keys(st.posts||{}).length+'건':(st.submitted_at?' · 제출 중':' · 예약됨 '+(st.plan||[]).length+'명'))+'</div>';}
+  el.innerHTML='<div style="'+box+'"><div onclick="_raToggle()" style="display:flex;align-items:center;gap:8px;padding:11px 13px;cursor:pointer;font-weight:900;font-size:14px;color:#1b5e20;flex-wrap:wrap">'+hd+'<span style="margin-left:auto;color:#2e7d32;font-size:12.5px">'+(open?'접기 ▲':'펼치기 ▼')+'</span></div>'+(open?'<div style="padding:0 13px 13px">'+bd+'</div>':'')+'</div>';}
+
 function rqCbForm(){
   if(!document.getElementById('rq-css'))document.head.insertAdjacentHTML('beforeend',_rqCSS);
   if(!window._cbCfg){_cbLoadCfg().then(function(){if(_rqTab==='chaebun')rqRenderBody();});}
@@ -20028,12 +20079,13 @@ function rqCbForm(){
   var mcs=cc.mc||['본캠프'];if(mcs.indexOf(window._cbMc)<0)window._cbMc=mcs[0];
   var uid=_cbUid();var noLink=!!window._cbCfg&&!cc.url;
   /* [s06] */var _kd=(window._cbKinds&&window._cbKinds[camp])||null,_retOk=!_kd||!_kd.length||_kd.indexOf('ret')>=0;if(!_retOk&&job==='ret'){window._cbJob=job='chae';}
-  var h='<div style="background:#ede7f6;border:1px solid #b39ddb;border-radius:10px;padding:6px 8px 6px 10px;margin-bottom:8px;display:flex;align-items:center;gap:6px;font-size:clamp(11px,3.2vw,12.5px);color:#4527a0;font-weight:700;white-space:nowrap"><span style="overflow:hidden;text-overflow:ellipsis;min-width:0">🧾 입력만 하면 서버가 쿠팡 서베이에 대신 제출</span>'+(adm?'<button onclick="cbCfgOpen()" style="margin-left:auto;flex-shrink:0;border:1.5px solid #9575cd;background:#fff;color:#4527a0;border-radius:8px;padding:4px 9px;font-weight:800;font-size:12px;cursor:pointer">⚙️ 링크</button>':'')+'</div>';
+  setTimeout(function(){_raPaint();if(!window._raBusy&&(!window._raData||Date.now()-(window._raAt||0)>120000)){window._raBusy=1;_raLoad().then(function(){window._raBusy=0;});}},30);/*[s47]*/
+  var h='<div id="cb-ra"></div>'+'<div style="background:#ede7f6;border:1px solid #b39ddb;border-radius:10px;padding:6px 8px 6px 10px;margin-bottom:8px;display:flex;align-items:center;gap:6px;font-size:clamp(11px,3.2vw,12.5px);color:#4527a0;font-weight:700;white-space:nowrap"><span style="overflow:hidden;text-overflow:ellipsis;min-width:0">🧾 입력만 하면 서버가 쿠팡 서베이에 대신 제출</span>'+(adm?'<button onclick="cbCfgOpen()" style="margin-left:auto;flex-shrink:0;border:1.5px solid #9575cd;background:#fff;color:#4527a0;border-radius:8px;padding:4px 9px;font-weight:800;font-size:12px;cursor:pointer">⚙️ 링크</button>':'')+'</div>';
   if(noLink)h+='<div style="background:#fff3e0;border:1.5px solid #ffb74d;border-radius:10px;padding:9px 11px;margin-bottom:8px;font-size:12.5px;color:#e65100;font-weight:700">⚠️ '+_cbCampLb(camp)+' 서베이 링크가 아직 없어요'+(adm?' — 위 ⚙️ 링크에서 넣어주세요':' — 관리자에게 문의해 주세요')+'</div>';
   function jc(v,t){var on=job===v;return '<div onclick="cbSetJob(\''+v+'\')" style="flex:1;text-align:center;padding:10px 4px;border-radius:10px;font-weight:800;font-size:13.5px;cursor:pointer;border:2px solid '+(on?'#5e35b1':'#d1c4e9')+';background:'+(on?'#5e35b1':'#fff')+';color:'+(on?'#fff':'#5e35b1')+'">'+t+'</div>';}
   h+='<div class="rq-card"><div style="display:flex;gap:8px;margin-bottom:10px">'+jc('chae','🔢 채번 요청')+(_retOk?jc('ret','🧾 반품 송장 출력'):'<div onclick="alert(\'이 캠프의 쿠팡 설문에는 반품 송장 출력 항목이 없어요.\\n(채번 요청만 받는 설문으로 바뀌었어요)\')" style="flex:1;text-align:center;padding:6px 4px;border-radius:10px;font-weight:800;font-size:12.5px;border:2px dashed #d7d2e6;background:#f5f4f8;color:#a9a3bd;line-height:1.25">🧾 반품 송장 출력<br><span style="font-size:10.5px;font-weight:700">이 캠프 설문에 없음</span></div>')+'</div>';
-  h+=_rqBcChips('cb')+'<label class="rq-label">📋 송장번호'+(job==='chae'?'<span class="rq-req">필수</span>':' <span style="color:#999;font-weight:600">(선택)</span>')+'</label>';
-  h+='<textarea id="rq-cb-in" class="rq-paste" oninput="cbInput()" style="min-height:60px" placeholder="송장번호를 붙여넣거나 바코드로 찍어주세요&#10;여러 건이면 줄바꿈으로 넣어도 돼요">'+escQ(window._cbRaw||'')+'</textarea>';
+  h+=_rqBcChips('cb').replace(/<div onclick="rqBcChip\('cb'\)"[^>]*>📷 바코드 인식<\/div>/,'')+'<label class="rq-label">📋 송장번호'/*[s47]*/+(job==='chae'?'<span class="rq-req">필수</span>':' <span style="color:#999;font-weight:600">(선택)</span>')+'</label>';
+  h+='<textarea id="rq-cb-in" class="rq-paste" oninput="cbInput()" style="min-height:60px" placeholder="송장번호를 붙여넣어 주세요&#10;여러 건이면 줄바꿈으로 넣어도 돼요">'+escQ(window._cbRaw||'')+'</textarea>';
   h+='<div id="rq-cb-cnt" style="background:#f3e5f5;border-radius:8px;padding:7px;text-align:center;font-size:12.5px;color:#4a148c;margin-bottom:10px">'+_cbCntHtml(w)+'</div>';
   if(job==='chae'){var q=Math.max(1,parseInt(window._cbQty)||1);var sb='width:40px;height:38px;border-radius:10px;border:1.5px solid #9575cd;background:#fff;color:#4527a0;font-size:20px;font-weight:900;cursor:pointer';
     h+='<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><span class="rq-label" style="margin:0;flex:1">🔢 채번 수량</span><button onclick="cbQty(-1)" style="'+sb+'">−</button><b id="rq-cb-q" style="min-width:34px;text-align:center;font-size:18px;color:#311b92">'+q+'</b><button onclick="cbQty(1)" style="'+sb+'">＋</button></div>';}
@@ -25211,7 +25263,7 @@ document.addEventListener('DOMContentLoaded',wrap);setTimeout(wrap,1500);
 window._coApprovers=async function(fallback){try{var r=await sbClient.from('drivers').select('name,role,status').in('role',['leader','admin']);var s={};(r.data||[]).forEach(function(d){if(d.name&&d.status!=='rejected')s[d.name]=1;});var a=Object.keys(s);return a.length?a:(fallback||[]);}catch(e){return fallback||[];}};
 })();
 </script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='f37f0abd44';
+window.__TFB='25aa72cace';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
