@@ -1484,7 +1484,7 @@ function _tfAskMaster(after){
 /* 자동로그인 된 폰 → 저장된 정보로 출입증 받기 (받기 전까지 서버 요청은 잠깐 대기) */
 var _tfBindRetry=0;
 /* [v991] 앱 버전 보고: 누가 아직 예전 버전을 쓰는지 서버에서 확인 → 모두 새 버전일 때만 잠금을 다시 켬 */
-var TF_APPV='v1051';
+var TF_APPV='v1052';
 /* [v992] 화면 위 이름 아래 줄에 버전 표시 (예: 관리자 · v992) */
 setInterval(function(){try{var h=document.getElementById('har');if(h&&!document.getElementById('tf-ver-tag')){var t=document.createElement('span');t.id='tf-ver-tag';t.textContent=TF_APPV;t.style.cssText='display:inline-block;margin-left:5px;font-size:10px;font-weight:800;opacity:.55;vertical-align:middle;white-space:nowrap';h.appendChild(t);}}catch(e){}},1500);
 function _tfReportVer(){try{if(!window.CU||!CU.name||!sbClient)return;var k='appver:'+CU.name;var v=JSON.stringify({v:TF_APPV,at:new Date().toISOString(),bound:!!(_tfBindSt&&_tfBindSt.ok),role:CU.role||''});
@@ -4462,7 +4462,7 @@ function openCfgSubMenu(){
     '<div style="background:#fff;border-radius:24px 24px 0 0;padding:20px 20px 36px;box-shadow:0 -4px 24px rgba(0,0,0,.15);animation:slideUp .2s;max-height:78vh;overflow-y:auto">'+
       '<div style="width:40px;height:4px;background:#e0e0e0;border-radius:2px;margin:0 auto 20px"></div>'+
       '<div style="font-size:16px;font-weight:900;color:#1a237e;margin-bottom:18px;text-align:center">&#x2699;&#xFE0F; 관리 메뉴</div>'+
-      '<div style="display:flex;flex-direction:column;gap:10px">'+
+      '<div style="display:flex;flex-direction:column;gap:10px">'+sfeMenuBtn('adm')+
         '<button onclick="closeCfgSubMenu();go(\'az\')" style="display:flex;align-items:center;gap:14px;width:100%;padding:16px 20px;background:#fff8e1;border:2px solid #ffe082;border-radius:14px;font-size:15px;font-weight:700;color:#e65100;cursor:pointer;text-align:left;box-sizing:border-box">'+
           '<span style="font-size:24px;flex-shrink:0">&#x1F4B0;</span><div style="flex:1;min-width:0"><div>정산</div><div style="font-size:11px;font-weight:400;color:#ffa726;margin-top:2px">기사 정산 관리</div></div>'+
         '</button>'+
@@ -4563,6 +4563,148 @@ window.addEventListener('message',function(e){try{if(e&&e.data==='bp-close')clos
 function bpToggleActive(){ if(!(CU&&CU.role==='admin')){alert('관리자만 변경할 수 있습니다.');return;} var cur=bpIsActive(); saveFeatureCtrl('backup','active',!cur).then(function(){ var b=document.getElementById('bp-toggle'); if(b){b.innerHTML=_bpTLabel(!cur);b.setAttribute('style',_bpTStyle(!cur));} try{var _bp=document.getElementById('ni-bp');if(_bp)_bp.style.display='';}catch(e){} alert(!cur?'🟢 백업 공유를 활성화했습니다. 기사에게도 노출됩니다.':'⚪ 백업 공유를 비활성화했습니다. (관리자만 접근)'); }); }
 function bpNavTap(){ if(bpIsActive()){ openBackupShare(); } else { alert('🤝 백업 공유는 현재 비활성화 상태입니다. 관리자가 활성화하면 이용할 수 있습니다.'); } }
 // ── 일반 사용자(팀장/조장/기사) 설정 서브메뉴 ────────────────────────────────
+/* ═══ [s55] 🦺 안전보건교육 (1년 1회) — 관리자가 켜면 기사 설정 메뉴·홈 바로가기에 나타남 ═══
+   설정: app_settings 'safety_edu' {on,title,deadline,guide,files:[{name,url,type}],site}
+   제출: 기사마다 app_settings 'sfe_sub_<회차>_<이름>' {name,url,type,fname,at} — 기사끼리 덮어쓰지 않게 따로, 회차가 바뀌면 새로 받음 */
+var SFE={cfg:null,subs:null,view:null,sel:{},tab:'no',edit:false};
+var SFE_DEF_GUIDE=[
+'## 교육 사이트',
+'산업안전포털 교육시스템 https://edu.kosha.or.kr/',
+'',
+'## 따라 하기',
+'1. 위 주소로 들어가서 검색창에 **택배** 를 검색해요.',
+'2. 검색 결과에서 **「2026년 1기 특수형태근로종사자 최초 노무제공시 교육: 택배원」** 을 눌러요. (교육기관: 한국산업안전보건공단 · 온라인 · 무료)',
+'3. **로그인** — 간편로그인(카카오톡 등)으로 들어가요.',
+'4. **1단계 약관동의** — 필수 항목은 동의하고, **맨 아래 선택 항목 2개는 「동의 안함」** 으로 해요.',
+'5. **2단계 사업장·수강생 정보** — 사업장 정보는 **「개인」** 을 고르고, 이름·생년월일·휴대폰 번호를 확인해요. 사업장명 칸에 **{업체명}** 을(를) 그대로 넣고 [다음]을 눌러요.',
+'6. **3단계 학습 콘텐츠 구성** — 필수 과목은 그대로 두고, **총 시간이 2시간**이 되게 선택 과목에 체크해요. (예: 현장 심폐소생술, 근골격계질환의 이해) → [완료]',
+'7. 「수강중」에 생긴 교육에서 **[강의실입장]** 을 눌러 교육을 들어요. 진도율 **90% 이상**이 되어야 해요.',
+'8. 진도율 90%가 넘으면 **[시험응시]** — 학습평가 **65점 이상**이면 수료예요.',
+'9. 수료되면 **수료증을 저장(또는 캡처)** 해서, 이 화면 아래 **[수료증 올리기]** 로 제출해 주세요.'
+].join('\n');
+function sfeEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function sfeCo(){try{if(window.CO_NAME)return window.CO_NAME;if((window.TF_COMPANY||'teamflex')==='teamflex')return '팀플렉스 주식회사';var m=document.querySelector('meta[name=apple-mobile-web-app-title]');return (m&&m.content)||'우리 회사';}catch(e){return '우리 회사';}}
+async function sfeGet(k,d){try{var r=await sbClient.from('app_settings').select('value').eq('key',k).maybeSingle();var v=r&&r.data&&r.data.value;if(typeof v==='string')v=JSON.parse(v);return v||d;}catch(e){return d;}}
+async function sfePut(k,v){await sbClient.from('app_settings').upsert({key:k,value:JSON.stringify(v)},{onConflict:'key'});}
+async function sfeLoad(){SFE.cfg=await sfeGet('safety_edu',{on:false,title:'2026년 안전보건교육',deadline:'',guide:SFE_DEF_GUIDE,files:[],round:'2026'});
+  if(!SFE.cfg.guide)SFE.cfg.guide=SFE_DEF_GUIDE;SFE.cfg.files=SFE.cfg.files||[];
+  var subs={};try{var q=sbClient.from('app_settings').select('key,value').like('key','sfe_sub_'+SFE.cfg.round+'_%').limit(2000);var r=await q;((r&&r.data)||[]).forEach(function(x){try{var v=typeof x.value==='string'?JSON.parse(x.value):x.value;if(v&&v.name)subs[v.name]=v;}catch(e){}});}catch(e){}
+  SFE.subs={round:SFE.cfg.round,subs:subs};}
+function sfeKey(n){return 'sfe_sub_'+SFE.cfg.round+'_'+n;}
+function sfeMe(){return (CU&&CU.name)||'';}
+function sfeMine(){return SFE.subs&&SFE.subs.subs[sfeMe()];}
+function sfeIsAdm(){return CU&&(CU.role==='admin'||(typeof _isChong==='function'&&_isChong()));}
+/* 설정 메뉴 버튼 */
+function sfeMenuBtn(kind){if(!SFE.cfg)return '';
+  var b='display:flex;align-items:center;gap:14px;width:100%;padding:16px 20px;border-radius:14px;font-size:15px;font-weight:700;cursor:pointer;text-align:left;box-sizing:border-box;';
+  if(kind==='adm')return '<button onclick="closeCfgSubMenu();sfeOpenAdmin()" style="'+b+'background:#fff7e6;border:2px solid #ffcc80;color:#8a4b00"><span style="font-size:24px">🦺</span><div style="flex:1"><div>안전보건교육 관리 '+(SFE.cfg.on?'<span style="background:#2e7d32;color:#fff;border-radius:8px;padding:1px 7px;font-size:11px">켜짐</span>':'<span style="background:#90a4ae;color:#fff;border-radius:8px;padding:1px 7px;font-size:11px">꺼짐</span>')+'</div><div style="font-size:11px;font-weight:400;color:#b26a00;margin-top:2px">켜기/끄기 · 안내 수정 · 제출 현황 · PDF 내려받기</div></div></button>';
+  if(!SFE.cfg.on)return '';var m=sfeMine();
+  return '<button onclick="closeUserSubMenu();sfeOpenDriver()" style="'+b+'background:#fff7e6;border:2px solid #ffcc80;color:#8a4b00"><span style="font-size:24px">🦺</span><div style="flex:1"><div>'+sfeEsc(SFE.cfg.title)+' '+(m?'<span style="background:#2e7d32;color:#fff;border-radius:8px;padding:1px 7px;font-size:11px">제출 완료</span>':'<span style="background:#e53935;color:#fff;border-radius:8px;padding:1px 7px;font-size:11px">미제출</span>')+'</div><div style="font-size:11px;font-weight:400;color:#b26a00;margin-top:2px">교육 듣는 방법 · 수료증 올리기</div></div></button>';}
+/* 홈 바로가기 (켜져 있고 아직 안 낸 기사만) */
+function sfeHomeHtml(){if(!SFE.cfg||!SFE.cfg.on||sfeMine()||!CU||CU.role==='admin')return '';
+  return '<div id="sfe-home" onclick="sfeOpenDriver()" style="margin:10px 12px 4px;background:linear-gradient(120deg,#ff8f00,#ffb300);color:#3e2400;border-radius:14px;padding:13px 14px;display:flex;align-items:center;gap:12px;cursor:pointer;box-shadow:0 4px 14px rgba(255,143,0,.35)"><span style="font-size:30px">🦺</span><div style="flex:1;min-width:0"><div style="font-weight:900;font-size:15px">'+sfeEsc(SFE.cfg.title)+'</div><div style="font-size:12px;font-weight:700;opacity:.85">교육 듣고 수료증을 올려주세요'+(SFE.cfg.deadline?' · 마감 '+sfeEsc(SFE.cfg.deadline):'')+'</div></div><span style="background:#fff;border-radius:10px;padding:6px 10px;font-weight:900;font-size:12.5px;white-space:nowrap">바로가기 ›</span></div>';}
+/* 안내 글 → 화면 */
+function sfeGuideHtml(g){var co=sfeCo();return String(g||'').split('\n').map(function(l){var t=sfeEsc(l).replace(/\{업체명\}/g,sfeEsc(co)).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener" style="color:#1565c0;font-weight:800;word-break:break-all">$1</a>');
+  if(/^##\s*/.test(l))return '<div style="font-weight:900;font-size:14.5px;color:#8a4b00;margin:14px 0 6px">'+t.replace(/^##\s*/,'')+'</div>';
+  var m=l.match(/^(\d+)\.\s*/);if(m)return '<div style="display:flex;gap:10px;background:#fff;border:1px solid #ffe0b2;border-radius:12px;padding:10px 12px;margin-bottom:7px;line-height:1.6;font-size:13.5px"><span style="flex:none;width:24px;height:24px;border-radius:50%;background:#ff8f00;color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:12.5px">'+m[1]+'</span><div>'+t.replace(/^\d+\.\s*/,'')+'</div></div>';
+  return t?'<div style="font-size:13.5px;line-height:1.6;margin-bottom:4px">'+t+'</div>':'';}).join('');}
+function sfeZoom(i){var L=(SFE.cfg.files||[]).filter(function(f){return /^image\//.test(f.type||'')||/^data:image/.test(f.url||'');}).map(function(f){return f.url;});if(!L.length)return;var cur=i||0;
+  var o=document.createElement('div');o.id='sfe-zoom';o.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.94);display:flex;flex-direction:column';
+  var B='border:0;background:rgba(255,255,255,.16);color:#fff;border-radius:20px;padding:9px 15px;font-size:15px;font-weight:800;cursor:pointer';
+  o.innerHTML='<div style="display:flex;align-items:center;gap:8px;padding:10px 12px;color:#fff;font-weight:800"><span id="sfz-c"></span><span style="margin-left:auto;display:flex;gap:6px"><button data-a="out" style="'+B+'">－</button><button data-a="fit" style="'+B+'">원래대로</button><button data-a="in" style="'+B+'">＋</button><button data-a="x" style="'+B+';background:#e53935">✕</button></span></div><div id="sfz-w" style="flex:1;overflow:hidden;position:relative;touch-action:none;cursor:grab"><img id="sfz-i" style="position:absolute;left:0;top:0;transform-origin:0 0;user-select:none;-webkit-user-drag:none;max-width:none"></div>'+(L.length>1?'<div style="display:flex;justify-content:center;gap:14px;padding:10px"><button data-a="p" style="'+B+'">◀ 이전</button><button data-a="n" style="'+B+'">다음 ▶</button></div>':'');
+  document.body.appendChild(o);var w=o.querySelector('#sfz-w'),im=o.querySelector('#sfz-i'),S=1,X=0,Y=0,base=1,P={};
+  function ap(){im.style.transform='translate('+X+'px,'+Y+'px) scale('+S+')';}
+  function fit(){var W=w.clientWidth,H=w.clientHeight;base=W/im.naturalWidth;S=base;X=0;Y=Math.max(0,(H-im.naturalHeight*S)/2);ap();}   /* 가로 길이에 맞춤 (긴 사진은 위아래로 밀어서 봄) */
+  function zoomAt(f,cx,cy){var ns=Math.min(base*8,Math.max(base*0.5,S*f));X=cx-(cx-X)*ns/S;Y=cy-(cy-Y)*ns/S;S=ns;ap();}
+  function load(){o.querySelector('#sfz-c').textContent=L.length>1?(cur+1)+' / '+L.length:'';im.onload=fit;im.src=L[cur];}
+  o.addEventListener('click',function(e){var a=e.target.getAttribute&&e.target.getAttribute('data-a');if(!a)return;var W=w.clientWidth/2,H=w.clientHeight/2;
+   if(a==='x')o.remove();else if(a==='in')zoomAt(1.4,W,H);else if(a==='out')zoomAt(1/1.4,W,H);else if(a==='fit')fit();else if(a==='p'){cur=(cur-1+L.length)%L.length;load();}else if(a==='n'){cur=(cur+1)%L.length;load();}});
+  w.addEventListener('wheel',function(e){e.preventDefault();var r=w.getBoundingClientRect();if(e.shiftKey){Y-=e.deltaY;ap();return;}zoomAt(e.deltaY<0?1.15:1/1.15,e.clientX-r.left,e.clientY-r.top);},{passive:false});   /* 휠=확대·축소, 드래그=이동 */
+  var lastTap=0;
+  w.addEventListener('pointerdown',function(e){w.setPointerCapture(e.pointerId);P[e.pointerId]={x:e.clientX,y:e.clientY};var n=Date.now();if(n-lastTap<300){var r=w.getBoundingClientRect();if(S>base*1.05)fit();else zoomAt(2.5,e.clientX-r.left,e.clientY-r.top);}lastTap=n;});
+  w.addEventListener('pointermove',function(e){if(!P[e.pointerId])return;var ks=Object.keys(P);var prev=P[e.pointerId];
+   if(ks.length===1){X+=e.clientX-prev.x;Y+=e.clientY-prev.y;P[e.pointerId]={x:e.clientX,y:e.clientY};ap();return;}
+   var o2=P[ks[0]==String(e.pointerId)?ks[1]:ks[0]],d0=Math.hypot(prev.x-o2.x,prev.y-o2.y),d1=Math.hypot(e.clientX-o2.x,e.clientY-o2.y),r=w.getBoundingClientRect();
+   P[e.pointerId]={x:e.clientX,y:e.clientY};if(d0>0)zoomAt(d1/d0,(e.clientX+o2.x)/2-r.left,(e.clientY+o2.y)/2-r.top);});
+  function up(e){delete P[e.pointerId];}w.addEventListener('pointerup',up);w.addEventListener('pointercancel',up);
+  window.addEventListener('resize',function rs(){if(!document.body.contains(o)){window.removeEventListener('resize',rs);return;}fit();});
+  load();}
+function sfeTopFiles(files,canDel){var imgs=[],docs=[];(files||[]).forEach(function(f,i){((/^image\//.test(f.type||'')||/^data:image/.test(f.url||''))?imgs:docs).push([f,i]);});if(!imgs.length&&!docs.length)return '';
+  var h=imgs.map(function(x,k){var f=x[0];return '<div style="position:relative;margin-bottom:10px"><img src="'+f.url+'" onclick="sfeZoom('+k+')" alt="'+sfeEsc(f.name)+'" style="display:block;width:100%;height:auto;border-radius:12px;border:1px solid #ffe0b2;background:#fff;cursor:zoom-in"><span onclick="sfeZoom('+k+')" style="position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.6);color:#fff;border-radius:8px;padding:4px 9px;font-size:12px;font-weight:800;cursor:zoom-in">🔍 크게 보기</span>'+(canDel?'<button onclick="sfeFileDel('+x[1]+')" style="position:absolute;right:8px;top:8px;border:0;background:#c62828;color:#fff;border-radius:8px;padding:4px 9px;font-weight:800;font-size:12px;cursor:pointer">삭제</button>':'')+'</div>';}).join('');
+  if(imgs.length)h='<div style="font-size:11.5px;color:#8a6d3b;font-weight:700;margin:0 2px 6px">📷 사진을 누르면 크게 볼 수 있어요 (두 손가락·마우스 휠로 확대·축소)</div>'+h;
+  return h+sfeFilesHtml(docs.map(function(x){return x[0];}),canDel,docs.map(function(x){return x[1];}));}
+function sfeFilesHtml(files,canDel,idx){return (files||[]).map(function(f,i){var img=/^image\//.test(f.type||'')||/^data:image/.test(f.url||'');
+  return '<div style="display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #e0e0e0;border-radius:10px;padding:8px 10px;margin-bottom:6px">'+(img?'<img src="'+f.url+'" style="width:44px;height:44px;object-fit:cover;border-radius:6px">':'<span style="font-size:26px">📄</span>')+'<a href="'+f.url+'" target="_blank" download="'+sfeEsc(f.name)+'" style="flex:1;min-width:0;font-weight:800;font-size:13px;color:#37474f;word-break:break-all;text-decoration:none">📎 '+sfeEsc(f.name)+'</a>'+(canDel?'<button onclick="sfeFileDel('+(idx?idx[i]:i)+')" style="border:1.5px solid #ef9a9a;background:#fff;color:#c62828;border-radius:8px;padding:4px 9px;font-weight:800;font-size:12px;cursor:pointer">삭제</button>':'')+'</div>';}).join('');}
+function sfeWrap(h){return '<div style="max-width:860px;margin:0 auto">'+h+'</div>';}
+function sfePage(h){h=sfeWrap(h);try{CUR_TAB='sfe';if(typeof hbgApply==='function')hbgApply(false);document.body.classList.remove('htab');}catch(e){}var mc=document.getElementById('mc');if(mc){mc.innerHTML=h;mc.scrollTop=0;}window.scrollTo(0,0);}
+function sfeBack(){try{go('hm');}catch(e){}}
+/* ── 기사 화면 ── */
+async function sfeOpenDriver(){if(!SFE.cfg)await sfeLoad();SFE.view='drv';sfeRenderDrv();}
+function sfeRenderDrv(){var c=SFE.cfg,m=sfeMine();
+  var h='<div style="padding:4px 12px 90px"><div onclick="sfeBack()" style="cursor:pointer;font-size:13px;color:#274b8f;font-weight:700;padding:8px 2px">‹ 홈으로</div>'+
+   '<div style="background:linear-gradient(120deg,#ff8f00,#ffb300);border-radius:16px;padding:16px;color:#3e2400;margin-bottom:12px"><div style="font-size:22px">🦺</div><div style="font-weight:900;font-size:18px">'+sfeEsc(c.title)+'</div><div style="font-size:12.5px;font-weight:700;margin-top:4px">1년에 한 번 꼭 들어야 하는 교육이에요'+(c.deadline?' · <b>마감 '+sfeEsc(c.deadline)+'</b>':'')+'</div></div>';
+  h+='<div style="background:'+(m?'#e8f5e9':'#ffebee')+';border:1.5px solid '+(m?'#a5d6a7':'#ef9a9a')+';border-radius:14px;padding:12px 14px;margin-bottom:12px">'+(m?'<div style="font-weight:900;color:#2e7d32;font-size:15px">✅ 수료증 제출 완료</div><div style="font-size:12px;color:#4e6b52;margin-top:3px">'+sfeEsc(m.fname)+' · '+new Date(m.at).toLocaleString('ko-KR')+'</div>'+(/^image\//.test(m.type)?'<img src="'+m.url+'" style="width:100%;max-height:260px;object-fit:contain;border-radius:10px;margin-top:8px;background:#fff">':'<a href="'+m.url+'" target="_blank" style="display:block;margin-top:8px;font-weight:800;color:#1565c0">📄 올린 수료증 보기</a>')+'<label style="display:block;margin-top:10px;text-align:center;border:1.5px solid #66bb6a;border-radius:10px;padding:9px;font-weight:800;color:#2e7d32;cursor:pointer;background:#fff">🔄 다시 올리기<input type="file" accept="image/*,application/pdf" style="display:none" onchange="sfeUpload(this)"></label>':'<div style="font-weight:900;color:#c62828;font-size:15px">⏳ 아직 수료증을 올리지 않았어요</div><div style="font-size:12px;color:#8d4b4b;margin-top:3px">아래 순서대로 교육을 듣고, 수료증을 올려 주세요.</div>')+'</div>';
+  h+='<a href="'+sfeEsc(c.site||'https://edu.kosha.or.kr/')+'" target="_blank" rel="noopener" style="display:block;text-align:center;background:#1565c0;color:#fff;border-radius:12px;padding:13px;font-weight:900;font-size:15px;text-decoration:none;margin-bottom:12px">🌐 교육 사이트 열기 (edu.kosha.or.kr)</a>';
+  h+='<div style="background:#fff8ee;border-radius:14px;padding:10px 12px 10px;margin-bottom:12px">'+sfeTopFiles(c.files,false)+sfeGuideHtml(c.guide)+'</div>';
+  if(!m)h+='<label style="display:block;margin-top:14px;text-align:center;background:#2e7d32;color:#fff;border-radius:14px;padding:15px;font-weight:900;font-size:16px;cursor:pointer;box-shadow:0 4px 12px rgba(46,125,50,.3)">📤 수료증 올리기 <span style="font-size:12px;font-weight:700;opacity:.9">(사진 또는 PDF)</span><input type="file" accept="image/*,application/pdf" style="display:none" onchange="sfeUpload(this)"></label>';
+  sfePage(h+'</div>');}
+function sfeRead(f){return new Promise(function(res){var r=new FileReader();r.onload=function(){res(r.result);};r.readAsDataURL(f);});}
+async function sfeShrink(du){return new Promise(function(res){var im=new Image();im.onload=function(){var k=Math.min(1,1800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.88));};im.onerror=function(){res(du);};im.src=du;});}
+async function sfeUpload(inp){var f=inp.files&&inp.files[0];inp.value='';if(!f)return;if(f.size>15e6){alert('파일이 너무 커요 (15MB까지)');return;}
+  var du=await sfeRead(f),type=f.type||'';if(/^image\//.test(type)){du=await sfeShrink(du);type='image/jpeg';}
+  var url=await sfeStore(du,type,'cert-'+sfeMe());
+  var v={name:sfeMe(),url:url,type:type,fname:f.name,at:new Date().toISOString()};await sfePut(sfeKey(sfeMe()),v);SFE.subs.subs[sfeMe()]=v;
+  try{showToast('✅ 수료증을 제출했어요',true);}catch(e){}sfeRenderDrv();}
+/* 파일 저장: 실제 앱은 창고(photos/safety-edu/)에 올리고 주소를 저장 — 목업은 그대로 보관 */
+async function sfeStore(du,type,prefix){if(window.__MOCK)return du;
+  var b=await (await fetch(du)).blob(),ext=/pdf/.test(type)?'pdf':'jpg',path='safety-edu/'+SFE.cfg.round+'/'+prefix.replace(/[^\w가-힣-]/g,'_')+'-'+Date.now()+'.'+ext;
+  var up=await sbClient.storage.from('photos').upload(path,b,{contentType:type,upsert:true});if(up.error)throw up.error;return sbClient.storage.from('photos').getPublicUrl(path).data.publicUrl;}
+/* ── 관리자 화면 ── */
+function sfeDrivers(){var L=[];try{L=(typeof _rqDrvList==='function'?_rqDrvList():[]).map(function(d){return d.name;});}catch(e){}if(window.__SFE_DRV)L=window.__SFE_DRV.slice();var seen={};return L.filter(function(n){if(!n||seen[n])return false;seen[n]=1;return true;}).sort();}
+async function sfeOpenAdmin(){await sfeLoad();SFE.view='adm';SFE.sel={};sfeRenderAdm();}
+function sfeRenderAdm(){var c=SFE.cfg,subs=(SFE.subs&&SFE.subs.subs)||{},D=sfeDrivers(),done=D.filter(function(n){return subs[n];}),no=D.filter(function(n){return !subs[n];});
+  var sw=function(on){return '<div onclick="sfeToggle()" style="width:50px;height:28px;border-radius:14px;background:'+(on?'#43a047':'#cfd8dc')+';position:relative;cursor:pointer;flex:none"><span style="position:absolute;top:3px;left:'+(on?25:3)+'px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s"></span></div>';};
+  var h='<div style="padding:4px 12px 90px"><div onclick="sfeBack()" style="cursor:pointer;font-size:13px;color:#274b8f;font-weight:700;padding:8px 2px">‹ 홈으로</div><div class="stit">🦺 안전보건교육 관리</div>';
+  h+='<div class="card" style="display:flex;align-items:center;gap:12px">'+sw(c.on)+'<div style="flex:1"><b style="font-size:15px">기사 메뉴에 보이기 '+(c.on?'<span style="color:#2e7d32">켜짐</span>':'<span style="color:#78909c">꺼짐</span>')+'</b><div style="font-size:12px;color:#78909c;margin-top:2px">켜면 기사 설정 메뉴와 홈(아직 안 낸 기사만)에 바로가기가 생겨요</div></div></div>';
+  /* 제출 현황 */
+  var tabB=function(k,l,n,col){var on=SFE.tab===k;return '<button onclick="SFE.tab=\''+k+'\';SFE.sel={};sfeRenderAdm()" style="flex:1;border:2px solid '+(on?col:'#e0e0e0')+';background:'+(on?col:'#fff')+';color:'+(on?'#fff':'#546e7a')+';border-radius:10px;padding:9px;font-weight:900;font-size:14px;cursor:pointer">'+l+' '+n+'명</button>';};
+  var pct=D.length?Math.round(done.length/D.length*100):0;
+  h+='<div class="card"><div class="ctit">📊 제출 현황 <span style="font-size:12px;color:#78909c;font-weight:700">'+done.length+' / '+D.length+'명 ('+pct+'%)</span></div><div style="height:9px;background:#eceff1;border-radius:6px;overflow:hidden;margin-bottom:10px"><div style="height:100%;width:'+pct+'%;background:#43a047"></div></div>'+
+   '<div style="display:flex;gap:8px;margin-bottom:10px">'+tabB('no','⏳ 미제출',no.length,'#e53935')+tabB('done','✅ 제출',done.length,'#2e7d32')+'</div>';
+  if(SFE.tab==='no'){h+=no.length?no.map(function(n){return '<div style="display:flex;align-items:center;gap:8px;padding:9px 10px;border-bottom:1px solid #f1f1f1;font-size:14px"><b>'+sfeEsc(n)+'</b><span style="margin-left:auto;color:#e53935;font-weight:800;font-size:12px">미제출</span></div>';}).join(''):'<div style="text-align:center;color:#90a4ae;padding:14px">모두 제출했어요 🎉</div>';}
+  else{var ns=Object.keys(SFE.sel).filter(function(k){return SFE.sel[k];}).length;
+   h+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><button onclick="sfeSelAll()" style="border:1.5px solid #90a4ae;background:#fff;border-radius:8px;padding:6px 10px;font-weight:800;font-size:12.5px;cursor:pointer">'+(ns===done.length&&ns?'선택 해제':'전체 선택')+'</button><button onclick="sfePdf(true)" '+(ns?'':'disabled')+' style="border:0;background:'+(ns?'#1565c0':'#b0bec5')+';color:#fff;border-radius:8px;padding:6px 12px;font-weight:800;font-size:12.5px;cursor:pointer">📥 선택 '+ns+'명 PDF</button><button onclick="sfePdf(false)" style="margin-left:auto;border:0;background:#2e7d32;color:#fff;border-radius:8px;padding:6px 12px;font-weight:800;font-size:12.5px;cursor:pointer">📥 전체 '+done.length+'명 PDF</button></div><div id="sfe-pdf-st" style="font-size:12px;color:#1565c0;font-weight:700;margin-bottom:6px"></div>';
+   h+=done.length?done.map(function(n){var s=subs[n],img=/^image\//.test(s.type);return '<label style="display:flex;align-items:center;gap:10px;padding:8px 6px;border-bottom:1px solid #f1f1f1;cursor:pointer"><input type="checkbox" '+(SFE.sel[n]?'checked':'')+' onchange="SFE.sel[\''+sfeEsc(n)+'\']=this.checked;sfeRenderAdm()" style="width:18px;height:18px">'+(img?'<img src="'+s.url+'" style="width:42px;height:42px;object-fit:cover;border-radius:6px;border:1px solid #e0e0e0">':'<span style="font-size:28px">📄</span>')+'<div style="flex:1;min-width:0"><b style="font-size:14px">'+sfeEsc(n)+'</b><div style="font-size:11.5px;color:#78909c">'+new Date(s.at).toLocaleString('ko-KR')+' · '+sfeEsc(s.fname)+'</div></div><a href="'+s.url+'" target="_blank" onclick="event.stopPropagation()" style="font-size:12px;font-weight:800;color:#1565c0;text-decoration:none">보기</a></label>';}).join(''):'<div style="text-align:center;color:#90a4ae;padding:14px">아직 제출한 기사가 없어요</div>';}
+  h+='</div>';
+  h+='<div class="card"><div class="ctit">📝 교육 정보</div><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="sfe-title" value="'+sfeEsc(c.title)+'" placeholder="제목 (예: 2026년 안전보건교육)" style="flex:2;min-width:180px;padding:10px;border:1.5px solid #e0e0e0;border-radius:8px;font-size:14px"><input id="sfe-dl" type="date" value="'+sfeEsc(c.deadline)+'" style="flex:1;min-width:140px;padding:9px;border:1.5px solid #e0e0e0;border-radius:8px;font-size:14px"></div>'+
+   '<div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap"><span style="font-size:12.5px;color:#607d8b;font-weight:700">회차</span><input id="sfe-round" value="'+sfeEsc(c.round)+'" style="width:90px;padding:8px;border:1.5px solid #e0e0e0;border-radius:8px;font-size:13.5px"><span style="font-size:11.5px;color:#90a4ae">회차를 바꾸면(예: 2027) 제출 현황을 새로 받아요. 지난 회차 자료는 따로 보관돼요</span></div></div>';
+  h+='<div class="card"><div class="ctit">📖 교육 듣는 방법 (기사에게 보이는 안내) <button onclick="SFE.edit=!SFE.edit;sfeRenderAdm()" style="float:right;border:1.5px solid #1565c0;background:#fff;color:#1565c0;border-radius:8px;padding:4px 10px;font-weight:800;font-size:12px;cursor:pointer">'+(SFE.edit?'미리보기':'✏️ 수정')+'</button></div>'+
+   '<div style="font-weight:800;font-size:13px;color:#37474f;margin:4px 0 6px">📎 첨부 사진·파일 (기사 화면 안내 글 맨 위에 보여요)</div>'+sfeTopFiles(c.files,true)+'<label style="display:inline-block;border:1.5px dashed #90a4ae;border-radius:10px;padding:8px 14px;font-weight:800;font-size:12.5px;color:#455a64;cursor:pointer;background:#f7f9fb;margin-bottom:12px">➕ 사진·파일 추가<input type="file" accept="image/*,application/pdf" multiple style="display:none" onchange="sfeFileAdd(this)"></label>'+(SFE.edit?'<div style="font-size:11.5px;color:#78909c;margin-bottom:6px;line-height:1.6">줄 앞에 <b>1.</b> 2. … → 순서 카드 · <b>##</b> → 소제목 · <b>**글자**</b> → 굵게 · <b>{업체명}</b> → 업체 이름으로 바뀜 · 주소는 자동으로 눌러지는 링크</div><textarea id="sfe-guide" style="width:100%;min-height:300px;box-sizing:border-box;padding:10px;border:1.5px solid #e0e0e0;border-radius:8px;font-size:13px;line-height:1.6;font-family:inherit">'+sfeEsc(c.guide)+'</textarea><button onclick="if(confirm(\'처음 안내 글로 되돌릴까요?\')){document.getElementById(\'sfe-guide\').value=SFE_DEF_GUIDE;}" style="margin-top:6px;border:1.5px solid #ffb74d;background:#fff3e0;color:#e65100;border-radius:8px;padding:5px 10px;font-weight:800;font-size:12px;cursor:pointer">↩️ 처음 안내로</button>':'<div style="background:#fff8ee;border-radius:12px;padding:2px 10px 8px">'+sfeGuideHtml(c.guide)+'</div>')+
+   
+   '<button class="btn-ok" onclick="sfeSave()" style="width:100%;margin-top:12px">💾 저장</button></div>';
+  sfePage(h+'</div>');}
+async function sfeToggle(){var c=SFE.cfg;if(!confirm(c.on?'기사 메뉴에서 안전보건교육을 숨길까요?':'기사 설정 메뉴와 홈에 안전보건교육을 보이게 할까요?'))return;c.on=!c.on;await sfePut('safety_edu',c);try{showToast(c.on?'✅ 켰어요 — 기사들에게 보여요':'꺼졌어요',true);}catch(e){}sfeRenderAdm();}
+async function sfeSave(){var c=SFE.cfg,g=document.getElementById('sfe-guide');c.title=document.getElementById('sfe-title').value.trim()||c.title;c.deadline=document.getElementById('sfe-dl').value;var r=document.getElementById('sfe-round').value.trim();if(r&&r!==c.round){if(!confirm('회차를 '+c.round+' → '+r+' 로 바꾸면 제출 현황을 새로 받아요. (지난 회차 제출은 그대로 보관) 바꿀까요?'))return;c.round=r;}
+  if(g)c.guide=g.value;await sfePut('safety_edu',c);SFE.edit=false;await sfeLoad();try{showToast('💾 저장했어요',true);}catch(e){}sfeRenderAdm();}
+async function sfeFileAdd(inp){var fs=[].slice.call(inp.files||[]);inp.value='';for(var i=0;i<fs.length;i++){var f=fs[i],du=await sfeRead(f),type=f.type||'';if(/^image\//.test(type)){du=await sfeShrink(du);type='image/jpeg';}SFE.cfg.files.push({name:f.name,type:type,url:await sfeStore(du,type,'guide')});}await sfePut('safety_edu',SFE.cfg);sfeRenderAdm();}
+async function sfeFileDel(i){if(!confirm('이 첨부 파일을 지울까요?'))return;SFE.cfg.files.splice(i,1);await sfePut('safety_edu',SFE.cfg);sfeRenderAdm();}
+function sfeSelAll(){var subs=SFE.subs.subs,D=sfeDrivers().filter(function(n){return subs[n];}),all=D.every(function(n){return SFE.sel[n];});SFE.sel={};if(!all)D.forEach(function(n){SFE.sel[n]=true;});sfeRenderAdm();}
+/* PDF: 기사마다 이름 표지줄 + 수료증(사진은 한 장, PDF는 원본 페이지 그대로) → 한 파일 */
+function sfeLib(){return new Promise(function(res,rej){if(window.PDFLib)return res();var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js';s.onload=function(){res();};s.onerror=function(){rej(new Error('PDF 도구를 못 불러왔어요 (인터넷 확인)'));};document.head.appendChild(s);});}
+function sfeHeadPng(name,sub){var c=document.createElement('canvas');c.width=1190;c.height=110;var g=c.getContext('2d');g.fillStyle='#fff7e6';g.fillRect(0,0,c.width,c.height);g.fillStyle='#ff8f00';g.fillRect(0,0,14,c.height);g.fillStyle='#3e2400';g.font='bold 44px sans-serif';g.fillText('🦺 '+name,40,62);g.fillStyle='#8a6d3b';g.font='26px sans-serif';g.fillText(sub,40,96);return c.toDataURL('image/png');}
+async function sfePdf(onlySel){var st=document.getElementById('sfe-pdf-st'),subs=SFE.subs.subs,L=sfeDrivers().filter(function(n){return subs[n]&&(!onlySel||SFE.sel[n]);});if(!L.length)return;
+  try{if(st)st.textContent='PDF 만드는 중… (0/'+L.length+')';await sfeLib();var P=PDFLib,doc=await P.PDFDocument.create(),W=595.28,H=841.89;
+   for(var i=0;i<L.length;i++){var n=L[i],s=subs[n],bytes=await (await fetch(s.url)).arrayBuffer(),hp=await doc.embedPng(await (await fetch(sfeHeadPng(n,SFE.cfg.title+' · 제출 '+new Date(s.at).toLocaleDateString('ko-KR')))).arrayBuffer());
+    if(/pdf/.test(s.type)){var src=await P.PDFDocument.load(bytes),pages=await doc.copyPages(src,src.getPageIndices());pages.forEach(function(pg,k){doc.addPage(pg);if(k===0){var sz=pg.getSize();pg.drawImage(hp,{x:0,y:sz.height-sz.width*110/1190,width:sz.width,height:sz.width*110/1190});}});}
+    else{var im=/png/.test(s.type)?await doc.embedPng(bytes):await doc.embedJpg(bytes),pg=doc.addPage([W,H]),hh=W*110/1190;pg.drawImage(hp,{x:0,y:H-hh,width:W,height:hh});var mw=W-40,mh=H-hh-40,k=Math.min(mw/im.width,mh/im.height);pg.drawImage(im,{x:(W-im.width*k)/2,y:(H-hh-20-im.height*k),width:im.width*k,height:im.height*k});}
+    if(st)st.textContent='PDF 만드는 중… ('+(i+1)+'/'+L.length+')';}
+   var out=await doc.save(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'application/pdf'}));a.download=SFE.cfg.title.replace(/\s+/g,'_')+'_수료증_'+(onlySel?'선택'+L.length+'명':'전체'+L.length+'명')+'.pdf';document.body.appendChild(a);a.click();a.remove();
+   if(st)st.textContent='✅ '+L.length+'명 PDF를 내려받았어요';}catch(e){if(st)st.textContent='❌ '+(e.message||e);}}
+
+/* 앱이 켜지면 한 번 불러오고(홈 바로가기·메뉴용), 5분마다 새로 확인 */
+(function(){var t=setInterval(function(){if(window.sbClient&&window.CU&&CU.name){clearInterval(t);sfeLoad().then(function(){try{if(CUR_TAB==='hm'&&sfeHomeHtml()&&!document.getElementById('sfe-home')){var mc=document.getElementById('mc');if(mc)mc.innerHTML=pgHome();}}catch(e){}});}},1500);
+ setInterval(function(){if(window.sbClient&&window.CU&&CU.name&&!window.__MOCK)sfeLoad();},300000);})();
+
 function openUserSubMenu(){
   document.querySelectorAll('.ni').forEach(function(n){n.classList.remove('on');});
   var el=document.getElementById('ni-usr-cfg');if(el)el.classList.add('on');
@@ -4575,7 +4717,7 @@ function openUserSubMenu(){
     '<div style="background:#fff;border-radius:24px 24px 0 0;padding:20px 20px 36px;box-shadow:0 -4px 24px rgba(0,0,0,.15);animation:slideUp .2s;max-height:78vh;overflow-y:auto">'+
       '<div style="width:40px;height:4px;background:#e0e0e0;border-radius:2px;margin:0 auto 20px"></div>'+
       '<div style="font-size:16px;font-weight:900;color:#1a237e;margin-bottom:18px;text-align:center">&#x2699;&#xFE0F; 설정</div>'+
-      '<div style="display:flex;flex-direction:column;gap:10px">'+
+      '<div style="display:flex;flex-direction:column;gap:10px">'+sfeMenuBtn('drv')+
         ((typeof canViewQty==='function'&&canViewQty()&&CU&&CU.role==='leader')?('<button onclick="closeUserSubMenu();openQtyStats()" style="display:flex;align-items:center;gap:14px;width:100%;padding:16px 20px;background:#eaf2ff;border:2px solid #b8ccff;border-radius:14px;font-size:15px;font-weight:700;color:#12305a;cursor:pointer;text-align:left;box-sizing:border-box">'+'<span style="font-size:24px;flex-shrink:0">&#x1F4CA;</span>'+'<div style="flex:1;min-width:0"><div>라우트 수량 데이터</div><div style="font-size:11px;font-weight:400;color:#5b83c9;margin-top:2px">월·요일·주차·라우트 브리핑</div></div>'+'</button>'):'')+
         '<button onclick="closeUserSubMenu();dhMyInfo()" style="display:flex;align-items:center;gap:14px;width:100%;padding:16px 20px;background:#eef1ff;border:2px solid #c5cae9;border-radius:14px;font-size:15px;font-weight:700;color:#283593;cursor:pointer;text-align:left;box-sizing:border-box">'+'<span style="font-size:24px;flex-shrink:0">&#x1F464;</span>'+'<div style="flex:1;min-width:0"><div>내 정보</div><div style="font-size:11px;font-weight:400;color:#7986cb;margin-top:2px">본인 정보 입력·수정 (본인 비번 확인)</div></div>'+'</button>'+'<button onclick="closeUserSubMenu();go(\'er\')" style="display:flex;align-items:center;gap:14px;width:100%;padding:16px 20px;background:#f3f4ff;border:2px solid #c5cae9;border-radius:14px;font-size:15px;font-weight:700;color:#3949ab;cursor:pointer;text-align:left;box-sizing:border-box">'+
           '<span style="font-size:24px;flex-shrink:0">&#x1F4DE;</span>'+
@@ -7307,7 +7449,8 @@ function inspRejectReset(id){
     return sbClient.from('app_settings').upsert({key:'insp_reset_reqs',value:JSON.stringify(list)},{onConflict:'key'});
   }).then(function(){inspLoadResetReqs();}).catch(function(){});
 }
-function pgHome(){
+function pgHome(){return sfeHomeHtml()+_pgHome0();}/*[s55]*/
+function _pgHome0(){
   // ── 관리자 전용 홈 (날씨 + 운영 요약) ──
   if(CU&&CU.role==='admin'){
     var adminWeatherCard=_wxCardHTML();
@@ -25070,7 +25213,7 @@ h+=step('✅','기사가 열어서 확인',o&&o.at?hm(o.at):'아직 안 봄',!!(
 })();
 </script>
 <script>/* [s03] 빈칸 수정 */</script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='9b577f353d';
+window.__TFB='e87b4890d1';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
