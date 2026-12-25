@@ -1484,7 +1484,7 @@ function _tfAskMaster(after){
 /* 자동로그인 된 폰 → 저장된 정보로 출입증 받기 (받기 전까지 서버 요청은 잠깐 대기) */
 var _tfBindRetry=0;
 /* [v991] 앱 버전 보고: 누가 아직 예전 버전을 쓰는지 서버에서 확인 → 모두 새 버전일 때만 잠금을 다시 켬 */
-var TF_APPV='v1054';
+var TF_APPV='v1055';
 /* [v992] 화면 위 이름 아래 줄에 버전 표시 (예: 관리자 · v992) */
 setInterval(function(){try{var h=document.getElementById('har');if(h&&!document.getElementById('tf-ver-tag')){var t=document.createElement('span');t.id='tf-ver-tag';t.textContent=TF_APPV;t.style.cssText='display:inline-block;margin-left:5px;font-size:10px;font-weight:800;opacity:.55;vertical-align:middle;white-space:nowrap';h.appendChild(t);}}catch(e){}},1500);
 function _tfReportVer(){try{if(!window.CU||!CU.name||!sbClient)return;var k='appver:'+CU.name;var v=JSON.stringify({v:TF_APPV,at:new Date().toISOString(),bound:!!(_tfBindSt&&_tfBindSt.ok),role:CU.role||''});
@@ -20084,11 +20084,83 @@ function _cbAuto(p){return p&&p.auto?'<span style="background:#e8f5e9;color:#2e7
 function _cbRowTm(r,adm){var p=r.payload||{};var t='';try{t=new Date(r.created_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});}catch(e){}
   var pd=p.pd?(+String(p.pd).slice(5,7))+'/'+(+String(p.pd).slice(8,10)):'';
   return '<div style="border:1px solid #e3f2fd;border-radius:10px;padding:8px 10px;margin-bottom:6px;background:#fff">'
-   +'<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b style="color:#311b92">🧾 반품 송장</b>'+_cbAuto(p)+'<span style="background:#e3f2fd;color:#1565c0;border-radius:8px;padding:1px 7px;font-size:11px;font-weight:800">💬 팀즈만</span><span style="color:#888;font-size:11.5px">'+_cbCampLb(p.camp||'')+' · '+t+'</span>'+(adm?'<span style="color:#455a64;font-weight:700">'+rqEsc(r.requester_name||'')+'</span>':'')+'<span style="margin-left:auto">'+(_cbTs(p)||'<span style="color:#78909c;font-weight:800">⏳ 팀즈 대기</span>')+'</span></div>'
+   +'<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b style="color:#311b92">🧾 반품 송장</b>'+_cbAuto(p)+'<span style="background:#e3f2fd;color:#1565c0;border-radius:8px;padding:1px 7px;font-size:11px;font-weight:800">💬 팀즈만</span><span style="color:#888;font-size:11.5px">'+_cbCampLb(p.camp||'')+' · '+t+'</span>'+(adm?'<span class="cbs-nm" onclick="cbsPick(this.textContent)" style="color:#455a64;font-weight:700">'+rqEsc(r.requester_name||'')+'</span>':'')+'<span style="margin-left:auto">'+(_cbTs(p)||'<span style="color:#78909c;font-weight:800">⏳ 팀즈 대기</span>')+'</span></div>'
    +'<div style="color:#555;font-size:12px;margin-top:3px">'+(p.pc?'[ '+rqEsc(p.pc)+'캠프 ] 마지막 근무 '+pd+' · ':'')+'서베이 없는 캠프 → 캠프 팀즈 방에 출력 요청</div></div>';}
 function _rtaTsLb(st,me){var x=(st.plan||[]).filter(function(y){return y.name===me;})[0];var pid=x&&(st.posts||{})[x.camp];var s=pid&&(st.tstat||{})[String(pid)];
   var sv=x&&x.mode!=='tm';var a=sv?'✅ 서베이 제출 · ':'';
   if(!pid)return a+'팀즈 공유 안 함';if(s==='ok')return a+'💬 팀즈 완료';if(s==='fail'||(st.tdone&&s!=='ok'))return a+'⚠️ 팀즈 확인 필요';return a+'⏳ 팀즈 대기';}
+
+/* ═══ [s58] 제출 내역: 기사별 검색(드롭다운) ═══ */
+window._cbSel=window._cbSel||null;window._cbPer=window._cbPer||'all';var _cbsL=[];
+function _cbSelUI(){var s=window._cbSel||'';
+  if(!document.getElementById('cbs-css'))document.head.insertAdjacentHTML('beforeend','<style id="cbs-css">#cbs-drop .cbs-it{display:flex;align-items:center;padding:10px 12px;cursor:pointer;font-size:14px;border-bottom:1px solid #f3f0fa}#cbs-drop .cbs-it:hover{background:#ede7f6}#cbs-drop .cbs-it i{font-style:normal;margin-left:auto;color:#9575cd;font-size:12px;font-weight:700}.cbs-nm{cursor:pointer;text-decoration:underline dotted}.cbs-nm:hover{color:#5e35b1!important}@media(min-width:700px){.cbs-cols{columns:2;column-gap:10px}.cbs-cols details{break-inside:avoid}}</style>');
+  return '<div id="cbs-box" style="position:relative;margin-bottom:8px"><div style="display:flex;align-items:center;gap:6px;border:1.5px solid #d1c4e9;border-radius:10px;padding:0 4px 0 10px;background:#fff"><span>🔍</span>'
+   +'<input id="cbs-q" value="'+escQ(s)+'" placeholder="기사 이름 검색 (예: 병국, 문병)" autocomplete="off" oninput="_cbsOpen()" onfocus="_cbsOpen()" onkeydown="_cbsKey(event)" style="flex:1;min-width:0;border:none;outline:none;padding:10px 0;font-size:14.5px;background:transparent">'
+   +'<button id="cbs-x" onclick="cbsPick(null)" style="'+(s?'':'display:none;')+'border:none;background:none;font-size:16px;color:#7e57c2;cursor:pointer;padding:6px">✕</button>'
+   +'<button onclick="_cbsTog()" style="border:none;border-left:1px solid #ede7f6;background:none;font-size:18px;color:#7e57c2;cursor:pointer;padding:6px 8px">▾</button></div>'
+   +'<div id="cbs-drop" style="display:none;position:absolute;left:0;right:0;top:calc(100% + 4px);background:#fff;border:1.5px solid #d1c4e9;border-radius:10px;box-shadow:0 8px 22px rgba(49,27,146,.15);max-height:280px;overflow:auto;z-index:50"></div></div>';}
+async function _cbsNames(force){if(window._cbsN&&!force&&Date.now()-(window._cbsNA||0)<60000)return window._cbsN;
+  try{var r=await sbClient.from('chaebun_name_counts').select('n,c');if(r.error)throw r.error;window._cbsN=(r.data||[]).map(function(x){return {n:x.n,c:x.c};});}
+  catch(e){var m={};(window._cbsAll0||[]).forEach(function(x){var k=x.requester_name||'';if(k)m[k]=(m[k]||0)+1;});window._cbsN=Object.keys(m).map(function(k){return {n:k,c:m[k]};});}
+  window._cbsNA=Date.now();window._cbsN.sort(function(a,b){return b.c-a.c||String(a.n).localeCompare(String(b.n));});return window._cbsN;}
+async function _cbsOpen(){var q=document.getElementById('cbs-q'),d=document.getElementById('cbs-drop');if(!q||!d)return;var v=q.value.trim();
+  if(window._cbSel&&v!==window._cbSel){window._cbSel=null;var x=document.getElementById('cbs-x');if(x)x.style.display='none';cbHistLoad();}
+  var N=await _cbsNames();if(q.value.trim()!==v)return;_cbsL=N.filter(function(o){return !v||String(o.n).indexOf(v)>=0;});
+  var tot=N.reduce(function(a,o){return a+(o.c||0);},0);
+  d.innerHTML=(v?'':'<div class="cbs-it" onmousedown="event.preventDefault();cbsPick(null)" style="color:#5e35b1;font-weight:800">전체 기사 보기<i>'+tot+'건</i></div>')
+   +(_cbsL.length?_cbsL.map(function(o,i){var nm=String(o.n),h=rqEsc(nm);if(v){var k=nm.indexOf(v);h=rqEsc(nm.slice(0,k))+'<mark style="background:#ffe082;border-radius:3px;padding:0 1px">'+rqEsc(v)+'</mark>'+rqEsc(nm.slice(k+v.length));}
+     return '<div class="cbs-it" onmousedown="event.preventDefault();cbsPick(_cbsL['+i+'].n)"'+(v&&i===0?' style="background:#ede7f6"':'')+'>👤 '+h+'<i>'+o.c+'건</i></div>';}).join('')
+     :'<div style="padding:12px;color:#aaa;font-size:13px;text-align:center">"'+rqEsc(v)+'" 이(가) 들어간 기사가 없어요</div>');
+  d.style.display='block';}
+function _cbsTog(){var d=document.getElementById('cbs-drop');if(d&&d.style.display==='block'){d.style.display='none';return;}var q=document.getElementById('cbs-q');if(q)q.focus();_cbsOpen();}
+function _cbsKey(e){if(e.key==='Enter'){e.preventDefault();if(_cbsL.length){cbsPick(_cbsL[0].n);e.target.blur();}}else if(e.key==='Escape'){var d=document.getElementById('cbs-drop');if(d)d.style.display='none';}}
+function cbsPick(n){window._cbSel=n||null;window._cbPer='all';var q=document.getElementById('cbs-q');if(q)q.value=n||'';var x=document.getElementById('cbs-x');if(x)x.style.display=n?'':'none';var d=document.getElementById('cbs-drop');if(d)d.style.display='none';
+  var h=document.getElementById('rq-cb-hist');if(h&&n)h.innerHTML='<div style="text-align:center;padding:10px;color:#999">불러오는 중…</div>';cbHistLoad();
+  var b=document.getElementById('cbs-box');if(b&&b.scrollIntoView&&n)try{b.scrollIntoView({block:'start',behavior:'smooth'});}catch(e){}}
+document.addEventListener('mousedown',function(e){var b=document.getElementById('cbs-box'),d=document.getElementById('cbs-drop');if(b&&d&&!b.contains(e.target))d.style.display='none';});
+function _cbsKd(iso){try{return new Date(new Date(iso).getTime()+9*3600e3).toISOString().slice(0,10);}catch(e){return '';}}
+function _cbsRet(p){return p&&(p.job==='ret'||p.job==='tm');}
+function _cbsFil(){var all=window._cbsAll||[],per=window._cbPer||'all',td=todStr();
+  var lim=per==='today'?td:per==='3d'?_ymdAdd(td,-2):per==='7d'?_ymdAdd(td,-6):per==='30d'?_ymdAdd(td,-29):'';
+  return lim?all.filter(function(x){return _cbsKd(x.created_at)>=lim;}):all;}
+async function _cbsHist(){var el=document.getElementById('rq-cb-hist');if(!el||!sbClient)return false;var sel=window._cbSel;
+  try{var r=await sbClient.from('requests').select('id,payload,requester_name,created_at,teams_sent,teams_response_status').eq('type','chaebun').eq('requester_name',sel).order('created_at',{ascending:false}).limit(3000);
+    if(r.error)throw r.error;if(window._cbSel!==sel)return false;window._cbsAll=r.data||[];_cbsPaint();
+    return window._cbsAll.some(function(x){var p=x.payload||{};return (x.teams_response_status!=='form_ok'&&x.teams_response_status!=='form_fail'&&x.teams_response_status!=='tm')||(p.tp&&(!p.tstat||p.tstat==='wait'));});
+  }catch(e){el.innerHTML='<div style="color:#c62828">내역을 불러오지 못했어요: '+rqEsc((e&&e.message)||String(e))+'</div>';return false;}}
+function cbsPer(p){window._cbPer=p;_cbsPaint();}
+function _cbsPaint(){var el=document.getElementById('rq-cb-hist');if(!el)return;var sel=window._cbSel,all=window._cbsAll||[],rs=_cbsFil();
+  var ch=rs.filter(function(x){return !_cbsRet(x.payload||{});}),wb=ch.reduce(function(a,x){var p=x.payload||{};return a+((p.wbs&&p.wbs.length)||0);},0),rt=rs.length-ch.length,ds={};
+  rs.forEach(function(x){ds[_cbsKd(x.created_at)]=1;});
+  var first=all.length?all[all.length-1]:null,ft='';if(first){try{ft=new Date(first.created_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});}catch(e){}}
+  var bt='border:1.5px solid #d1c4e9;background:#fff;border-radius:8px;padding:4px 10px;color:#5e35b1;font-weight:800;cursor:pointer;font-size:12.5px';
+  var kb='background:#fff;border-radius:9px;padding:6px 4px;font-size:11.5px;color:#666;text-align:center';
+  var h='<div style="background:linear-gradient(90deg,#ede7f6,#f3e5f5);border:1.5px solid #b39ddb;border-radius:12px;padding:10px 12px;margin-bottom:8px">'
+   +'<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">👤 <b style="font-size:16px;color:#311b92">'+rqEsc(sel)+'</b><span style="color:#666;font-size:12px">전체 '+all.length+'건'+(ft?' · 첫 제출 '+ft:'')+'</span>'
+   +'<span style="margin-left:auto;display:flex;gap:6px"><button onclick="cbsPrint()" style="'+bt+'">🖨️ 출력</button><button onclick="cbsPick(null)" style="'+bt+'">✕ 전체 보기</button></span></div>'
+   +'<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px">'
+   +'<div style="'+kb+'">채번<b style="display:block;font-size:16px;color:#311b92">'+ch.length+'건</b></div><div style="'+kb+'">송장 수<b style="display:block;font-size:16px;color:#311b92">'+wb+'개</b></div>'
+   +'<div style="'+kb+'">반품 송장<b style="display:block;font-size:16px;color:#311b92">'+rt+'건</b></div><div style="'+kb+'">제출 일수<b style="display:block;font-size:16px;color:#311b92">'+Object.keys(ds).length+'일</b></div></div>'
+   +'<div style="display:flex;gap:5px;margin-top:8px;flex-wrap:wrap">'+[['all','전체'],['today','오늘'],['3d','3일'],['7d','7일'],['30d','30일']].map(function(p){var on=(window._cbPer||'all')===p[0];return '<button onclick="cbsPer(\''+p[0]+'\')" style="padding:4px 11px;border-radius:8px;border:1.5px solid '+(on?'#5e35b1':'#d1c4e9')+';background:'+(on?'#5e35b1':'#fff')+';color:'+(on?'#fff':'#5e35b1')+';font-size:12px;font-weight:800;cursor:pointer">'+p[1]+'</button>';}).join('')+'</div></div>';
+  if(!rs.length){el.innerHTML=h+'<div style="text-align:center;padding:12px;color:#aaa">이 기간에 제출한 내역이 없어요</div>';return;}
+  var g={},od=[];rs.forEach(function(x){var k=_cbsKd(x.created_at);if(!g[k]){g[k]=[];od.push(k);}g[k].push(x);});
+  var WD='일월화수목금토';
+  h+='<div class="cbs-cols">'+od.map(function(k,i){var a=g[k],c=a.filter(function(x){return !_cbsRet(x.payload||{});}).length,dw=WD[new Date(k+'T12:00:00+09:00').getDay()];
+    return '<details'+(i<7?' open':'')+' style="border:1px solid #ece7f7;border-radius:10px;margin-bottom:6px;background:#fcfbff;padding:0 6px"><summary style="cursor:pointer;padding:8px 4px;font-weight:800;color:#4527a0;font-size:13px">📅 '+(+k.slice(5,7))+'/'+(+k.slice(8,10))+' ('+dw+') <span style="color:#888;font-weight:700;font-size:12px;float:right">채번 '+c+' · 반품 '+(a.length-c)+'</span></summary>'+a.map(function(x){return _cbRow(x,true);}).join('')+'</details>';}).join('')+'</div>';
+  el.innerHTML=h;}
+function _cbsStT(x){var s=x.teams_response_status||'';return s==='form_ok'?'완료':s==='tm'?'팀즈만':s==='form_fail'?'실패':'처리 중';}
+function cbsPrint(){var sel=window._cbSel;if(!sel)return;var rs=_cbsFil().slice().reverse(),WD='일월화수목금토';
+  var ch=rs.filter(function(x){return !_cbsRet(x.payload||{});}),wb=ch.reduce(function(a,x){var p=x.payload||{};return a+((p.wbs&&p.wbs.length)||0);},0);
+  var pl={all:'전체',today:'오늘','3d':'최근 3일','7d':'최근 7일','30d':'최근 30일'}[window._cbPer||'all'];
+  var tr=rs.map(function(x,i){var p=x.payload||{},k=_cbsKd(x.created_at),tm='';try{tm=new Date(x.created_at).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});}catch(e){}
+    return '<tr><td>'+(i+1)+'</td><td>'+k+' ('+WD[new Date(k+'T12:00:00+09:00').getDay()]+')</td><td>'+tm+'</td><td>'+(_cbsRet(p)?'반품 송장 출력':'채번')+(p.auto?' (자동)':'')+'</td><td>'+rqEsc(p.camp||'')+'</td><td style="font-family:monospace">'+((p.wbs&&p.wbs.length)?p.wbs.map(rqEsc).join('<br>'):'-')+'</td><td>'+(p.qty||'-')+'</td><td>'+_cbsStT(x)+'</td></tr>';}).join('');
+  var html='<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+rqEsc(sel)+' 서베이 신청 내역</title><style>@page{size:A4;margin:12mm}body{font-family:"Malgun Gothic","Noto Sans KR",sans-serif;font-size:11.5px;color:#111}h1{font-size:18px;margin:0 0 4px}p{color:#555;margin:0 0 10px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #bbb;padding:5px;text-align:center}th{background:#e8e3f6}tr{break-inside:avoid}</style></head><body>'
+   +'<h1>'+rqEsc(sel)+' · 서베이 신청 내역</h1><p>기간: '+pl+' · 전체 '+rs.length+'건 (채번 '+ch.length+'건·송장 '+wb+'개 / 반품 송장 출력 '+(rs.length-ch.length)+'건) · 한국시간 · 출력 '+todStr()+'</p>'
+   +'<table><thead><tr><th>No</th><th>신청일</th><th>시각</th><th>구분</th><th>캠프</th><th>송장번호</th><th>수량</th><th>결과</th></tr></thead><tbody>'+tr+'</tbody></table></body></html>';
+  var f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(f);
+  var d=f.contentWindow.document;d.open();d.write(html);d.close();setTimeout(function(){try{f.contentWindow.focus();f.contentWindow.print();}catch(e){alert('출력을 열지 못했어요');}setTimeout(function(){f.remove();},60000);},400);}
+var _cbHistLoad0=cbHistLoad;
+cbHistLoad=async function(){if(_cbIsAdm()&&window._cbSel)return _cbsHist();return _cbHistLoad0();};
 
 function rqCbForm(){
   if(!document.getElementById('rq-css'))document.head.insertAdjacentHTML('beforeend',_rqCSS);
@@ -20113,7 +20185,7 @@ function rqCbForm(){
   h+='<label class="rq-label">📝 서베이에 이렇게 들어가요</label><div id="rq-cb-pv" style="background:#faf8ff;border:1px solid #e1d8f5;border-radius:10px;padding:8px 11px;font-size:12.5px">'+_cbPv()+'</div>';
   h+='<button id="rq-cb-btn" onclick="cbSubmit()" '+(noLink?'disabled ':'')+'style="width:100%;margin-top:12px;padding:13px;border:none;border-radius:10px;background:'+(noLink?'#b0bec5':'#5e35b1')+';color:#fff;font-size:14.5px;font-weight:800;cursor:pointer">📤 서베이 제출</button>';
   h+='<div id="rq-cb-ok" style="display:none;margin-top:8px;text-align:center;color:#2e7d32;font-weight:800">✅ 접수됐어요 — 서버가 곧 제출해요</div></div>';
-  h+='<div class="rq-card"><div style="display:flex;align-items:center;margin-bottom:6px"><b style="color:#311b92;font-size:13.5px">📜 '+(adm?'제출 내역 (전체 기사)':'내 제출 내역')+'</b><span style="font-size:11px;color:#999;margin-left:6px">'+(adm?'':'다음날까지 보여요')+'</span><button onclick="cbHistLoad()" style="margin-left:auto;border:1px solid #d1c4e9;background:#fff;border-radius:8px;padding:3px 9px;color:#5e35b1;font-weight:800;cursor:pointer">↻</button></div><div id="rq-cb-hist" style="font-size:12.5px;color:#999">불러오는 중…</div></div>';
+  h+='<div class="rq-card"><div style="display:flex;align-items:center;margin-bottom:6px"><b style="color:#311b92;font-size:13.5px">📜 '+(adm?'제출 내역 (전체 기사)':'내 제출 내역')+'</b><span style="font-size:11px;color:#999;margin-left:6px">'+(adm?'':'다음날까지 보여요')+'</span><button onclick="cbHistLoad()" style="margin-left:auto;border:1px solid #d1c4e9;background:#fff;border-radius:8px;padding:3px 9px;color:#5e35b1;font-weight:800;cursor:pointer">↻</button></div>'+(adm?_cbSelUI():'')/*[s58]*/+'<div id="rq-cb-hist" style="font-size:12.5px;color:#999">불러오는 중…</div></div>';
   setTimeout(function(){cbHistLoad();},30);
   return h;}
 function cbSetJob(v){window._cbJob=v;rqRenderBody();}
@@ -20159,7 +20231,7 @@ function _cbSt(r){var s=r.teams_response_status||'';var p=r.payload||{};
 function _cbRow(r,adm){var p=r.payload||{};if(p.job==='tm')return _cbRowTm(r,adm);/*[s51]*/var t='';try{t=new Date(r.created_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});}catch(e){}
   var res=p.result||[];var okN=res.filter(function(x){return x.ok;}).length;
   return '<div style="border:1px solid #ece7f7;border-radius:10px;padding:8px 10px;margin-bottom:6px;background:#fff">'
-   +'<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b style="color:#311b92">'+(p.job==='chae'?'🔢 채번':'🧾 반품 송장')+'</b>'+_cbAuto(p)+'<span style="color:#888;font-size:11.5px">'+_cbCampLb(p.camp||'')+' · '+t+'</span>'+(adm?'<span style="color:#455a64;font-weight:700">'+rqEsc(r.requester_name||'')+'</span>':'')+'<span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">'+_cbSt(r)+_cbTs(p)+'</span></div>'
+   +'<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b style="color:#311b92">'+(p.job==='chae'?'🔢 채번':'🧾 반품 송장')+'</b>'+_cbAuto(p)+'<span style="color:#888;font-size:11.5px">'+_cbCampLb(p.camp||'')+' · '+t+'</span>'+(adm?'<span class="cbs-nm" onclick="cbsPick(this.textContent)" style="color:#455a64;font-weight:700">'+rqEsc(r.requester_name||'')+'</span>':'')+'<span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">'+_cbSt(r)+_cbTs(p)+'</span></div>'
    +'<div style="color:#555;font-size:12px;margin-top:3px;word-break:break-all">'+((p.wbs&&p.wbs.length)?p.wbs.join(', '):'송장 없음')+(p.qty?' · 수량 '+p.qty:'')+' · '+rqEsc(p.mcamp||'')+(p.wbs&&p.wbs.length>1&&res.length?' · '+okN+'/'+p.wbs.length+'건 완료':'')+'</div>'
    +(adm&&r.teams_response_status==='form_fail'?'<button onclick="cbRetry('+r.id+')" style="margin-top:6px;border:1.5px solid #ef6c00;background:#fff3e0;color:#e65100;border-radius:8px;padding:4px 10px;font-weight:800;font-size:12px;cursor:pointer">🔁 다시 제출</button>':'')
    +'</div>';}
@@ -20170,7 +20242,7 @@ async function cbHistLoad(){var el=document.getElementById('rq-cb-hist');if(!el|
     if(!rows.length){el.innerHTML='<div style="text-align:center;padding:10px;color:#aaa">제출한 내역이 없어요</div>';return false;}
     var ys=_cbYStart();var recent=rows.filter(function(x){return x.created_at>=ys;}),old=rows.filter(function(x){return x.created_at<ys;});
     var h=recent.map(function(x){return _cbRow(x,adm);}).join('')||'<div style="text-align:center;padding:8px;color:#aaa">오늘·어제 제출한 내역이 없어요</div>';
-    if(adm&&old.length)h+='<details style="margin-top:8px"><summary style="cursor:pointer;color:#777;font-weight:700;font-size:12.5px">📁 지난 내역 '+old.length+'건 (최대 7일 보관)</summary><div style="margin-top:6px;opacity:.85">'+old.map(function(x){return _cbRow(x,adm);}).join('')+'</div></details>';
+    if(adm&&old.length)h+='<details style="margin-top:8px"><summary style="cursor:pointer;color:#777;font-weight:700;font-size:12.5px">📁 지난 내역 '+old.length+'건 (1년 보관 · 기사별 전체는 위에서 검색)</summary><div style="margin-top:6px;opacity:.85">'+old.map(function(x){return _cbRow(x,adm);}).join('')+'</div></details>';
     el.innerHTML=h;
     return rows.some(function(x){var p=x.payload||{};return (x.teams_response_status!=='form_ok'&&x.teams_response_status!=='form_fail'&&x.teams_response_status!=='tm')||(p.tp&&(!p.tstat||p.tstat==='wait'));});
   }catch(e){el.innerHTML='<div style="color:#c62828">내역을 불러오지 못했어요: '+rqEsc((e&&e.message)||String(e))+'</div>';return false;}}
@@ -25231,7 +25303,7 @@ h+=step('✅','기사가 열어서 확인',o&&o.at?hm(o.at):'아직 안 봄',!!(
 })();
 </script>
 <script>/* [s03] 빈칸 수정 */</script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='8cd5c8ebee';
+window.__TFB='92b8be04ea';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
