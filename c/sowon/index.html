@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ko"><head><script>/* [co-shim] 업체 앱 사본 (sowon) — 원본 v1058 / c79bc78d */(function(){var CO='sowon',P='co.'+CO+':';window.TF_COMPANY=CO;window.__QO={url:'https://czpinyfirgvkhdfnvkls.supabase.co',key:'sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN'};window.TF_CO_BUILD='sowon/v1058/c79bc78d';
+<!DOCTYPE html><html lang="ko"><head><script>/* [co-shim] 업체 앱 사본 (sowon) — 원본 v1059 / dd0546aa */(function(){var CO='sowon',P='co.'+CO+':';window.TF_COMPANY=CO;window.__QO={url:'https://czpinyfirgvkhdfnvkls.supabase.co',key:'sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN'};window.TF_CO_BUILD='sowon/v1059/dd0546aa';
 try{var raw=window.localStorage;var keys=function(){var a=[];for(var i=0;i<raw.length;i++){var k=raw.key(i);if(k&&k.indexOf(P)===0)a.push(k);}return a;};
 var W={getItem:function(k){return raw.getItem(P+k);},setItem:function(k,v){return raw.setItem(P+k,String(v));},removeItem:function(k){return raw.removeItem(P+k);},clear:function(){keys().forEach(function(k){raw.removeItem(k);});},key:function(n){var a=keys();return n<a.length?a[n].slice(P.length):null;}};
 Object.defineProperty(W,'length',{get:function(){return keys().length;}});Object.defineProperty(window,'localStorage',{configurable:true,get:function(){return W;}});window.__CO_LS_OK=(window.localStorage===W);}catch(e){window.__CO_LS_OK=false;}
@@ -1518,7 +1518,7 @@ function _tfAskMaster(after){
 /* 자동로그인 된 폰 → 저장된 정보로 출입증 받기 (받기 전까지 서버 요청은 잠깐 대기) */
 var _tfBindRetry=0;
 /* [v991] 앱 버전 보고: 누가 아직 예전 버전을 쓰는지 서버에서 확인 → 모두 새 버전일 때만 잠금을 다시 켬 */
-var TF_APPV='v1058';
+var TF_APPV='v1059';
 /* [v992] 화면 위 이름 아래 줄에 버전 표시 (예: 관리자 · v992) */
 setInterval(function(){try{var h=document.getElementById('har');if(h&&!document.getElementById('tf-ver-tag')){var t=document.createElement('span');t.id='tf-ver-tag';t.textContent=TF_APPV;t.style.cssText='display:inline-block;margin-left:5px;font-size:10px;font-weight:800;opacity:.55;vertical-align:middle;white-space:nowrap';h.appendChild(t);}}catch(e){}},1500);
 function _tfReportVer(){try{if(!window.CU||!CU.name||!sbClient)return;var k='appver:'+CU.name;var v=JSON.stringify({v:TF_APPV,at:new Date().toISOString(),bound:!!(_tfBindSt&&_tfBindSt.ok),role:CU.role||''});
@@ -5118,7 +5118,7 @@ async function openQtyStats(){ closeCfgSubMenu&&closeCfgSubMenu(); closeUserSubM
   document.body.appendChild(ov);
   try{ var r=await sbClient.from('app_settings').select('value').eq('key','qty_stats').maybeSingle(); var v=r&&r.data&&r.data.value; QSD=(typeof v==='string')?JSON.parse(v):v; }catch(e){}
   if(!QSD||!QSD.order){ try{ QSD=await fetch('qty_stats.json?nc='+Date.now(),{cache:'no-store'}).then(x=>x.json()); }catch(e){} }
-  if(!QSD||!QSD.order){ ov.querySelector('.qs-sheet').innerHTML='<div class="qs-top"><div class="t">📊 라우트 수량 데이터</div><button class="qs-x" onclick="closeQtyStats()">✕</button></div><div class="qs-loading" style="padding:18px 0">아직 업로드된 수량 데이터가 없습니다.<br><span class="qs-mini">정산프로그램 → 수량 통계 탭에서 정산서를 불러와 업로드하세요.</span></div><div class="qs-body"><div class="qs-pane on" id="qs-p3"></div></div>'; try{_qsRenderMap();}catch(_m){} return; }   /* [s20] 수량 자료가 없어도 라우트 지도는 보이게 */
+  if(!QSD||!QSD.order){ ov.querySelector('.qs-sheet').innerHTML='<div class="qs-top"><div class="t">📊 라우트 수량 데이터</div><button class="qs-x" onclick="closeQtyStats()">✕</button></div><div class="qs-loading" style="padding:18px 0">아직 업로드된 수량 데이터가 없습니다.<br><span class="qs-mini">정산프로그램 → 수량 통계 탭에서 정산서를 불러와 업로드하세요.</span></div><div class="qs-body"><div class="qs-pane on" id="qs-p3"></div></div>'; try{if(typeof _tpBoss==='function'&&_tpBoss()){var _qx=ov.querySelector('.qs-top .qs-x');if(_qx)_qx.insertAdjacentHTML('beforebegin','<button onclick="_tpMxOpen(\'qty\')" style="background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:10px;padding:7px 11px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;margin-right:6px">🔐 권한</button>');}}catch(_q){}/*[s62] 자료 없어도 권한 설정*/ try{_qsRenderMap();}catch(_m){} return; }   /* [s20] 수량 자료가 없어도 라우트 지도는 보이게 */
   try{await _rrLoadNow();}catch(_r){}QSD=_rrQsView(QSD);   // [v963] 현재 라우트 번호로
   try{if(!(window._ctCfg&&window._ctCfg.rp)&&typeof ctCfgLoad==='function')await ctCfgLoad();if(window._ctCfg&&window._ctCfg.bkExtra!=null&&window._ctCfg.bkExtra!=='')QSBK.bkUnit=parseInt(window._ctCfg.bkExtra,10)||0;}catch(_c){}   /* [s22] 단가표·백업 추가단가 */
   QSD.subsidy=QSD.subsidy||10;
@@ -7180,6 +7180,7 @@ async function refreshNavBadges(){
 var _navHistory=[];
 var _lastBackMs=0;
 function go(tab){
+  try{if(tab==='er'&&typeof _tpDhAny==='function'&&!_tpBoss()&&_tpDhAny())tab='dh';if((tab==='az'||tab==='cfg'||tab==='sv')&&typeof _tpBoss==='function'&&!_tpBoss())tab=(tab==='az'?'st':'hm');}catch(_e){}   /*[s62]*/
   if(typeof qoTabOk==='function'&&!qoTabOk(tab)){if(typeof showToast==='function')showToast('이 기능은 현재 사용하지 않도록 설정돼 있어요',false);tab='hm';}   /* [v997] QUICKOPS 기능 스위치 */
   if(tab==='st'&&window.tfFp&&tfFp.needGate()){tfFp.gate('정산',function(){go('st');});return;}   /* [v910] 정산은 지문 재확인 */
   if(tab!=='rl'&&typeof ghKill==='function'){try{ghKill();}catch(e){}}
@@ -17334,7 +17335,7 @@ var _tpQsShell0=_qsRenderShell;
 _qsRenderShell=function(ov){_tpQsShell0(ov);try{_tpQsApply(ov);}catch(e){console.warn('[s59 qs]',e);}};
 function _tpQsApply(ov){var tabs=ov.querySelectorAll('.qs-tab'),panes=ov.querySelectorAll('.qs-pane');var ids=['brief','route','rev','map','bk'],first=-1;
   ids.forEach(function(id,i){var ok=_tpS('qty',id);if(tabs[i])tabs[i].style.display=ok?'':'none';if(ok&&first<0)first=i;});
-  var pb=ov.querySelector('#qs-perm');if(pb)pb.style.display='none';
+  var pb=ov.querySelector('#qs-perm');if(pb)pb.style.display='none';if(_tpBoss()){var qx=ov.querySelector('.qs-top .qs-x');if(qx&&!ov.querySelector('.qs-top [data-tpq]'))qx.insertAdjacentHTML('beforebegin','<button data-tpq="1" onclick="_tpMxOpen(\'qty\')" style="background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:10px;padding:7px 11px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;margin-right:6px">🔐 권한</button>');}/*[s62]*/
   if(_tpBoss()){var tw=tabs.length?tabs[0].parentNode:null,bw=panes.length?panes[0].parentNode:null;
     if(tw&&bw&&!ov.querySelector('#qs-p5')){tw.insertAdjacentHTML('beforeend','<div class="qs-tab" onclick="qsTab(5)">⚙️ 설정</div>');bw.insertAdjacentHTML('beforeend','<div class="qs-pane" id="qs-p5"></div>');}}
   if(first<0){if(_tpBoss())qsTab(5);else{var p0=ov.querySelector('#qs-p0');if(p0)p0.innerHTML='<div style="padding:20px;text-align:center;color:#90a4ae">볼 수 있는 항목이 없어요 (대표에게 권한 요청)</div>';}}
@@ -17356,7 +17357,7 @@ openUserSubMenu=function(){var r=_tpUsrM0.apply(this,arguments);try{var sh=docum
   var add='';
   if(_tpDhAny())add+='<button onclick="closeUserSubMenu();go(\'dh\')" style="'+bs+'background:#eef1ff;border:2px solid #c5cae9;color:#283593"><span style="font-size:24px;flex-shrink:0">🗂️</span><div style="flex:1;min-width:0"><div>기사 정보 통합관리</div><div style="font-size:11px;font-weight:400;color:#7986cb;margin-top:2px">대표가 열어준 권한</div></div></button>';
   if(canViewQty())add+='<button onclick="closeUserSubMenu();openQtyStats()" style="'+bs+'background:#eaf2ff;border:2px solid #b8ccff;color:#12305a"><span style="font-size:24px;flex-shrink:0">📊</span><div style="flex:1;min-width:0"><div>라우트 수량 데이터</div><div style="font-size:11px;font-weight:400;color:#5b83c9;margin-top:2px">대표가 열어준 권한</div></div></button>';
-  if(add){var er=sh.querySelector('button[onclick*="go(\'er\')"]');if(er)er.insertAdjacentHTML('afterend',add);else{var a=sh.querySelector('button[onclick*="dhMyInfo"]');if(a)a.insertAdjacentHTML('beforebegin',add);}}}}catch(e){}return r;};
+  if(add){var er=sh.querySelector('button[onclick*="go(\'er\')"]');if(er){er.insertAdjacentHTML('afterend',add);if(_tpDhAny())er.remove();/*[s62]*/}else{var a=sh.querySelector('button[onclick*="dhMyInfo"]');if(a)a.insertAdjacentHTML('beforebegin',add);}}}}catch(e){}return r;};
 /* 기사 직급 변경 — 관리자 계정이 아니면 서버 함수로 */
 async function _tpDhRoleRpc(name,nr){try{var r=await sbClient.rpc('tf_dh_set_role',{p_name:name,p_role:nr});var s=r&&r.data;
   if((r&&r.error)||s!=='ok'){alert(s==='denied'?'이 직급은 바꿀 수 없어요\n(대표·관리자 지정·해제와 총괄 지정은 대표·관리자만)':'변경 실패: '+((r&&r.error&&r.error.message)||s));}
@@ -25738,7 +25739,7 @@ document.addEventListener('DOMContentLoaded',wrap);setTimeout(wrap,1500);
 window._coApprovers=async function(fallback){try{var r=await sbClient.from('drivers').select('name,role,status').in('role',['leader','admin']);var s={};(r.data||[]).forEach(function(d){if(d.name&&d.status!=='rejected')s[d.name]=1;});var a=Object.keys(s);return a.length?a:(fallback||[]);}catch(e){return fallback||[];}};
 })();
 </script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='26cc158116';
+window.__TFB='c2ca90bb16';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
