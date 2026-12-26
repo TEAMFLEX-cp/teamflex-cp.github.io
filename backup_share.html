@@ -127,7 +127,7 @@ var _q=new URLSearchParams(location.search);
 var ME=decodeURIComponent(_q.get('name')||'정원준');
 var MYCOMP=_q.get('comp')||'teamflex';
 var MYCOMPNAME=decodeURIComponent(_q.get('cn')||'팀플렉스');
-var ROLE=_q.get('role')||'admin';
+var ROLE=_q.get('role')||'admin',BP_MGR=_q.get('mgr')==='1'/*[s59bs] 대표가 아닌 관리 권한자: 단가·정산 숨김*/;
 var CANCEL_PW='';
 var MYPHONE=_q.get('phone')||'';
 var MYACCT='',MYBANK='',MYACCTNO='';
@@ -312,7 +312,7 @@ function bpAdmEditSave(){var A=AEDIT;if(!A)return;var r=reqs.find(function(x){re
   if(!A.date||!A.route||!A.who||!A.sup){alert('날짜·라우트·지원받은 기사·지원한 기사를 모두 넣어 주세요.');return;}if(!(A.qty>0)){alert('수량을 넣어 주세요.');return;}if(A.who===A.sup){alert('지원받은 기사와 지원한 기사가 같습니다.');return;}
   var n=bpAdmEditR();r.date=A.date;r.routes=[A.route];r.requester=A.who;if(r.supporters&&r.supporters[0])r.supporters[0].name=A.sup;r.finalQty=A.qty;r.settle=A.settle;r.negUnit=n.negUnit;r.negBy=n.negUnit?ME:(r.negBy||null);r.scan=n.scan;r.extra=n.extra;r.unit=n.unit;
   bpSaveReq(r);bpAdmEditClose();toast('💾 수정 저장');render();}
-function bpMonthDel(){if(ROLE!=='admin')return;var sc=settleScope;if(sc==='all'){alert('정산월을 먼저 고르세요. (전체는 한 번에 지울 수 없어요)');return;}
+function bpMonthDel(){if(ROLE!=='admin'||BP_MGR)return;var sc=settleScope;if(sc==='all'){alert('정산월을 먼저 고르세요. (전체는 한 번에 지울 수 없어요)');return;}
   var list=reqs.filter(function(r){return r.status==='done'&&bpSetYM(r.date)===sc&&(!r.company_id||r.company_id===MYCOMP);});
   if(!list.length){alert(bpYMlabel(sc)+' 완료 건이 없어요.');return;}
   var tot=list.reduce(function(a,r){return a+reqTotal(r);},0);
@@ -324,7 +324,7 @@ function doneCompact(r,which){var up=bpUP(r),q=r.finalQty||0,amt=moneyR(r,reqTot
   return '<div class="card req done" onclick="openDetail('+r.id+')"><div class="dcompact"><span class="badge b-green">✅ 완료</span>'+dBadge(r.date)+bpAdmBadge(r)+'<span style="flex:1"></span><span class="price" style="font-size:15px;color:'+(sign==='-'?'#c0392b':(sign==='+'?'#1b7a4b':''))+'">'+sign+amt+'</span><span style="color:#c5cad2;font-weight:900;font-size:18px">›</span></div>'
    +'<div style="font-size:13px;font-weight:800;color:#1d2b3a;margin-top:6px">🙋 '+bpDisp(r.requester)+' <span style="color:#9aa7b4">←</span> 🚚 '+bpSupNames(r)+' · '+(r.routes||[]).join(',')+' · '+q+'개</div>'
    +'<div style="font-size:12px;margin-top:5px">'+up.html+' = <b>'+money(up.u)+'</b>/개</div>'
-   +(ROLE==='admin'?'<div style="text-align:right;margin-top:4px"><button onclick="event.stopPropagation();bpAdmEdit('+r.id+')" style="border:1px solid #b39ddb;background:#fff;color:#5e35b1;border-radius:8px;padding:3px 9px;font-size:11.5px;font-weight:800;cursor:pointer;margin-right:6px">✏ 수정</button><button onclick="event.stopPropagation();bpAdmDel('+r.id+',1)" style="border:1px solid #ffcdd2;background:#fff;color:#c62828;border-radius:8px;padding:3px 9px;font-size:11.5px;font-weight:800;cursor:pointer">🗑 삭제</button></div>':'')+'</div>';}
+   +(ROLE==='admin'&&!BP_MGR?'<div style="text-align:right;margin-top:4px"><button onclick="event.stopPropagation();bpAdmEdit('+r.id+')" style="border:1px solid #b39ddb;background:#fff;color:#5e35b1;border-radius:8px;padding:3px 9px;font-size:11.5px;font-weight:800;cursor:pointer;margin-right:6px">✏ 수정</button><button onclick="event.stopPropagation();bpAdmDel('+r.id+',1)" style="border:1px solid #ffcdd2;background:#fff;color:#c62828;border-radius:8px;padding:3px 9px;font-size:11.5px;font-weight:800;cursor:pointer">🗑 삭제</button></div>':'')+'</div>';}
 function doneCompactOld(r){return '<div class="card req done" onclick="openDetail('+r.id+')"><div class="dcompact"><span class="badge b-green">✅ 완료</span>'+dBadge(r.date)+bpAdmBadge(r)+'<span style="flex:1"></span><span class="price" style="font-size:15px">'+moneyR(r,reqTotal(r))+'</span><span style="color:#c5cad2;font-weight:900;font-size:18px">›</span></div></div>';}
 function supMini(r){if(!r.supporters||!r.supporters.length)return '';return '<div class="row" style="gap:5px;margin-top:7px">'+r.supporters.map(function(s,i){var c=(s.state==='picked'||s.state==='accepted')?'b-green':(s.state==='declined'?'b-gray':'b-amber');return '<span class="badge '+c+'">지원자 '+(i+1)+'</span>';}).join('')+'</div>';}
 function reqCard(r){if(r.status==='done')return doneCompact(r);
@@ -369,10 +369,10 @@ function bpPersonCard(o,open){var net=o.inc-o.exp;
       h+='<div onclick="openDetail('+it.id+')" style="display:flex;align-items:center;gap:8px;padding:9px 2px;border-bottom:1px dashed #eef2f6;cursor:pointer">'
         +'<div style="width:62px;flex-shrink:0;font-size:12px;font-weight:800;color:#33475b">'+(+it.date.slice(5,7))+'/'+(+it.date.slice(8,10))+' ('+bpDow(it.date)+')</div>'
         +'<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:800;color:#1d2b3a">'+(isIn?'🚚 ':'🙋 ')+it.route+' · '+it.qty+'개'+(it.adm?' <span style="background:#5e35b1;color:#fff;border-radius:6px;padding:0 5px;font-size:10px;font-weight:900">👑 관리자 등록</span>':'')+'</div><div style="font-size:11.5px;color:#6b7b8c">'+(isIn?('지원받은 기사: <b>'+it.other+'</b>'):('지원한 기사: <b>'+it.other+'</b>'))+'</div><div style="font-size:11.5px;margin-top:3px">'+it.how+' = <b>'+money(it.unit)+'</b>/개</div></div>'
-        +'<div style="text-align:right"><div style="font-size:14px;font-weight:900;color:'+(isIn?'#1b7a4b':'#c0392b')+';white-space:nowrap">'+(isIn?'+':'-')+money(it.amt)+'</div>'+(ROLE==='admin'?'<div style="margin-top:4px;white-space:nowrap"><button onclick="event.stopPropagation();bpAdmEdit('+it.id+')" style="border:1px solid #b39ddb;background:#fff;color:#5e35b1;border-radius:7px;padding:2px 7px;font-size:11px;font-weight:800;cursor:pointer;margin-right:4px">✏</button><button onclick="event.stopPropagation();bpAdmDel('+it.id+',1)" style="border:1px solid #ffcdd2;background:#fff;color:#c62828;border-radius:7px;padding:2px 7px;font-size:11px;font-weight:800;cursor:pointer">🗑</button></div>':'')+'</div></div>';});
+        +'<div style="text-align:right"><div style="font-size:14px;font-weight:900;color:'+(isIn?'#1b7a4b':'#c0392b')+';white-space:nowrap">'+(isIn?'+':'-')+money(it.amt)+'</div>'+(ROLE==='admin'&&!BP_MGR?'<div style="margin-top:4px;white-space:nowrap"><button onclick="event.stopPropagation();bpAdmEdit('+it.id+')" style="border:1px solid #b39ddb;background:#fff;color:#5e35b1;border-radius:7px;padding:2px 7px;font-size:11px;font-weight:800;cursor:pointer;margin-right:4px">✏</button><button onclick="event.stopPropagation();bpAdmDel('+it.id+',1)" style="border:1px solid #ffcdd2;background:#fff;color:#c62828;border-radius:7px;padding:2px 7px;font-size:11px;font-weight:800;cursor:pointer">🗑</button></div>':'')+'</div></div>';});
     h+='</div>';}
   return h+'</div>';}
-function settleHtml(){var D=bpSettleData(settleScope);var adm=ROLE==='admin';
+function settleHtml(){var D=bpSettleData(settleScope);var adm=ROLE==='admin'&&!BP_MGR;
   var lbl=bpYMlabel(settleScope),curYM=bpSetYM(TODAY);
   var h='<div class="note">'+(adm?'📊 <b>관리자 전용</b> · 우리 회사 인원의 백업 <b>수익(지원)·지출(요청)</b>을 <b>기사별</b>로 보여줘요. 기사 이름을 누르면 <b>일자·라우트·수량·상대</b> 내역이 펼쳐져요.':'📊 <b>내 백업 정산</b> · 내가 도와준 건(수익)과 도움받은 건(지출)을 일자별로 보여줘요.')+' <b>완료·정산일 정산</b> 건만 집계(개인 현금정산 제외).</div>';
   var _sy=settleScope==='all'?curYM:settleScope;
@@ -651,7 +651,7 @@ function compAdminHtml(){
   });
   return h;
 }
-function bpExportSettle(){
+function bpExportSettle(){if(BP_MGR){toast('대표 전용이에요');return;}
   if(typeof XLSX==='undefined'){toast('엑셀 모듈 로딩중 · 잠시 후 다시');return;}
   var sc=(typeof settleScope!=='undefined'&&settleScope)||bpSetYM(TODAY);
   var lbl=sc==='all'?'전체':(sc+'정산월');
@@ -669,7 +669,7 @@ function bpExportSettle(){
   XLSX.writeFile(wb,'백업정산_'+lbl+'.xlsx');
   toast('📥 '+cnt+'행 내보내기 완료 ('+lbl+')');
 }
-function openAdmin(){if(ROLE!=='admin'){toast('관리자 전용입니다.');return;}draft={ha:HYEONADD,ta:RATE['특정일']['아파트'],tj:RATE['특정일']['지번'],cpw:CANCEL_PW};sub='admin';pushHist();render();}
+function openAdmin(){if(ROLE!=='admin'||BP_MGR){toast('관리자 전용입니다.');return;}draft={ha:HYEONADD,ta:RATE['특정일']['아파트'],tj:RATE['특정일']['지번'],cpw:CANCEL_PW};sub='admin';pushHist();render();}
 function aAdm(k,d){draft[k]=Math.max(0,(draft[k]||0)+d);render();}
 function saveAdmin(){HYEONADD=draft.ha;RATE['특정일']['아파트']=draft.ta;RATE['특정일']['지번']=draft.tj;APTP['아파트']=draft.ta;APTP['지번']=draft.tj;APTP['아파트+지번']=Math.round((draft.ta+draft.tj)/2);sb.from('bp_company_config').upsert({company_id:MYCOMP,hyeon_add:draft.ha,teuk_apt:draft.ta,teuk_jib:draft.tj,updated_at:new Date().toISOString()},{onConflict:'company_id'}).then(function(){});CANCEL_PW=(draft.cpw||'').trim();sb.from('app_settings').upsert({key:'bp_cancel_pw',value:JSON.stringify(CANCEL_PW)},{onConflict:'key'}).then(function(){});toast('💾 단가·취소비번 저장 · 즉시 반영');go('cal');}
 function admRow(label,key){return '<label class="f">'+label+'</label><div class="stp"><button onclick="aAdm(\''+key+'\',-50)">−</button><input class="v" type="number" step="50" value="'+draft[key]+'" oninput="draft.'+key+'=Math.max(0,parseInt(this.value||0,10)||0)"><button onclick="aAdm(\''+key+'\',50)">＋</button></div>';}
@@ -679,7 +679,7 @@ function adminHtml(){var tAvg=Math.round((draft.ta+draft.tj)/2);
   h+='<div class="card" style="border-left:6px solid #e65100"><div style="font-size:13.5px;font-weight:900;color:#e65100;margin-bottom:4px">🚚 현장 <span style="font-size:10px;font-weight:600;color:#a06a30">라우트 원단가 + 아래 금액</span></div>'+admRow('➕ 기본추가단가','ha')+'</div>';
   h+='<div class="card" style="border-left:6px solid #1565c0"><div style="font-size:13.5px;font-weight:900;color:#1565c0;margin-bottom:4px">📅 특정일 단가 <span style="font-size:10px;font-weight:600;color:#5a7bb0">(고정 단가)</span></div>'+admRow('🏢 아파트 단가','ta')+admRow('🏠 지번 단가','tj')+'<div class="calc"><div class="tot"><span>아파트+지번 (평균 자동)</span><span>'+money(tAvg)+'</span></div></div></div>';
   h+='<div class="card" style="border-left:6px solid #c62828"><div style="font-size:13.5px;font-weight:900;color:#c62828;margin-bottom:4px">🔒 업무 확정 취소 비밀번호</div><div class="note" style="margin:0 0 8px">확정된 업무를 <b>취소</b>할 때 입력하는 비밀번호입니다. <b>관리자 전용</b> · 비워두면 취소 불가.</div><input class="v" type="password" placeholder="취소 비밀번호 입력" value="'+(draft.cpw||'')+'" oninput="draft.cpw=this.value" style="width:100%;box-sizing:border-box;padding:11px;border:1.5px solid #cfd8e3;border-radius:9px;font-size:14px"></div>';
-  if(IS_OWNER&&ROLE==='admin')h+='<div style="margin-top:12px"><button class="btn b2" onclick="sub=\'compadmin\';render()">🏢 업체 승인 관리</button></div>';
+  if(IS_OWNER&&ROLE==='admin'&&!BP_MGR)h+='<div style="margin-top:12px"><button class="btn b2" onclick="sub=\'compadmin\';render()">🏢 업체 승인 관리</button></div>';
   h+='<div style="margin-top:12px"><button class="btn b1" onclick="saveAdmin()">💾 저장</button></div>';
   return h;
 }
@@ -775,7 +775,7 @@ return h;
 }
 function applyReq(id){var r=reqs.find(function(x){return x.id===id;});r.supporters=r.supporters||[];r.supporters.push({name:ME,company:MYCOMPNAME,phone:MYPHONE,acct:MYACCT,state:'joined'});bpSaveReq(r);bpReqNotify(r,[r.requester],'🤝 백업 지원 신청',ME+'님이 '+bpLabel(r)+'에 지원 신청했습니다.');toast('✋ 지원 신청 · 등록기사 확정 대기');render();}
 function _esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function supAcctLine(r,s,iReq){var cash=!!s.cash;if(!cash&&r.settle!=='개인')return '';var tag=cash?'<span class="badge" style="background:#fdecea;color:#c62828;margin-left:4px">💵 현금 지급</span>':'';var share=cash?!!s.acctShare:!!r.acctShare;if(!share)return '<br>🔒 계좌 공유 미동의 — 개인간 협의'+tag;var canSee=iReq||ROLE==='admin'||meSup(s);var txt=s.bank||s.acctNo?(_esc(s.bank||'')+' '+_esc(s.acctNo||'')):_esc(s.acct||'(공유됨)');return '<br>💳 '+(canSee?('<b style="color:#0d3b66">'+txt+'</b>'):'계좌 공유 동의 (등록기사에게만 표시)')+tag;}
+function supAcctLine(r,s,iReq){var cash=!!s.cash;if(!cash&&r.settle!=='개인')return '';var tag=cash?'<span class="badge" style="background:#fdecea;color:#c62828;margin-left:4px">💵 현금 지급</span>':'';var share=cash?!!s.acctShare:!!r.acctShare;if(!share)return '<br>🔒 계좌 공유 미동의 — 개인간 협의'+tag;var canSee=iReq||(ROLE==='admin'&&!BP_MGR)||meSup(s);var txt=s.bank||s.acctNo?(_esc(s.bank||'')+' '+_esc(s.acctNo||'')):_esc(s.acct||'(공유됨)');return '<br>💳 '+(canSee?('<b style="color:#0d3b66">'+txt+'</b>'):'계좌 공유 동의 (등록기사에게만 표시)')+tag;}
 var _cashShare=null;
 function _cashAcctStep(id){var o=document.getElementById('cashov');if(!o)return;_cashShare=null;var box=o.firstChild;box.innerHTML='<div style="background:#1565c0;color:#fff;padding:15px;text-align:center;font-size:17px;font-weight:900">💳 계좌번호 공유</div><div style="padding:16px 18px 4px;font-size:14px;color:#333;line-height:1.7;text-align:center">현금 지급을 받을 <b>계좌번호</b>를<br>등록기사에게 공유할까요?</div><div style="padding:8px 18px;display:flex;gap:8px"><button id="cs-yes" onclick="_cashShareSet('+id+',true)" style="flex:1;padding:11px;border:2px solid #1565c0;background:#fff;color:#1565c0;border-radius:10px;font-weight:800;cursor:pointer">✅ 동의</button><button id="cs-no" onclick="_cashShareSet('+id+',false)" style="flex:1;padding:11px;border:2px solid #999;background:#fff;color:#666;border-radius:10px;font-weight:800;cursor:pointer">🔒 미동의</button></div><div id="cs-body" style="padding:0 18px"></div><div style="padding:12px 18px 18px;display:flex;gap:8px"><button id="cs-go" onclick="_cashApplyGo('+id+')" disabled style="flex:1;padding:12px;background:#c62828;color:#fff;border:none;border-radius:10px;font-weight:800;cursor:pointer;opacity:.45">💵 신청하기</button><button onclick="_cashClose()" style="padding:12px 16px;background:#eee;border:none;border-radius:10px;cursor:pointer">취소</button></div>';}
 function _cashShareSet(id,yes){_cashShare=yes;var y=document.getElementById('cs-yes'),n=document.getElementById('cs-no'),b=document.getElementById('cs-body'),g=document.getElementById('cs-go');y.style.background=yes?'#1565c0':'#fff';y.style.color=yes?'#fff':'#1565c0';n.style.background=yes?'#fff':'#666';n.style.color=yes?'#666':'#fff';g.disabled=false;g.style.opacity=1;
@@ -854,7 +854,7 @@ async function boot(){
     if(!meComp){ try{await sb.from('bp_companies').insert({id:MYCOMP,name:MYCOMPNAME,approved:false,active:true,contact:ME});}catch(e){} document.getElementById('scr').innerHTML=pendingHtml(null); return; }
     if(!meComp.approved && !meComp.is_owner){ document.getElementById('scr').innerHTML=pendingHtml(meComp); return; }
     IS_OWNER=!!meComp.is_owner;
-    try{if(ROLE!=='admin'){['bp-bell','bp-gear'].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display='none';});} var _ns=document.getElementById('n-settle');if(_ns){_ns.style.display='';if(ROLE!=='admin')_ns.innerHTML='📊 내 정산';}}catch(_e){}
+    try{if(ROLE!=='admin'){['bp-bell','bp-gear'].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display='none';});} var _ns=document.getElementById('n-settle');if(_ns){_ns.style.display='';if(ROLE!=='admin'||BP_MGR)_ns.innerHTML='📊 내 정산';}}catch(_e){}
     try{var _sb=document.getElementById('bp-sub');if(_sb)_sb.textContent=ME+' · '+MYCOMPNAME+' · 매칭 전 익명';}catch(_e){}
     render();
     var _R=await Promise.all([

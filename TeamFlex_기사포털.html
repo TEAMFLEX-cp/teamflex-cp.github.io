@@ -1484,7 +1484,7 @@ function _tfAskMaster(after){
 /* 자동로그인 된 폰 → 저장된 정보로 출입증 받기 (받기 전까지 서버 요청은 잠깐 대기) */
 var _tfBindRetry=0;
 /* [v991] 앱 버전 보고: 누가 아직 예전 버전을 쓰는지 서버에서 확인 → 모두 새 버전일 때만 잠금을 다시 켬 */
-var TF_APPV='v1055';
+var TF_APPV='v1056';
 /* [v992] 화면 위 이름 아래 줄에 버전 표시 (예: 관리자 · v992) */
 setInterval(function(){try{var h=document.getElementById('har');if(h&&!document.getElementById('tf-ver-tag')){var t=document.createElement('span');t.id='tf-ver-tag';t.textContent=TF_APPV;t.style.cssText='display:inline-block;margin-left:5px;font-size:10px;font-weight:800;opacity:.55;vertical-align:middle;white-space:nowrap';h.appendChild(t);}}catch(e){}},1500);
 function _tfReportVer(){try{if(!window.CU||!CU.name||!sbClient)return;var k='appver:'+CU.name;var v=JSON.stringify({v:TF_APPV,at:new Date().toISOString(),bound:!!(_tfBindSt&&_tfBindSt.ok),role:CU.role||''});
@@ -2192,8 +2192,8 @@ function _spIsChong(cfg){try{var dr=(_driverExt&&CU&&_driverExt[CU.name]&&_drive
 function _spChecksH(cfg){var p=cfg.schedPerm||['admin','leader'];
   var ck=function(r,lbl,fix){var on=fix||p.indexOf(r)>=0;return '<label style="display:inline-flex;align-items:center;gap:4px;margin:0;padding:7px 10px;border:1.5px solid '+(fix?'#e0e0e0':'#c5cae9')+';border-radius:10px;font-size:13.5px;font-weight:700;color:'+(fix?'#888':'#333')+';background:'+(fix?'#eef0f7':'#fff')+';cursor:'+(fix?'default':'pointer')+'"><input type="checkbox" '+(fix?'disabled ':'onchange="togglePerm(\'sched\',\''+r+'\',this.checked)" ')+(on?'checked':'')+' style="width:auto;margin:0">'+lbl+'</label>';};
   return '<span style="display:flex;gap:6px;flex-wrap:wrap">'+ck('','대표',true)+ck('admin','관리자')+ck('chong','총괄')+ck('leader','팀장')+'</span>';}
-function canEditSched(){if(!CU)return false;var cfg=getCfg();var p=cfg.schedPerm||['admin','leader'];/* [s09] 대표는 항상 · 총괄 추가 */try{if(_isRep())return true;}catch(e){}if(p.indexOf('chong')>=0&&_spIsChong(cfg))return true;if(p.indexOf('admin')>=0&&CU.role==='admin')return true;if(p.indexOf('leader')>=0&&CU.role==='leader')return true;if(p.indexOf('sub')>=0&&CU.role==='sub')return true;return false;}
-function canWriteAnn(){if(!CU)return false;var cfg=getCfg();var p=cfg.annPerm||['admin','leader'];if(p.indexOf('admin')>=0&&CU.role==='admin')return true;if(p.indexOf('leader')>=0&&CU.role==='leader')return true;if(p.indexOf('sub')>=0&&CU.role==='sub')return true;return false;}
+function canEditSched(){if(!CU)return false;if(_tpA('sched'))return true;var cfg=getCfg();var p=cfg.schedPerm||['admin','leader'];/* [s09] 대표는 항상 · 총괄 추가 */try{if(_isRep())return true;}catch(e){}if(p.indexOf('chong')>=0&&_spIsChong(cfg))return true;if(p.indexOf('admin')>=0&&CU.role==='admin')return true;if(p.indexOf('leader')>=0&&CU.role==='leader')return true;if(p.indexOf('sub')>=0&&CU.role==='sub')return true;return false;}
+function canWriteAnn(){if(!CU)return false;if(_tpA('ann'))return true;var cfg=getCfg();var p=cfg.annPerm||['admin','leader'];if(p.indexOf('admin')>=0&&CU.role==='admin')return true;if(p.indexOf('leader')>=0&&CU.role==='leader')return true;if(p.indexOf('sub')>=0&&CU.role==='sub')return true;return false;}
 function canEdit(){return canEditSched();}
 function canAnn(){return canWriteAnn();}
 // ── 스케줄 수정 권한: 미래 기간 + 과거/해당주차 잠금 (설정값 그대로 적용) ──
@@ -2221,7 +2221,7 @@ function schedLockReason(workDate){
   if(!CU||!canEditSched())return 'role';
   /* [s07] 긴급 변경 중: 내일 칸만, 설정된 마감 시각 전까지만 (권한 받은 팀장·총괄도 내일 칸은 열림) */
   if(window._sxEmg){if(String(workDate||'')!==window._sxEmg.dt)return 'emg';if(_emgNowMin()>=_emgMaxCut())return 'emgtime';return '';}
-  if(CU.role==='admin')return '';           // 관리자 무제한
+  if(_tpA('sched'))return '';           // 관리자 무제한
   if(workDate){
     var pb=_schedPastBoundary();
     if(pb && workDate<pb)return 'past';
@@ -3589,7 +3589,7 @@ h+='<div class="ctc-bukbox"><div class="ctc-sttl">택배기사 위·수탁 계�
 
 function _isChong(){try{if(!CU)return false;if(CU.role==='admin')return true;if(CU.role!=='leader')return false;if(typeof _driverExt!=='undefined'&&_driverExt===null&&typeof _loadDriverExt==='function'&&!window._s34ld){window._s34ld=1;_loadDriverExt().then(function(){try{_reRenderCurTab();}catch(_e){}});}var e=(typeof _driverExt!=='undefined'&&_driverExt&&_driverExt[CU.name])||{};return e.drole==='총괄';}catch(e){return false;}}window._isChong=_isChong;/*[s34]*/
 function _featureBar(feat){
-  if(!CU||!_isChong()) return '';
+  if(!CU||!_tpFb(feat)) return '';
   var active=getFeatureCtrl(feat,'active');
   var notify=getFeatureCtrl(feat,'notify');
   return '<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:#fff;border-radius:10px;margin-bottom:10px;box-shadow:0 1px 4px rgba(0,0,0,.08);border:1px solid #f0f0f0">'+
@@ -3945,7 +3945,7 @@ function _r2ManagerBar(){ if(!CU||CU.role==='sub'||CU.role==='driver')return '';
 
 // 관리자: 강제 신선 실시간 수량 체크(테스트) → 폴러가 시간 무시하고 즉시 1회 조회·공유 + 결과 회신
 async function tfForceFreshCheck(){
-  if(!sbClient||!CU||CU.role!=='admin'){alert('관리자만 사용할 수 있습니다.');return;}
+  if(!sbClient||!CU||!_tpA('fr')){alert('관리자만 사용할 수 있습니다.');return;}
   if(!confirm('지금 즉시 신선 실시간 수량을 강제로 1회 조회·공유할까요?\n(시간대와 무관, 0건이어도 공유 — 테스트용)'))return;
   try{
     var ts=new Date().toISOString();
@@ -4165,7 +4165,7 @@ function _onSchedChange(e, old, changedBy){
   if(oldDriver===newDriver&&oldDriver!=='')return;
 
   // 현재 앱 사용자 기준 알림 여부 (토스트 + 진동)
-  if(CU.role!=='admin')return; // 스케줄 변경 알림은 관리자만
+  if(!_tpA('sched'))return; // 스케줄 변경 알림은 관리자만
 
   var dateStr=_fmtSchedDate(workDate);
 
@@ -4175,7 +4175,7 @@ function _onSchedChange(e, old, changedBy){
   // 이력 저장 + 진동 + 토스트 알림 (팝업 대신)
   _addSchedChange(workDate,route,oldDriver,newDriver,who);
   playTpalm();
-  showToast('📅 업무 수정 '+dateStr+(CU&&CU.role==='admin'?' — 변경이력 탭 확인':''),true);
+  showToast('📅 업무 수정 '+dateStr+(CU&&_tpA('sched')?' — 변경이력 탭 확인':''),true);
 
   // (변경이력 알림은 관리자 전용 — 기사/팀장/조장 폰 푸시 발송 안 함)
 }
@@ -4561,14 +4561,14 @@ function bpIsActive(){try{return !!(_featureControls&&_featureControls.backup&&_
 function _bpTLabel(on){return on?'🟢 활성화됨 · 탭하여 끄기':'⚪ 비활성화 · 탭하여 켜기';}
 function _bpTStyle(on){return 'margin-left:auto;background:'+(on?'#12a374':'rgba(255,255,255,.28)')+';border:none;color:#fff;font-size:12px;font-weight:800;border-radius:9px;padding:7px 12px;cursor:pointer';}
 function openBackupShare(){
-  var isAdm=(CU&&CU.role==='admin'), isLeader=(CU&&CU.role==='leader');
+  var isAdm=(CU&&_tpA('bp')), isLeader=(CU&&CU.role==='leader');
   var on=bpIsActive();
   if(!isAdm&&!on){alert('🤝 백업 공유는 현재 비활성화 상태입니다. 관리자가 활성화하면 이용할 수 있습니다.');return;}
   var old=document.getElementById('bpshare-ov');if(old)old.remove();
   var nm=encodeURIComponent((CU&&CU.name)||'');
-  var role=(CU&&CU.role)||'driver';
-  var url=/*[s45]*/'backup_share.html?bsv=13&name='/*[s46]*/+nm+'&comp=teamflex&cn='+encodeURIComponent('팀플렉스')+'&role='+encodeURIComponent(role)+'&v='+Date.now();
-  var tgl=isAdm?('<button id="bp-toggle" onclick="bpToggleActive()" style="'+_bpTStyle(on)+'">'+_bpTLabel(on)+'</button>'):'';
+  var role=(CU&&(_tpA('bp')?'admin':CU.role))||'driver';
+  var url=/*[s45]*/'backup_share.html?bsv=14&name='/*[s46]*/+nm+'&comp=teamflex&cn='+encodeURIComponent('팀플렉스')+'&role='+encodeURIComponent(role)+(_tpBoss()?'':'&mgr=1')+'&v='+Date.now();
+  var tgl=isAdm?('<button id="bp-toggle" onclick="bpToggleActive()" style="'+_bpTStyle(on)+'">'+_bpTLabel(on)+'</button>')+_tpBtn('bp','margin-left:6px'):'';
   var ov=document.createElement('div');ov.id='bpshare-ov';
   ov.style.cssText='position:fixed;inset:0;z-index:11000;background:#0e2238;display:flex;flex-direction:column';
   ov.innerHTML='<div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:linear-gradient(135deg,#123a6b,#1565c0);color:#fff;flex-shrink:0"><button onclick="closeBackupShare()" style="background:rgba(255,255,255,.22);border:none;color:#fff;font-size:15px;font-weight:900;border-radius:9px;padding:7px 14px;cursor:pointer">‹ 닫기</button><div style="font-size:15px;font-weight:800">&#x1F91D; 백업 공유</div>'+tgl+'</div>'+
@@ -4578,7 +4578,7 @@ function openBackupShare(){
 }
 function closeBackupShare(){var o=document.getElementById('bpshare-ov');if(o)o.remove();}
 window.addEventListener('message',function(e){try{if(e&&e.data==='bp-close')closeBackupShare();}catch(_e){}});
-function bpToggleActive(){ if(!(CU&&CU.role==='admin')){alert('관리자만 변경할 수 있습니다.');return;} var cur=bpIsActive(); saveFeatureCtrl('backup','active',!cur).then(function(){ var b=document.getElementById('bp-toggle'); if(b){b.innerHTML=_bpTLabel(!cur);b.setAttribute('style',_bpTStyle(!cur));} try{var _bp=document.getElementById('ni-bp');if(_bp)_bp.style.display='';}catch(e){} alert(!cur?'🟢 백업 공유를 활성화했습니다. 기사에게도 노출됩니다.':'⚪ 백업 공유를 비활성화했습니다. (관리자만 접근)'); }); }
+function bpToggleActive(){ if(!(CU&&_tpA('bp'))){alert('관리자만 변경할 수 있습니다.');return;} var cur=bpIsActive(); saveFeatureCtrl('backup','active',!cur).then(function(){ var b=document.getElementById('bp-toggle'); if(b){b.innerHTML=_bpTLabel(!cur);b.setAttribute('style',_bpTStyle(!cur));} try{var _bp=document.getElementById('ni-bp');if(_bp)_bp.style.display='';}catch(e){} alert(!cur?'🟢 백업 공유를 활성화했습니다. 기사에게도 노출됩니다.':'⚪ 백업 공유를 비활성화했습니다. (관리자만 접근)'); }); }
 function bpNavTap(){ if(bpIsActive()){ openBackupShare(); } else { alert('🤝 백업 공유는 현재 비활성화 상태입니다. 관리자가 활성화하면 이용할 수 있습니다.'); } }
 // ── 일반 사용자(팀장/조장/기사) 설정 서브메뉴 ────────────────────────────────
 /* ═══ [s55] 🦺 안전보건교육 (1년 1회) — 관리자가 켜면 기사 설정 메뉴·홈 바로가기에 나타남 ═══
@@ -4762,7 +4762,7 @@ function closeUserSubMenu(){
 /* ═══════════════ 📊 라우트 수량 데이터 · 브리핑 대시보드 (Supabase qty_stats) ═══════════════ */
 window._qtyPerm={leader:false};
 async function _loadQtyPerm(){try{if(!sbClient)return;var r=await sbClient.from('app_settings').select('value').eq('key','qty_perm').maybeSingle();if(r&&r.data&&r.data.value){var v=r.data.value;window._qtyPerm=(typeof v==='string')?JSON.parse(v):v;}}catch(e){}}
-function canViewQty(){if(!CU)return false;if(CU.role==='admin')return true;var p=window._qtyPerm||{};if(CU.role==='leader'&&(p.leader||p['총괄']||p['팀장']))return true;return false;}
+function canViewQty(){if(!CU)return false;if(_tpBoss())return true;if(['brief','route','map','bk'].some(function(i){return _tpS('qty',i);}))return true;var p=window._qtyPerm||{};if(!_tpMSaved('qty')&&CU.role==='leader'&&(p.leader||p['총괄']||p['팀장']))return true;return false;}
 async function _saveQtyPerm(){try{await sbClient.from('app_settings').upsert({key:'qty_perm',value:JSON.stringify(window._qtyPerm)},{onConflict:'key'});}catch(e){}}
 var QSD=null,QSFULL=null,QSK=null,QSWEEKS=[];
 var QS={WDATA:['월','화','수','목','금','토','일'],WDISP:['일','월','화','수','목','금','토']};
@@ -6553,7 +6553,7 @@ async function _registerPeriodicSync(){
 
 // ── 접속 시 스케줄 변경 확인 (오프라인 중 변경된 경우도 감지) ───────────
 async function checkPendingSchedChanges(){
-  if(!(CU&&CU.role==='admin'))return; // 변경이력 팝업은 관리자만
+  if(!(CU&&_tpA('sched')))return; // 변경이력 팝업은 관리자만
   if(!CU||!sbClient)return;
   try{
     var snapKey='tf_sched_snap_'+CU.name;
@@ -6624,7 +6624,7 @@ async function checkPendingSchedChanges(){
       if(oldDriver===newDriver)return;
 
       var relevant=false;
-      if(CU.role==='admin'||CU.role==='leader')relevant=true;
+      if(_tpA('sched')||CU.role==='leader')relevant=true;
       else relevant=(CU.name===oldDriver||CU.name===newDriver); // 조장(sub)·기사(driver): 본인 건만
       if(!relevant)return;
 
@@ -6666,7 +6666,7 @@ async function checkPendingSchedChanges(){
     showAlertPopup('📅',
       '업무 변경 알림 '+changes.length+'건',
       popupMsg,
-      function(){ if(CU&&CU.role==='admin')go('sl'); } // 확인 버튼 → 변경이력 탭(관리자 전용)
+      function(){ if(CU&&_tpA('sched'))go('sl'); } // 확인 버튼 → 변경이력 탭(관리자 전용)
     );
   }catch(e){console.warn('[SchedCheck]',e);}
 }
@@ -7432,7 +7432,7 @@ function inspHomeLoad(){
 }
 /* 초기화 신청 (관리자 오배송 탭) */
 function inspLoadResetReqs(){
-  if(!sbClient||!(CU&&CU.role==='admin'))return;
+  if(!sbClient||!(CU&&_tpA('md')))return;
   sbClient.from('app_settings').select('value').eq('key','insp_reset_reqs').maybeSingle().then(function(r){
     var box=document.getElementById('insp-reset-box');if(!box)return;
     var v=r&&r.data&&r.data.value;if(typeof v==='string'){try{v=JSON.parse(v);}catch(e){}}
@@ -8007,7 +8007,7 @@ function showDailyGreeting(){
 
 // ── getAnnsVisible ────────────────────────────────────────────────────
 function getAnnsVisible(){
-  var isAdm=CU&&CU.role==='admin';
+  var isAdm=CU&&_tpA('ann');
   return getAnns().filter(function(a){
     if(isAdm)return true;
     return !isAnnExpired(a)&&!a.disabled;
@@ -8025,7 +8025,7 @@ function annLeftHtml(c){var cls='ac-lft'+(c.shine?' ac-shine':'')+(c.flow?' ac-f
 var ANN_CAT_CSS=".ac-wrap{margin-bottom:8px}.ac-row{display:flex;align-items:stretch;border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 3px 9px rgba(0,0,0,.13);border:1px solid #e8e0d5;cursor:pointer}.ac-lft{flex-shrink:0;width:88px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px 6px;color:#fff;position:relative;overflow:hidden}.ac-em{font-size:20px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.22));display:inline-block}.ac-nm{font-size:14px;font-weight:900;white-space:nowrap;letter-spacing:-.3px}.ac-fam{box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}.ac-fam2{box-shadow:inset 0 0 0 1px rgba(147,197,253,.35)}.ac-rgt{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:10px 12px}.ac-title.ac-t2{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}.ac-meta{white-space:normal;line-height:1.6}.ac-meta>span{white-space:nowrap;display:inline-block}.ac-acts{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}.ac-acts button{background:rgba(255,255,255,.85)!important;border:1px solid #dfe5ee!important;border-radius:8px!important;padding:5px 9px!important;font-size:11.5px!important;font-weight:800!important;white-space:nowrap;line-height:1.2}@media(max-width:480px){.ac-lft{width:70px}.ac-nm{font-size:12.5px}}.ac-rcol{flex:1;min-width:0}.ac-title{font-size:13px;font-weight:800;color:#2b3440;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;flex:1;min-width:0}.ac-title.rd{font-weight:700;color:#8a929a}.ac-meta{font-size:11px;color:#98a2ad;margin-top:3px}.ac-ck{flex-shrink:0;font-size:9.5px;font-weight:800;background:#e8f5e9;color:#2e7d32;border-radius:6px;padding:2px 6px;white-space:nowrap}.ac-date{flex-shrink:0;font-size:12px;font-weight:800;color:#2f6fed;white-space:nowrap}.ac-arr{flex-shrink:0;font-size:12px;color:#c0c7cd}.ac-cf .ac-lft{width:66px;padding:6px 5px}.ac-cf .ac-em{font-size:15px}.ac-cf .ac-nm{font-size:11px}.ac-cf .ac-rgt{padding:7px 10px}.ac-cf .ac-title{font-size:12px;font-weight:700;color:#79828d}.ac-shine::after{content:'';position:absolute;top:0;left:-60%;width:38%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.5),transparent);transform:skewX(-18deg);animation:acShine 3.6s ease-in-out infinite}@keyframes acShine{0%,62%{left:-60%}100%{left:135%}}.ac-rocket{animation:acRocket 2.3s ease-in-out infinite}@keyframes acRocket{0%,100%{transform:translateY(1px) rotate(-6deg)}50%{transform:translateY(-3px) rotate(-6deg)}}.ac-tshake{animation:acPop 2.6s ease-in-out infinite}@keyframes acPop{0%,78%,100%{transform:scale(1)}39%{transform:scale(1.2)}}.ac-glow{animation:acGlow 2.2s ease-in-out infinite}@keyframes acGlow{0%,100%{filter:drop-shadow(0 0 5px rgba(147,197,253,.6))}50%{filter:drop-shadow(0 0 14px rgba(147,197,253,1))}}.ac-flow{background-size:300% 100%!important;animation:acFlow 5s linear infinite}@keyframes acFlow{0%{background-position:0% 50%}100%{background-position:300% 50%}}.ac-rainbow{position:relative;padding:3px;border-radius:15px;overflow:hidden;margin-bottom:8px}.ac-rainbow::before{content:'';position:absolute;inset:-45%;background:conic-gradient(#ff004c,#ff8a00,#ffe600,#00d26a,#00b3ff,#7c3aed,#ff004c);animation:acSpin 3s linear infinite}@keyframes acSpin{to{transform:rotate(360deg)}}.ac-rainbow>.ac-row,.ac-rainbow>div[id^=annexp]{position:relative;z-index:1}";
 function annCatCss(){if(document.getElementById('acCss'))return;var s=document.createElement('style');s.id='acCss';s.textContent=ANN_CAT_CSS;document.head.appendChild(s);}
 function pgAnn(isAdmin){annCatCss();
-  var isAdm=CU&&CU.role==='admin';
+  var isAdm=CU&&_tpA('ann');
   if(!getFeatureCtrl('ann','active')&&!isAdm){
     return '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><div class="stit" style="margin-bottom:0">&#x1F4E2; 공지사항</div></div>'+
       '<div style="margin:60px 16px;padding:40px 24px;background:#fff;border-radius:20px;text-align:center;box-shadow:0 2px 12px rgba(0,0,0,.08);border:1.5px solid #e0e0e0"><div style="font-size:52px;margin-bottom:16px">&#x1F512;</div><div style="font-size:17px;font-weight:800;color:#555;margin-bottom:10px">기능이 잠겼습니다</div><div style="font-size:13px;color:#999;line-height:1.7">관리자에 의해서 비활성화되었습니다.<br>업데이트 예정입니다.</div></div>';
@@ -8115,7 +8115,7 @@ function pgAnn(isAdmin){annCatCss();
     sections+='</div>';
   }
 
-  return (isAdmin?_featureBar('ann'):'')+
+  return ((isAdmin||_tpA('ann'))?_featureBar('ann'):'')+
     '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><div class="stit" style="margin-bottom:0">공지사항</div>'+writeBtn+'</div>'+
     sections;
 }
@@ -8140,7 +8140,7 @@ function _annIsReadByMe(a){
   return !!(a.readBy && a.readBy.indexOf(CU.name)>=0);   // 구버전(로컬/read_by) 호환
 }
 function _annMgmtHTML(a){
-  if(!(CU&&(CU.role==='admin'||CU.role==='leader')))return '';
+  if(!(CU&&(_tpA('ann')||CU.role==='leader')))return '';
   var _id=a.id;
   return '<div style="margin-top:10px;padding-top:10px;border-top:1px dashed #e0e0e0">'+
     '<div style="font-size:10px;color:#9e9e9e;font-weight:700;margin-bottom:7px">⚙️ 관리자 전용</div>'+
@@ -8148,7 +8148,7 @@ function _annMgmtHTML(a){
       '<button onclick="annJustClose();openAnnEdit('+_id+')" style="flex:1;padding:9px;border:1px solid #c5cae9;border-radius:9px;background:#fff;color:#3949ab;font-size:12px;font-weight:700;cursor:pointer">✏ 수정</button>'+
       '<button onclick="if(confirm(\'이 공지를 비활성화할까요?\'))disableAnn('+_id+')" style="flex:1;padding:9px;border:1px solid #ffcc80;border-radius:9px;background:#fff;color:#e65100;font-size:12px;font-weight:700;cursor:pointer">⛔ 비활성</button>'+
       '<button onclick="deleteAnn('+_id+')" style="flex:1;padding:9px;border:1px solid #ef9a9a;border-radius:9px;background:#fff;color:#c62828;font-size:12px;font-weight:700;cursor:pointer">🗑 삭제</button>'+
-    '</div>'+((CU&&CU.role==='admin')?'<button onclick="annToRec('+_id+')" style="width:100%;margin-top:7px;padding:9px;border:1px solid #c4b5fd;border-radius:9px;background:linear-gradient(100deg,#eef2ff,#f5f3ff);color:#5b21b6;font-size:12.5px;font-weight:800;cursor:pointer">🔁 반복 공지로 옮기기</button>':'')+'</div>';
+    '</div>'+((CU&&_tpA('ann'))?'<button onclick="annToRec('+_id+')" style="width:100%;margin-top:7px;padding:9px;border:1px solid #c4b5fd;border-radius:9px;background:linear-gradient(100deg,#eef2ff,#f5f3ff);color:#5b21b6;font-size:12.5px;font-weight:800;cursor:pointer">🔁 반복 공지로 옮기기</button>':'')+'</div>';
 }
 function _annPBtn(mode){var b=document.getElementById('ann-pbtn');if(!b)return;b.style.display='';if(mode==='board'){b.innerHTML='📖 보러가기';b.onclick=annGoBoard;}else{b.innerHTML='📖 읽고 확인 함';b.onclick=annConfirmRead;}}
 function openAnnView(annId){
@@ -8380,7 +8380,7 @@ function _rrPlaceNew(route,date){var R=_rrR0();if(!R)return '';var p=_rrPfx(rout
 function _rrPlaceAt(route,date){var R=_rrR0();if(!R)return '';var p=_rrPfx(route);if(!p)return '';if(date&&String(date)<String(R.from))return (R.oldPlace||{})[p]||'';var q=R.applied?p:((R.map||{})[p]||p);return (R.newPlace||{})[q]||'';}
 function _annScopeOfPlace(pl){pl=String(pl||'');var m=pl.match(/(\d)\s*캠프/);if(!m)return '';var k=m[1];if(k==='8')return /본캠/.test(pl)?'야간':'8캠프';if(k==='3'){if(/덕은/.test(pl))return '덕은';if(/양평/.test(pl))return '양평';return '3캠프 본캠프';}return k+'캠프 본캠프';}
 async function annCampAuto(){try{
-  if(!window.sbClient||!window.CU||!(CU.role==='admin'||CU.role==='leader'))return false;
+  if(!window.sbClient||!window.CU||!(_tpA('ann')||CU.role==='leader'))return false;
   if(typeof _rrLoadNow==='function')await _rrLoadNow();if(!_rrR0())return false;
   var t=kstToday(),d0=Date.parse(t+'T00:00:00Z'),a=new Date(d0-14*864e5).toISOString().slice(0,10),b=new Date(d0+14*864e5).toISOString().slice(0,10);
   var r=await sbClient.from('weekly_schedules').select('route,driver_name,work_date').gte('work_date',a).lte('work_date',b).limit(10000);
@@ -8481,7 +8481,7 @@ function _arExpLbl(it){var d=parseInt(it.expireDays,10)||0;return d>0?('노출 '
 function _arScopeLbl(it){return it.scope?(it.scope+' 대상'):((it.targets&&it.targets.length)?('지정 '+it.targets.length+'명'):'전체');}
 async function _arLoad(){try{var r=await sbClient.from('app_settings').select('key,value').in('key',['ann_recurring','ann_recurring_state']);(r.data||[]).forEach(function(x){var v=x.value;if(typeof v==='string'){try{v=JSON.parse(v);}catch(e){v=null;}}if(x.key==='ann_recurring')_AR.items=(v&&Array.isArray(v.items))?v.items:[];else _AR.state=(v&&typeof v==='object')?v:{};});}catch(e){}}
 async function _arSave(){var r=await sbClient.from('app_settings').upsert({key:'ann_recurring',value:JSON.stringify({items:_AR.items,updated:new Date().toISOString(),by:(CU&&CU.name)||''})},{onConflict:'key'});if(r&&r.error)throw r.error;}
-async function annRecOpen(){if(!(CU&&CU.role==='admin'))return;if(!sbClient){alert('서버 연결 없음');return;}await _arLoad();if(typeof ANN_CAMPS!=='undefined'&&ANN_CAMPS===null&&typeof annCampLoad==='function'){try{await annCampLoad();}catch(e){}}_arRender();}
+async function annRecOpen(){if(!(CU&&_tpA('ann')))return;if(!sbClient){alert('서버 연결 없음');return;}await _arLoad();if(typeof ANN_CAMPS!=='undefined'&&ANN_CAMPS===null&&typeof annCampLoad==='function'){try{await annCampLoad();}catch(e){}}_arRender();}
 function _arClose(){var p=document.getElementById('ar-pop');if(p)p.remove();}
 function _arShell(inner){_arClose();var o=document.createElement('div');o.id='ar-pop';o.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:20500;display:flex;align-items:flex-end;justify-content:center';o.innerHTML='<div style="background:#f6f7fb;width:100%;max-width:480px;max-height:94vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px 14px 22px">'+inner+'</div>';document.body.appendChild(o);}
 function _arRender(){
@@ -8559,7 +8559,7 @@ async function _arPhoto(input){var files=Array.from(input.files||[]);if(!files.l
   for(var i=0;i<files.length;i++){if(st)st.textContent='⏳ 사진 올리는 중… ('+(i+1)+'/'+files.length+')';var f=files[i];var ext=f.type?f.type.split('/').pop().replace('jpeg','jpg'):'jpg';var path='ann-photos/rec-'+Date.now()+'-'+i+'.'+ext;
     try{var up=await sbClient.storage.from('photos').upload(path,f,{contentType:f.type||'image/jpeg',upsert:true});if(!up.error){var pu=sbClient.storage.from('photos').getPublicUrl(path);if(pu&&pu.data&&pu.data.publicUrl)e.images.push(pu.data.publicUrl);else fail++;}else fail++;}catch(_x){fail++;}}
   if(_AR.edit===e)_arForm();if(fail)alert('사진 '+fail+'장 업로드 실패 — 다시 시도해주세요.');}
-async function annToRec(id){if(!(CU&&CU.role==='admin'))return;var a=getAnns().find(function(x){return String(x.id)===String(id);});if(!a)return;
+async function annToRec(id){if(!(CU&&_tpA('ann')))return;var a=getAnns().find(function(x){return String(x.id)===String(id);});if(!a)return;
   try{if(typeof annJustClose==='function')annJustClose();}catch(_e){}
   await _arLoad();if(typeof ANN_CAMPS!=='undefined'&&ANN_CAMPS===null&&typeof annCampLoad==='function'){try{await annCampLoad();}catch(e){}}
   var tg=(a.targets||[]).slice(),sc='';
@@ -8612,7 +8612,7 @@ window.annToggleTargeted=annToggleTargeted;window.openAnnTargetPicker=openAnnTar
 function openAnnWrite(){
   document.getElementById('ann-write-modal').style.display='';
   var impRow=document.getElementById('ann-imp-row');
-  if(impRow){impRow.style.display=(CU&&(CU.role==='admin'||CU.role==='leader'))?'':'none';}
+  if(impRow){impRow.style.display=(CU&&(_tpA('ann')||CU.role==='leader'))?'':'none';}
   document.querySelectorAll('input[name="ann-expire"]').forEach(function(r){r.checked=false;});
   [1,3,7,15,30].forEach(function(d){
     var lbl=document.getElementById('ann-exp-lbl-'+d);
@@ -8660,7 +8660,7 @@ async function submitAnn(){
 // ── 공지 사진 첨부 (저장 시 본문에 [[TFIMG]]url|url 로 붙이고, 불러올 때 분리) ──
 var _annPhotos=[];
 function annSplit(b){b=b||'';var tg=[];var mt=b.indexOf('[[TFTG]]');if(mt>=0){var af=b.slice(mt+8);var ei=af.indexOf('[[TFIMG]]');var ts=(ei>=0)?af.slice(0,ei):af;tg=ts.split('|').filter(Boolean);b=b.slice(0,mt)+((ei>=0)?af.slice(ei):'');}var m=b.indexOf('[[TFIMG]]');if(m<0)return{t:b,imgs:[],targets:tg};return{t:b.slice(0,m).replace(/\s+$/,''),imgs:b.slice(m+9).split('|').filter(Boolean),targets:tg};}
-function _annVisibleTo(a){if(!a||!a.targets||!a.targets.length)return true;if(CU&&CU.role==='admin')return true;return !!(CU&&a.targets.indexOf(CU.name)>=0);}
+function _annVisibleTo(a){if(!a||!a.targets||!a.targets.length)return true;if(CU&&_tpA('ann'))return true;return !!(CU&&a.targets.indexOf(CU.name)>=0);}
 window._annVisibleTo=_annVisibleTo;
 function annImgRow(imgs){if(!imgs||!imgs.length)return '';window._annLbImgs=imgs.slice();var h='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">';imgs.forEach(function(u,i){h+='<img src="'+u+'" onclick="annLightbox('+i+')" style="width:calc(50% - 4px);max-height:230px;object-fit:cover;border-radius:10px;cursor:pointer;border:1px solid #e6e6ea">';});h+='</div>';return h;}
 function annLightbox(idx){
@@ -8734,7 +8734,7 @@ function moveMyWeek(delta){
 function pgSchedLog(){
   if(!CU)return'';
   // 변경이력은 관리자 전용
-  if(CU.role!=='admin'){
+  if(!_tpA('sched')){
     return '<div class="stit">&#x1F4CB; 스케줄 변경이력</div>'+
       '<div style="margin:60px 16px;padding:40px 24px;background:#fff;border-radius:20px;text-align:center;box-shadow:0 2px 12px rgba(0,0,0,.08);border:1.5px solid #e0e0e0">'+
         '<div style="font-size:52px;margin-bottom:16px">&#x1F512;</div>'+
@@ -8742,7 +8742,7 @@ function pgSchedLog(){
         '<div style="font-size:13px;color:#999;line-height:1.7">스케줄 변경이력은 관리자만 열람할 수 있습니다.</div>'+
       '</div>';
   }
-  if(!getFeatureCtrl('sched','active')&&(!CU||CU.role!=='admin')){
+  if(!getFeatureCtrl('sched','active')&&(!CU||!_tpA('sched'))){
     return _featureBar('sched')+
       '<div class="stit">&#x1F4CB; 스케줄 변경이력</div>'+
       '<div style="margin:60px 16px;padding:40px 24px;background:#fff;border-radius:20px;text-align:center;box-shadow:0 2px 12px rgba(0,0,0,.08);border:1.5px solid #e0e0e0">'+
@@ -8751,7 +8751,7 @@ function pgSchedLog(){
         '<div style="font-size:13px;color:#999;line-height:1.7">관리자에 의해서 비활성화되었습니다.<br>업데이트 예정입니다.</div>'+
       '</div>';
   }
-  var isAdmin=CU.role==='admin';
+  var isAdmin=_tpA('sched');
   // 관리자: 공유 변경이력(모든 수정자·기기) + 로컬 병합. 최초 진입 시 비동기 로드 후 재렌더.
   var localLog=_getSchedLog();
   var log;
@@ -8883,9 +8883,9 @@ async function _loadMetaStatusBanner(){
       var wk=(j.week_start||'').replace(/^\d{4}-/,'');
       var t='';try{t=new Date(j.updated_at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});}catch(e){}
       var res=_unv?'<span style="color:#b45309;font-size:11px"> · 쿠팡 확인창이 안 떠 결과 확인 못함 — 메타어드민에서 직접 확인</span>':j.status==='failed'?('<span style="color:#c62828;font-size:11px"> · '+String(j.result||'').slice(0,50)+'</span>'):'';
-      return '<div style="display:flex;align-items:center;gap:6px;font-size:12px;padding:3px 0;flex-wrap:wrap"><b style="color:'+col+'">'+ic+'</b><b style="color:#33517a">'+(kmap[j.kind]||j.kind)+'</b><span style="color:#888">'+wk+'</span><span style="color:#aab;font-size:11px">'+t+'</span>'+res+(((_cx||_stk)&&CU&&CU.role==='admin')?'<button data-mj="'+j.id+'" onclick="_metaJobDel(this)" style="margin-left:auto;background:#fff;border:1px solid #ef9a9a;color:#c62828;font-size:11px;font-weight:800;padding:1px 9px;border-radius:10px;cursor:pointer">삭제</button>':'')+'</div>';
+      return '<div style="display:flex;align-items:center;gap:6px;font-size:12px;padding:3px 0;flex-wrap:wrap"><b style="color:'+col+'">'+ic+'</b><b style="color:#33517a">'+(kmap[j.kind]||j.kind)+'</b><span style="color:#888">'+wk+'</span><span style="color:#aab;font-size:11px">'+t+'</span>'+res+(((_cx||_stk)&&CU&&_tpA('sched'))?'<button data-mj="'+j.id+'" onclick="_metaJobDel(this)" style="margin-left:auto;background:#fff;border:1px solid #ef9a9a;color:#c62828;font-size:11px;font-weight:800;padding:1px 9px;border-radius:10px;cursor:pointer">삭제</button>':'')+'</div>';
     }).join('');
-    var clr=(CU&&CU.role==='admin')?'<button onclick="_clearMetaStatus()" style="float:right;background:transparent;border:1px solid #c9d8ea;color:#6A90B0;font-size:11px;padding:2px 9px;border-radius:12px;cursor:pointer">🗑 지우기</button>':'';
+    var clr=(CU&&_tpA('sched'))?'<button onclick="_clearMetaStatus()" style="float:right;background:transparent;border:1px solid #c9d8ea;color:#6A90B0;font-size:11px;padding:2px 9px;border-radius:12px;cursor:pointer">🗑 지우기</button>':'';
     el.innerHTML='<div style="background:#f4f8fd;border:1px solid #d9e6f5;border-radius:12px;padding:10px 12px"><div style="font-size:12px;font-weight:800;color:#33517a;margin-bottom:6px">📡 메타어드민 반영 상태 (최근 8건)'+clr+'</div>'+_metaPendHtml(_pend)+html+'</div>';
   }catch(e){el.innerHTML='';}
 }
@@ -8910,7 +8910,7 @@ async function _ecRtPickLoad(){var st=EC_STATE;if(!st||!sbClient)return;var rr=s
 /* [s27] 메타 미반영(앱에만 저장되고 쿠팡에 아직 안 보낸 변경) */
 
 /* [s28] 처리중·취소 작업 줄 삭제 — 한 번 누르면 '한 번 더 누르면 삭제', 4초 안에 다시 누르면 삭제 */
-async function _metaJobDel(b){if(!(CU&&CU.role==='admin'))return;var id=b.getAttribute('data-mj');
+async function _metaJobDel(b){if(!(CU&&_tpA('sched')))return;var id=b.getAttribute('data-mj');
  if(b.getAttribute('data-arm')!=='1'){b.setAttribute('data-arm','1');b.textContent='한 번 더 누르면 삭제';b.style.background='#c62828';b.style.color='#fff';clearTimeout(b._t);b._t=setTimeout(function(){b.setAttribute('data-arm','0');b.textContent='삭제';b.style.background='#fff';b.style.color='#c62828';},4000);return;}
  b.disabled=true;b.textContent='삭제 중…';
  try{var r=await sbClient.from('meta_upload_jobs').delete().eq('id',id);if(r&&r.error)throw r.error;showToast('🗑 작업 #'+id+' 기록 삭제',true);}catch(e){showToast('❌ 삭제 실패: '+((e&&e.message)||e),false);}
@@ -8937,7 +8937,7 @@ function _metaPendHtml(p){if(!p||!p.length)return '';var ds={};p.forEach(functio
  return '<div style="background:#fffbeb;border:1.5px solid #f59e0b;border-radius:10px;padding:7px 9px;margin:0 0 7px;font-size:12px;color:#92400e;line-height:1.6"><b>⏳ 메타 미반영 '+p.length+'건</b> — 스케줄 수정 화면에서 <b>[완료]</b>를 눌러야 쿠팡에 보내요<br><span style="font-weight:600">'+p.slice(0,8).map(function(x){return x.d.slice(5).replace('-','/')+' '+x.r+(x.n?' → '+x.n:'');}).join(' · ')+(p.length>8?' 외 '+(p.length-8)+'건':'')+'</span></div>';}
 // 메타 반영 상태 기록 삭제 (완료/실패 건만 — 진행중 작업은 유지)
 async function _clearMetaStatus(){
-  if(!(CU&&CU.role==='admin'))return;
+  if(!(CU&&_tpA('sched')))return;
   if(!confirm('메타어드민 반영 상태 기록을 지울까요?\n(스케줄·변경이력은 그대로 유지됩니다)'))return;
   try{await sbClient.from('meta_upload_jobs').delete().in('status',['done','failed','cancelled']);}catch(e){}
   try{_loadMetaStatusBanner();}catch(e){}
@@ -8954,7 +8954,7 @@ function _mergeSchedLogs(shared,local){
 function clearSchedLog(){
   if(!CU||!confirm('변경이력을 모두 삭제할까요?'))return;
   _saveSchedLog([]);
-  if(CU.role==='admin'){_clearSharedSchedLog();_sharedSchedLogCache=[];}
+  if(_tpA('sched')){_clearSharedSchedLog();_sharedSchedLogCache=[];}
   updateNavDots();
   document.getElementById('mc').innerHTML=pgSchedLog();
 }
@@ -9132,7 +9132,7 @@ function _sxBuildList(data,didmap){
 }
 function _sxDateVal(d){var m=String(d).match(/(\d{4})-(\d{2})-(\d{2})/);if(!m)return d;return new Date(+m[1],+m[2]-1,+m[3],0,0,0);}
 function _sxWeekLabel(ws){var m=String(ws).match(/(\d{4})-(\d{2})-(\d{2})/);if(!m)return String(ws);var s=new Date(+m[1],+m[2]-1,+m[3]);var e=new Date(s.getTime()+6*86400000);function f(x){return (x.getMonth()+1)+'.'+x.getDate();}return f(s)+'-'+f(e);}
-function schedDownloadList(){if(!(CU&&CU.role==='admin'))return;var st=document.getElementById('sx-status');if(st)st.textContent='엑셀 준비 중…';hcLoadXLSX(function(ok){if(!ok){if(st)st.textContent='엑셀 모듈 로드 실패';return;}_sxDoList();});}
+function schedDownloadList(){if(!(CU&&_tpA('sched')))return;var st=document.getElementById('sx-status');if(st)st.textContent='엑셀 준비 중…';hcLoadXLSX(function(ok){if(!ok){if(st)st.textContent='엑셀 모듈 로드 실패';return;}_sxDoList();});}
 async function _sxDoList(){
   var st=document.getElementById('sx-status');
   try{
@@ -9160,7 +9160,7 @@ async function _sxDoList(){
   }catch(e){if(st)st.textContent='';alert('리스트 생성 오류: '+((e&&e.message)||e));}
 }
 /* ── 스케줄 표 다운로드/업로드 (캠프·라우트·날짜 그리드, 왕복 호환) ── */
-function schedDownloadTable(){if(!(CU&&CU.role==='admin'))return;var st=document.getElementById('sx-status');if(st)st.textContent='엑셀 준비 중…';hcLoadXLSX(function(ok){if(!ok){if(st)st.textContent='엑셀 모듈 로드 실패';return;}_sxDoTableDown();});}
+function schedDownloadTable(){if(!(CU&&_tpA('sched')))return;var st=document.getElementById('sx-status');if(st)st.textContent='엑셀 준비 중…';hcLoadXLSX(function(ok){if(!ok){if(st)st.textContent='엑셀 모듈 로드 실패';return;}_sxDoTableDown();});}
 async function _sxDoTableDown(){
   var st=document.getElementById('sx-status');
   try{
@@ -9184,7 +9184,7 @@ async function _sxDoTableDown(){
   }catch(e){if(st)st.textContent='';alert('표 다운로드 오류: '+((e&&e.message)||e));}
 }
 function _sxCellDate(v){if(v instanceof Date&&!isNaN(v.getTime()))return v.getFullYear()+'-'+('0'+(v.getMonth()+1)).slice(-2)+'-'+('0'+v.getDate()).slice(-2);var s=String(v||'');var m=s.match(/(\d{4})-(\d{2})-(\d{2})/);if(m)return m[1]+'-'+m[2]+'-'+m[3];return '';}
-function schedUploadTable(file){if(!file)return;if(!(CU&&CU.role==='admin'))return;var st=document.getElementById('sx-status');if(st)st.textContent='엑셀 준비 중…';hcLoadXLSX(function(ok){if(!ok){if(st)st.textContent='엑셀 모듈 로드 실패';return;}_sxDoTableUp(file);});}
+function schedUploadTable(file){if(!file)return;if(!(CU&&_tpA('sched')))return;var st=document.getElementById('sx-status');if(st)st.textContent='엑셀 준비 중…';hcLoadXLSX(function(ok){if(!ok){if(st)st.textContent='엑셀 모듈 로드 실패';return;}_sxDoTableUp(file);});}
 async function _sxDoTableUp(file){
   var st=document.getElementById('sx-status');
   try{
@@ -9231,7 +9231,7 @@ function metaUpload(kind){
   if(kind==='changed'){
     if(!(typeof canEdit==='function'&&canEdit())){alert('스케줄 편집 권한이 있는 관리자·총괄·팀장만 가능합니다.');return;}
   }else{
-    if(!(CU&&CU.role==='admin')){alert('전체/주차별 반영은 관리자만 가능합니다.');return;}
+    if(!(CU&&_tpA('sched'))){alert('전체/주차별 반영은 관리자만 가능합니다.');return;}
   }
   if(!sbClient){alert('서버 연결이 없습니다.');return;}
   // ★ 주차별(초기화+전체교체)은 '당일이 포함된 주차'에는 금지 — 운영 중인 주차 초기화는 위험
@@ -9320,7 +9320,7 @@ function _metaPollJobs(jids,label,markIds){
     if(tries>=maxTries){clearInterval(timer);if(st&&st.textContent.indexOf('완료')<0)st.textContent='⌛ '+label+' 상태 확인 지연 · 서버 로그 확인 필요';}
   },3000);
 }
-function schedDownloadChanged(){if(!(CU&&CU.role==='admin'))return;var st=document.getElementById('sx-status');if(st)st.textContent='엑셀 준비 중…';hcLoadXLSX(function(ok){if(!ok){if(st)st.textContent='엑셀 모듈 로드 실패';return;}_sxDoChanged();});}
+function schedDownloadChanged(){if(!(CU&&_tpA('sched')))return;var st=document.getElementById('sx-status');if(st)st.textContent='엑셀 준비 중…';hcLoadXLSX(function(ok){if(!ok){if(st)st.textContent='엑셀 모듈 로드 실패';return;}_sxDoChanged();});}
 async function _sxDoChanged(){
   var st=document.getElementById('sx-status');
   try{
@@ -9457,7 +9457,7 @@ function _emgCfg(){var c=window._emgCfgV||{};var d=_emgHm2m(c.day),n=_emgHm2m(c.
 async function _emgCfgLoad(){try{var r=await sbClient.from('app_settings').select('value').eq('key','sched_emg_cfg').maybeSingle();if(r&&r.error)throw r.error;
   var v=r&&r.data&&r.data.value;if(typeof v==='string')v=JSON.parse(v);window._emgCfgV=(v&&typeof v==='object')?v:{};window._emgCfgOk=true;window._emgCfgAt=Date.now();return true;}catch(e){window._emgCfgAt=Date.now();return false;}}
 function _emgRep(){try{return !!_isRep();}catch(e){return false;}}
-function _emgCan(){try{if(!CU||!canEditSched())return false;if(_emgRep())return true;var c=_emgCfg(),r=c.roles;
+function _emgCan(){try{if(!CU||!canEditSched())return false;if(_emgRep())return true;if(_tpSaved('sched')&&_tpA('sched'))return true;var c=_emgCfg(),r=c.roles;
   if(CU.role==='admin')return !!r['관리자'];
   if(CU.role==='leader'&&r['팀장'])return true;
   if(r['총괄']){var dr='';try{dr=(_driverExt&&_driverExt[CU.name]&&_driverExt[CU.name].drole)||'';}catch(e){}if(dr==='총괄'||c.chong.indexOf(CU.name)>=0)return true;}
@@ -9639,7 +9639,7 @@ function colClass(di,todIdx){
   return '';
 }
 function pgFullSched(){
-  var isAdm=CU&&CU.role==='admin';
+  var isAdm=CU&&_tpA('sched');
   if(!getFeatureCtrl('schedule','active')&&!isAdm){
     return _featureBar('schedule')+'<div style="margin:60px 16px;padding:40px 24px;background:#fff;border-radius:20px;text-align:center;box-shadow:0 2px 12px rgba(0,0,0,.08);border:1.5px solid #e0e0e0"><div style="font-size:52px;margin-bottom:16px">&#x1F512;</div><div style="font-size:17px;font-weight:800;color:#555;margin-bottom:10px">기능이 잠겼습니다</div><div style="font-size:13px;color:#999;line-height:1.7">관리자에 의해서 비활성화되었습니다.<br>업데이트 예정입니다.</div></div>';
   }
@@ -9651,7 +9651,7 @@ function pgFullSched(){
   }
   if(_RA===null&&sbClient){_RA={};try{_raLoad().then(function(){var mc=document.getElementById('mc');if(mc&&(CUR_TAB==='fs'||CUR_TAB==='as')){mc.innerHTML=pgFullSched();requestAnimationFrame(initSchedScrollSync);}});}catch(_e){}}
   var _newKeys=_schedNewKeySet();   // 변경분 New 표시용 (건드린 라우트·근무일 안 지남)
-  var _mmKeys=(CU&&CU.role==='admin')?_metaManualKeys():null;var _mmN=(CU&&CU.role==='admin')?_metaManualList().length:0;   // [v962] 메타 직접수정 필요
+  var _mmKeys=(CU&&_tpA('sched'))?_metaManualKeys():null;var _mmN=(CU&&_tpA('sched'))?_metaManualList().length:0;   // [v962] 메타 직접수정 필요
   var keys=getWeekKeys();var idx=keys.indexOf(SCHED_WK);
   var prevDis=idx<=0?'disabled':'';var nextDis=idx>=keys.length-1?'disabled':'';
   var curWk=findCurWeek();
@@ -9670,13 +9670,13 @@ function pgFullSched(){
   var refreshBtn='<button id="sched-refresh-btn" onclick="schedRefresh()" style="background:#1565C0;color:#fff;border:none;border-radius:8px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer;margin-left:6px;">&#x1F504; 새로고침</button>';
   // 변경이력 바로가기 (관리자 전용)
   var logBtn='';
-  if(CU&&CU.role==='admin'){
+  if(CU&&_tpA('sched')){
     var _un=(typeof _unreadSchedLog==='function')?_unreadSchedLog():0;
     var _dot=_un?'<span style="position:absolute;top:-4px;right:-4px;min-width:15px;height:15px;line-height:15px;background:#e53935;color:#fff;border-radius:8px;font-size:9px;font-weight:800;padding:0 3px">'+(_un>9?'9+':_un)+'</span>':'';
     logBtn='<button onclick="go(\'sl\')" style="position:relative;background:#455a64;color:#fff;border:none;border-radius:8px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer;margin-left:6px">&#x1F4CB; 변경이력'+_dot+'</button>';
   }
   var _wrap='max-width:460px;margin:0 auto';
-  var _sxExp=(CU&&CU.role==='admin')?(
+  var _sxExp=(CU&&_tpA('sched'))?(
     '<input type="file" id="sx-tbl-file" accept=".xlsx,.xls" style="display:none" onchange="schedUploadTable(this.files[0]);this.value=\'\'">'+
     '<div style="'+_wrap+';display:flex;gap:6px;margin-bottom:6px">'+
       '<button class="sxbtn b1" onclick="schedDownloadTable()">📊 표다운</button>'+
@@ -9688,8 +9688,8 @@ function pgFullSched(){
     '</div>'+
     '<div id="sx-status" style="'+_wrap+';text-align:center;font-size:11px;color:#00695c;font-weight:700;margin-bottom:5px"></div>'
   ):'';
-  var _canEd=(typeof canEdit==='function')?canEdit():(CU&&CU.role==='admin');
-  var _isAdm=CU&&CU.role==='admin';
+  var _canEd=(typeof canEdit==='function')?canEdit():(CU&&_tpA('sched'));
+  var _isAdm=CU&&_tpA('sched');
   // 총괄·팀장(비관리자 편집권한자): [변경분] 버튼을 수정 버튼과 같은 줄에 배치
   var _changedH=(!_isAdm && _canEd)?('<button class="sxLog" style="flex:1.2 1 0;padding:9px 3px;background:linear-gradient(135deg,#e0563b,#b83a22)" onclick="metaUpload(\'changed\')" title="이번 주차 변경분을 쿠팡 메타어드민에 반영">🔴 변경분<span style="font-size:8px;background:#1e9e63;color:#fff;border-radius:6px;padding:0 4px;margin-left:3px;vertical-align:middle">↑쿠팡</span></button>'):'';
   var _sxChangedRow=(!_isAdm && _canEd)?('<div id="sx-status" style="'+_wrap+';text-align:center;font-size:11px;color:#00695c;font-weight:700;margin:2px 0 5px"></div>'):'';
@@ -9701,7 +9701,7 @@ function pgFullSched(){
   var _metaWeekH=_isAdm?('<button class="sxLog" style="flex:1.2 1 0;padding:9px 3px;background:linear-gradient(135deg,#1e9e63,#127a48)" onclick="metaUpload(\'week\')" title="이번 주차 쿠팡 메타 반영">⬆️ 주차별</button>'):'';
   var _sxAct=(_permH||_editH||_logH)?('<div style="'+_wrap+';display:flex;gap:5px;margin-bottom:8px;flex-wrap:nowrap">'+_permH+/* [s08] 전체·주차별·변경분 숨김 */_editH+_logH+'</div>'):'';
   var _mmH=_mmN?('<div style="'+_wrap+';margin-bottom:7px"><button onclick="metaManualOpen()" style="width:100%;padding:9px 10px;border:2px solid #e53935;background:#fff5f5;color:#c62828;border-radius:10px;font-size:12.5px;font-weight:900;cursor:pointer">⚠ 메타어드민 직접 수정 필요 '+_mmN+'건 <span style="font-weight:700;color:#8d6e63">(오늘·내일 변경)</span> ›</button></div>'):'';
-  var _tfToolH=(CU&&CU.role==='admin')?('<div style="'+_wrap+';display:flex;gap:6px;margin-bottom:7px"><button onclick="tfSchedCopyNext()" style="flex:1;padding:9px 6px;border:none;background:linear-gradient(135deg,#26a69a,#00796b);color:#fff;border-radius:10px;font-size:12.5px;font-weight:900;cursor:pointer">📋 다음주 복사</button><button onclick="tfGrpOrderOpen()" style="flex:1;padding:9px 6px;border:none;background:linear-gradient(135deg,#5c6bc0,#3949ab);color:#fff;border-radius:10px;font-size:12.5px;font-weight:900;cursor:pointer">↕ 캠프 순서</button>'+_emgBtnH()+'</div>'+_emgBarH(_wrap)):((typeof _emgCan==='function'&&_emgCan())?('<div style="'+_wrap+';display:flex;gap:6px;margin-bottom:7px">'+_emgBtnH()+'</div>'+_emgBarH(_wrap)):'');try{_emgKick();}catch(_ek){}
+  var _tfToolH=(CU&&_tpA('sched'))?('<div style="'+_wrap+';display:flex;gap:6px;margin-bottom:7px"><button onclick="tfSchedCopyNext()" style="flex:1;padding:9px 6px;border:none;background:linear-gradient(135deg,#26a69a,#00796b);color:#fff;border-radius:10px;font-size:12.5px;font-weight:900;cursor:pointer">📋 다음주 복사</button><button onclick="tfGrpOrderOpen()" style="flex:1;padding:9px 6px;border:none;background:linear-gradient(135deg,#5c6bc0,#3949ab);color:#fff;border-radius:10px;font-size:12.5px;font-weight:900;cursor:pointer">↕ 캠프 순서</button>'+_emgBtnH()+'</div>'+_emgBarH(_wrap)):((typeof _emgCan==='function'&&_emgCan())?('<div style="'+_wrap+';display:flex;gap:6px;margin-bottom:7px">'+_emgBtnH()+'</div>'+_emgBarH(_wrap)):'');try{_emgKick();}catch(_ek){}
   var h='<div class="sched-sticky-nav">'+_sxExp+_sxAct+_tfToolH+_mmH+_sxChangedRow+((window.tfSreq&&!EDIT_MODE)?tfSreq.bar():'')+nav+'</div>';
 
   // Detect today / sat / sun columns
@@ -10756,14 +10756,14 @@ async function loadHotline(){
 async function saveHotline(num){_hotline=num;try{if(sbClient)await sbClient.from('app_settings').upsert({key:'coupang_hotline',value:JSON.stringify(num)},{onConflict:'key'});}catch(e){}}
 function hotlineDial(){var n=(_hotline||'').replace(/[^0-9+]/g,'');if(!n){alert('쿠팡 핫라인 번호가 아직 설정되지 않았습니다.\n관리자에게 문의하세요.');return;}location.href='tel:'+n;}
 function hotlineEdit(){
-  if(!(CU&&CU.role==='admin')){alert('관리자만 변경할 수 있습니다.');return;}
+  if(!_tpS('dh','hot')){alert('관리자만 변경할 수 있습니다.');return;}
   var cur=_hotline||'';var v=prompt('☎ 쿠팡 핫라인 전화번호를 입력하세요.\n(기사들이 비상연락망에서 이 번호로 바로 전화합니다)',cur);
   if(v===null)return;v=v.trim();
   saveHotline(v).then(function(){try{if(typeof showToast==='function')showToast('☎ 쿠팡 핫라인 저장: '+(v||'(삭제)'),true);}catch(e){}var mc=document.getElementById('mc');if(mc&&CUR_TAB==='dh')mc.innerHTML=pgDriverHub();});
 }
 window.hotlineDial=hotlineDial;window.hotlineEdit=hotlineEdit;
 function pgDriverHub(){
-  var db=getDB();var isAdm=CU&&CU.role==='admin';
+  var db=getDB();var isAdm=_tpS('dh','view');
   if(_driverExt===null){_loadDriverExt().then(function(){var mc=document.getElementById('mc');if(mc&&CUR_TAB==='dh')mc.innerHTML=pgDriverHub();});}
   if(typeof _badgeLoaded!=='undefined'&&!_badgeLoaded&&typeof loadBadgeData==='function'){loadBadgeData().then(function(){var mc=document.getElementById('mc');if(mc&&CUR_TAB==='dh')mc.innerHTML=pgDriverHub();});}
   if(typeof _hotline!=='undefined'&&_hotline===null&&typeof loadHotline==='function'){loadHotline().then(function(){var mc=document.getElementById('mc');if(mc&&CUR_TAB==='dh')mc.innerHTML=pgDriverHub();});}
@@ -10777,19 +10777,19 @@ function pgDriverHub(){
   var cntMain=main.filter(function(d){return _dhDrole(d,ext)!=='대표';});
   var withPh=cntMain.filter(function(d){var e=_dhMerge(d.name,ext,db);return _deDig(e.phone).length>=10;}).length;
   var ctN=(typeof ctDone==='function')?cntMain.filter(function(d){try{return ctDone(d.name);}catch(e){return false;}}).length:0;
-  var h=_dhCss()+'<div class="dhw"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div class="stit" style="margin-bottom:0">&#x1F5C2;&#xFE0F; 기사 정보 통합관리</div>'+(isAdm?'<button onclick="hotlineEdit()" style="flex-shrink:0;background:#fff0f0;color:#d32f2f;border:1.5px solid #ef9a9a;border-radius:12px;padding:7px 11px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap">☎ 핫라인'+(_hotline?(' '+_hotline):' 설정')+'</button>':'')+'</div>'
+  var h=_dhCss()+'<div class="dhw"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div class="stit" style="margin-bottom:0">&#x1F5C2;&#xFE0F; 기사 정보 통합관리</div>'+(_tpBoss()?'<button onclick="_tpMxOpen(\'dh\')" style="flex-shrink:0;background:#5e35b1;color:#fff;border:none;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:800;cursor:pointer;margin-right:6px">🔐 권한</button>':'')+(_tpS('dh','hot')?'<button onclick="hotlineEdit()" style="flex-shrink:0;background:#fff0f0;color:#d32f2f;border:1.5px solid #ef9a9a;border-radius:12px;padding:7px 11px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap">☎ 핫라인'+(_hotline?(' '+_hotline):' 설정')+'</button>':'')+'</div>'
    +'<div style="font-size:11.5px;color:#667;margin:-2px 2px 10px">권한·정지·삭제 + 전화·차량·상세정보를 한 화면에서. <b>대표·관리자 그룹은 관리자에게만 표시</b>.</div>'
    +'<div style="display:flex;gap:8px;margin-bottom:10px">'
      +'<div style="flex:1;background:#eef1ff;border-radius:11px;padding:9px 6px;text-align:center"><div style="font-size:19px;font-weight:900;color:#3949ab">'+cntMain.length+'</div><div style="font-size:10px;color:#7986cb">전체(대표 제외)</div></div>'
      +'<div style="flex:1;background:#e8f5e9;border-radius:11px;padding:9px 6px;text-align:center"><div style="font-size:19px;font-weight:900;color:#2e7d32">'+withPh+'</div><div style="font-size:10px;color:#66a56a">번호등록</div></div>'
      +'<div style="flex:1;background:#e3f2fd;border-radius:11px;padding:9px 6px;text-align:center"><div style="font-size:19px;font-weight:900;color:#1565c0">'+ctN+'</div><div style="font-size:10px;color:#5b9bd5">계약완료</div></div>'
    +'</div>';
-  if(isAdm)h+='<button onclick="dhAddNew()" style="width:100%;margin-bottom:8px;background:#3949ab;color:#fff;border:none;border-radius:9px;padding:10px;font-size:12.5px;font-weight:800;cursor:pointer">&#x2795; 기사 추가</button>';
-  if(isAdm)h+='<div style="display:flex;gap:8px;margin-bottom:12px">'
+  if(_tpS('dh','add'))h+='<button onclick="dhAddNew()" style="width:100%;margin-bottom:8px;background:#3949ab;color:#fff;border:none;border-radius:9px;padding:10px;font-size:12.5px;font-weight:800;cursor:pointer">&#x2795; 기사 추가</button>';
+  if(_tpS('dh','sec'))h+='<div style="display:flex;gap:8px;margin-bottom:12px">'
      +'<button onclick="dhExcelDown()" style="flex:1;background:#e3f2fd;color:#1565c0;border:1px solid #90caf9;border-radius:9px;padding:9px;font-size:12px;font-weight:800;cursor:pointer">&#x2B07; 엑셀 다운</button>'
      +'<label style="flex:1;background:#e8f5e9;color:#2e7d32;border:1px solid #a5d6a7;border-radius:9px;padding:9px;font-size:12px;font-weight:800;cursor:pointer;text-align:center">&#x2B06; 엑셀 업로드<input type="file" accept=".xlsx,.xls,.csv" onchange="dhExcelUp(this)" style="display:none"></label>'
    +'</div>';
-  if(isAdm&&pend.length){h+='<div style="border:2px solid #ffcc80;background:#fffbf2;border-radius:13px;padding:11px;margin-bottom:12px"><div style="font-size:13px;font-weight:900;color:#e65100;margin-bottom:6px">&#x1F514; 가입 승인 대기 ('+pend.length+')</div>';
+  if(_tpS('dh','add')&&pend.length){h+='<div style="border:2px solid #ffcc80;background:#fffbf2;border-radius:13px;padding:11px;margin-bottom:12px"><div style="font-size:13px;font-weight:900;color:#e65100;margin-bottom:6px">&#x1F514; 가입 승인 대기 ('+pend.length+')</div>';
     pend.forEach(function(d){h+='<div style="display:flex;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px solid #f4ead0"><div style="flex:1;font-size:13px;font-weight:700">'+d.name+' <span style="font-size:10px;color:#999">'+((_dhMerge(d.name,ext,db).cpid)||'')+'</span></div><span class="mini info" onclick="openDriverDetail(\''+d.name+'\')">상세</span><span class="mini red" onclick="dhReject(\''+d.name+'\')">거절</span><span class="mini" style="background:#2e9e5b;color:#fff;border:none" onclick="dhApprove(\''+d.name+'\')">&#x2714; 승인</span></div>';});
     h+='</div>';}
   h+='<input type="search" id="dh-q" placeholder="&#x1F50D; 이름·아이디·차량번호 검색" oninput="dhSearch(this.value)" style="width:100%;padding:10px 12px;border:1.5px solid #d5e2f0;border-radius:11px;font-size:14px;box-sizing:border-box;margin-bottom:4px">';
@@ -10820,13 +10820,13 @@ function _dhCard(d,ext,db,isAdm){
   var bdg=(typeof _statusBadges==='function')?_statusBadges(name):'';
   var roleOpts=DH_ROLES.map(function(r){return '<option '+(r===role?'selected':'')+'>'+r+'</option>';}).join('');
   var acts;
-  if(isAdm&&!kick){
+  if(isAdm&&!kick&&!_tpS('dh','role')){acts='<div class="dhacts"><span class="mini dark" onclick="openDriverDetail(\''+name+'\')">&#x1F4CB; 상세</span></div>';}else if(isAdm&&!kick){
     acts='<div class="dhacts"><select class="rsel" style="background-color:'+st.bg+';color:'+st.tx+';border-color:'+st.tx+'" onchange="dhSetRole(\''+name+'\',this.value)">'+roleOpts+'</select>'
       +'<span class="mini '+(susp?'red':'warn')+'" onclick="dhToggleSusp(\''+name+'\')">'+(susp?'&#x25B6; 정지해제':'&#x23F8; 정지')+'</span>'
       +'<span class="mini info" onclick="dhResetPw(\''+name+'\')">&#x1F511; PW</span>'
       +'<span class="mini pur" onclick="dhToggleAdmin(\''+name+'\')">'+(isAdmRole?'&#x1F464; 관리자해제':'&#x1F451; 관리자')+'</span>'
       +'<span class="mini dark" onclick="openDriverDetail(\''+name+'\')">&#x1F4CB; 상세</span></div>';
-  }else if(isAdm&&kick){
+  }else if(isAdm&&kick&&_tpS('dh','add')){
     acts='<div class="dhacts"><span class="mini" style="background:#e8f5e9;color:#2e7d32;border-color:#a5d6a7" onclick="dhUnkick(\''+name+'\')">복구</span><span class="mini dark" onclick="openDriverDetail(\''+name+'\')">&#x1F4CB; 상세</span></div>';
   }else{acts='<div class="dhacts"><span class="mini dark" onclick="openDriverDetail(\''+name+'\')">&#x1F4CB; 상세 보기</span></div>';}
   return '<div class="pcard" data-s="'+(name+' '+(e.carno||'')+' '+(e.cpid||'')).toLowerCase()+'">'
@@ -10840,7 +10840,7 @@ function _dhCard(d,ext,db,isAdm){
 function dhSearch(q){q=(q||'').trim().toLowerCase();document.querySelectorAll('#dh-list .pcard').forEach(function(c){c.style.display=(!q||c.getAttribute('data-s').indexOf(q)>=0)?'':'none';});}
 /* ── 역할/정지/관리자/승인/PW ── */
 function dhSetRole(name,newRole){
-  if(!(CU&&CU.role==='admin')){alert('관리자만 변경할 수 있습니다.');return;}
+  if(!_tpS('dh','role')){alert('권한이 없어요.');return;}if(!(CU&&CU.role==='admin')){_tpDhRoleRpc(name,newRole);return;}
   if(newRole==='대표'||newRole==='관리자'||newRole==='총괄'){
     var pw=prompt('['+name+'] → '+newRole+' 권한 지정\n관리자 비밀번호를 입력하세요:');
     var mc=document.getElementById('mc');
@@ -10871,28 +10871,28 @@ async function _dhApplyRole(name,newRole){
   try{showToast(name+' → '+newRole,true);}catch(_){}
 }
 function dhToggleSusp(name){
-  if(!(CU&&CU.role==='admin')){alert('관리자만 변경할 수 있습니다.');return;}
+  if(!_tpS('dh','role')){alert('관리자만 변경할 수 있습니다.');return;}
   var db=getDB();var d=db[name];if(!d)return;d.status=(d.status==='suspended')?'approved':'suspended';saveDB(db);
   if(sbClient)sbClient.from('drivers').update({status:d.status,synced_at:new Date().toISOString()}).eq('name',name).then(function(){}).catch(function(){});
   var mc=document.getElementById('mc');if(mc&&CUR_TAB==='dh')mc.innerHTML=pgDriverHub();
   try{showToast(name+(d.status==='suspended'?' 정지':' 정지해제'),true);}catch(_){}
 }
 function dhApprove(name){
-  if(!(CU&&CU.role==='admin')){alert('관리자만 변경할 수 있습니다.');return;}
+  if(!_tpS('dh','add')){alert('관리자만 변경할 수 있습니다.');return;}
   var db=getDB();if(!db[name])db[name]={name:name};db[name].status='approved';if(!db[name].role)db[name].role='driver';saveDB(db);
   if(sbClient)sbClient.from('drivers').update({status:'approved',synced_at:new Date().toISOString()}).eq('name',name).then(function(){_syncDrvLoginIdFromExt(name);}).catch(function(){});
   var mc=document.getElementById('mc');if(mc&&CUR_TAB==='dh')mc.innerHTML=pgDriverHub();
   try{showToast('✔ '+name+' 승인 — 기본 권한: 일반 기사',true);}catch(_){}
-  if(_driverExt===null){_loadDriverExt().then(function(){dhContractSetup(name,true);});}else{dhContractSetup(name,true);}
+  if(_tpS('dh','sec')){if(_driverExt===null){_loadDriverExt().then(function(){dhContractSetup(name,true);});}else{dhContractSetup(name,true);}}
 }
 function dhUnkick(name){
-  if(!(CU&&CU.role==='admin'))return;var db=getDB();var d=db[name];if(!d)return;d.status='approved';saveDB(db);
+  if(!_tpS('dh','add'))return;var db=getDB();var d=db[name];if(!d)return;d.status='approved';saveDB(db);
   if(sbClient)sbClient.from('drivers').update({status:'approved',synced_at:new Date().toISOString()}).eq('name',name).then(function(){_syncDrvLoginIdFromExt(name);}).catch(function(){});
   var mc=document.getElementById('mc');if(mc&&CUR_TAB==='dh')mc.innerHTML=pgDriverHub();
 }
 /* [v890] PW 버튼: 현재 비번 보여주고 → 초기화할지 물어봄 (관리자 전용) */
 async function dhResetPw(name){
-  if(!(CU&&CU.role==='admin')){alert('관리자만 볼 수 있습니다.');return;}
+  if(!_tpS('dh','pw')){alert('관리자만 볼 수 있습니다.');return;}
   var old=document.getElementById('dh-pw-pop');if(old)old.remove();
   var pop=document.createElement('div');pop.id='dh-pw-pop';
   pop.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:18px';
@@ -10967,7 +10967,7 @@ function dhCarSet(id,v){var h=document.getElementById(id);if(h)h.value=v;var t=d
 window.dhCarPick=dhCarPick;window.dhCarSet=dhCarSet;
 function _dhRender(name,edit,mode){
   var self=(mode==='self');
-  var db=getDB();var e=_dhMerge(name,_driverExt||{},db);var d=db[name]||{};var isAdm=CU&&CU.role==='admin'&&!self;var bl=!!(d&&d.blind);
+  var db=getDB();var e=_dhMerge(name,_driverExt||{},db);var d=db[name]||{};var isAdm=_tpS('dh','view')&&!self;var _dSec=_tpS('dh','sec')&&!self;var bl=!!(d&&d.blind);
   var role=_dhDrole(d,_driverExt||{});var st=DH_RSTYLE[role]||DH_RSTYLE['기사'];
   var LOCK={jumin:1,cpid:1,lic:1,qual:1,qualdate:1};
   var body='';
@@ -10989,7 +10989,7 @@ function _dhRender(name,edit,mode){
       }
     }else{
       var val=(key==='_birth')?_dhBirth(e.jumin):(key==='cyear'?(_deDig(e.regdate).slice(0,4)||e.cyear||''):_dhFmt(t,raw));
-      if(self&&!edit&&typeof _dhMaskField==='function')val=_dhMaskField(key,val,e);
+      if((self||!_tpS('dh','sec'))&&!edit&&typeof _dhMaskField==='function')val=_dhMaskField(key,val,e);
       var lockTag=(edit&&locked)?' <span style="font-size:9px;color:#c62828;background:#fdeaea;padding:1px 6px;border-radius:8px">🔒 관리자</span>':'';
       body+='<div style="display:flex;padding:7px 0;border-bottom:1px solid #f0f3f7;font-size:13px"><div style="width:112px;flex-shrink:0;color:#7a8794;font-weight:700">'+lb+lockTag+'</div><div style="flex:1;font-weight:600;color:'+(edit&&locked?'#9aa7b4':'#22364a')+'">'+((val&&String(val).trim())||'<span style="color:#c9d2da">미입력</span>')+'</div></div>';
     }
@@ -10998,22 +10998,22 @@ function _dhRender(name,edit,mode){
   var foot;
   if(edit){foot='<div style="display:flex;gap:8px;margin-top:14px"><button onclick="_dhRender(\''+name+'\',false,\''+_ms+'\')" style="flex:1;padding:12px;background:#eef2f6;color:#5a6b7c;border:none;border-radius:11px;font-weight:800">취소</button><button onclick="saveDriverDetail(\''+name+'\')" style="flex:2;padding:12px;background:linear-gradient(135deg,#1565c0,#1976d2);color:#fff;border:none;border-radius:11px;font-weight:800">&#x1F4BE; 저장</button></div>';}
   else if(self){foot='<div style="display:flex;gap:8px;margin-top:14px"><button onclick="dhMyEditStart(\''+name+'\')" style="flex:2;padding:12px;background:#3949ab;color:#fff;border:none;border-radius:11px;font-weight:800">&#x270F;&#xFE0F; 수정 (본인 확인)</button><button onclick="closeDriverDetail()" style="flex:1;padding:12px;background:#eef2f6;color:#5a6b7c;border:none;border-radius:11px;font-weight:800">닫기</button></div>';}
-  else{foot='<div style="display:flex;gap:8px;margin-top:14px">'+(isAdm?'<button onclick="_dhRender(\''+name+'\',true,\'\')" style="flex:2;padding:12px;background:#3949ab;color:#fff;border:none;border-radius:11px;font-weight:800">&#x270F;&#xFE0F; 수정</button><button onclick="dhAskDelete(\''+name+'\')" style="flex:1;padding:12px;background:#ffebee;color:#c62828;border:1px solid #ef9a9a;border-radius:11px;font-weight:800">&#x1F5D1; 삭제</button>':'')+'<button onclick="closeDriverDetail()" style="flex:1;padding:12px;background:#eef2f6;color:#5a6b7c;border:none;border-radius:11px;font-weight:800">닫기</button></div>';}
+  else{foot='<div style="display:flex;gap:8px;margin-top:14px">'+(_dSec?'<button onclick="_dhRender(\''+name+'\',true,\'\')" style="flex:2;padding:12px;background:#3949ab;color:#fff;border:none;border-radius:11px;font-weight:800">&#x270F;&#xFE0F; 수정</button><button onclick="dhAskDelete(\''+name+'\')" style="flex:1;padding:12px;background:#ffebee;color:#c62828;border:1px solid #ef9a9a;border-radius:11px;font-weight:800">&#x1F5D1; 삭제</button>':'')+'<button onclick="closeDriverDetail()" style="flex:1;padding:12px;background:#eef2f6;color:#5a6b7c;border:none;border-radius:11px;font-weight:800">닫기</button></div>';}
   var sub=self?'🔒 이름·주민·아이디·면허·자격 항목은 관리자에게 요청하세요':(edit?'수정 후 저장하면 Supabase에 반영됩니다':'전체 정보 (하이픈 자동 포맷)');
   var ttl=self?'내 정보':(name+' <span style="font-size:11px;color:'+st.tx+';background:'+st.bg+';border-radius:8px;padding:2px 8px">'+role+'</span>');
   if(_dhPhotoCache[name]===undefined){_dhLoadPhotos(name,function(){var o=document.getElementById('dh-photos');if(o)o.innerHTML=_dhPhotoBoxes(name);});}
   var pop=document.getElementById('dh-detail');if(pop)pop.remove();
   pop=document.createElement('div');pop.id='dh-detail';pop.style.cssText='position:fixed;inset:0;background:rgba(12,40,70,.5);z-index:10600;display:flex;align-items:flex-end;justify-content:center';
   pop.innerHTML='<div style="background:#fff;border-radius:22px 22px 0 0;width:100%;max-width:560px;max-height:90vh;display:flex;flex-direction:column">'
-    +'<div style="overflow-y:auto;flex:1;padding:16px 15px 12px"><div style="width:40px;height:4px;background:#e0e0e0;border-radius:2px;margin:0 auto 12px"></div><div style="font-size:16px;font-weight:900;color:#123a6b;text-align:center">'+ttl+'</div><div style="font-size:11px;color:#8090a0;text-align:center;margin-bottom:12px">'+sub+'</div>'+body+((isAdm&&!edit)?'<div id="dh-fpsec"></div>':'')+'<div id="dh-photos">'+_dhPhotoBoxes(name)+'</div>'
-    +((!edit&&isAdm)?('<div style="margin-top:10px"><button onclick="dhToggleBlind(\''+name+'\')" style="width:100%;padding:11px;background:'+(bl?'#37474f':'#eef2f6')+';color:'+(bl?'#fff':'#5a6b7c')+';border:none;border-radius:11px;font-weight:800">'+(bl?'🙈 블라인드 (연락처 숨김)':'👁 공개 중 (탭하여 블라인드)')+'</button></div>'):'')
-    +((!edit&&isAdm)?('<div style="margin-top:8px"><button onclick="dhContractSetup(\''+name+'\',false)" style="width:100%;padding:11px;background:#eef4ff;color:#2f5fc8;border:1.5px solid #cfe0f5;border-radius:11px;font-weight:800">📝 계약 정보 (라우트·단가·계약일)</button></div>'):'')
+    +'<div style="overflow-y:auto;flex:1;padding:16px 15px 12px"><div style="width:40px;height:4px;background:#e0e0e0;border-radius:2px;margin:0 auto 12px"></div><div style="font-size:16px;font-weight:900;color:#123a6b;text-align:center">'+ttl+'</div><div style="font-size:11px;color:#8090a0;text-align:center;margin-bottom:12px">'+sub+'</div>'+body+((_dSec&&!edit)?'<div id="dh-fpsec"></div>':'')+((_dSec||self)?'<div id="dh-photos">'+_dhPhotoBoxes(name)+'</div>':'')
+    +((!edit&&isAdm&&_tpS('dh','role'))?('<div style="margin-top:10px"><button onclick="dhToggleBlind(\''+name+'\')" style="width:100%;padding:11px;background:'+(bl?'#37474f':'#eef2f6')+';color:'+(bl?'#fff':'#5a6b7c')+';border:none;border-radius:11px;font-weight:800">'+(bl?'🙈 블라인드 (연락처 숨김)':'👁 공개 중 (탭하여 블라인드)')+'</button></div>'):'')
+    +((!edit&&_dSec)?('<div style="margin-top:8px"><button onclick="dhContractSetup(\''+name+'\',false)" style="width:100%;padding:11px;background:#eef4ff;color:#2f5fc8;border:1.5px solid #cfe0f5;border-radius:11px;font-weight:800">📝 계약 정보 (라우트·단가·계약일)</button></div>'):'')
     +'</div>'
     +'<div style="border-top:1px solid #eef2f6;background:#fff;padding:11px 15px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -3px 10px rgba(0,0,0,.06)">'+((self&&!edit)?('<div style="margin-bottom:8px"><button onclick="closeDriverDetail();CT_preview(\''+name+'\',\'wc\',\'driver\')" style="width:100%;padding:11px;background:#12b5a3;color:#fff;border:none;border-radius:11px;font-weight:800">📄 내 계약서 보기</button></div>'):'')+foot.replace('margin-top:14px','margin-top:0')+'</div>'
   +'</div>';
   pop.addEventListener('click',function(ev){if(ev.target===pop&&!edit)pop.remove();});
   document.body.appendChild(pop);
-  try{if(isAdm&&!edit&&window.tfFp)tfFp.dhSection(name);}catch(_fe){}   /* [v910] 지문 보안 칸 */
+  try{if(_dSec&&!edit&&window.tfFp)tfFp.dhSection(name);}catch(_fe){}   /* [v910] 지문 보안 칸 */
 }
 function dhMyInfo(){
   if(!CU||!CU.name){alert('로그인 정보가 없습니다.');return;}
@@ -11280,7 +11280,7 @@ function dhExcelUp(inp){
 }
 function _dhCsv(line){var out=[],cur='',q=false;for(var i=0;i<line.length;i++){var ch=line[i];if(q){if(ch==='"'){if(line[i+1]==='"'){cur+='"';i++;}else q=false;}else cur+=ch;}else{if(ch==='"')q=true;else if(ch===','){out.push(cur);cur='';}else cur+=ch;}}out.push(cur);return out;}
 async function dhReject(name){
-  if(!(CU&&CU.role==='admin')){alert('관리자만 변경할 수 있습니다.');return;}
+  if(!_tpS('dh','add')){alert('관리자만 변경할 수 있습니다.');return;}
   if(!confirm(name+' 가입 신청을 거절할까요?'))return;
   var db=getDB();if(db[name])db[name].status='kicked';saveDB(db);
   if(sbClient)sbClient.from('drivers').update({status:'kicked',synced_at:new Date().toISOString()}).eq('name',name).then(function(){}).catch(function(){});
@@ -11288,7 +11288,7 @@ async function dhReject(name){
   try{showToast(name+' 신청 거절',true);}catch(_){}
 }
 async function dhAddNew(){
-  if(!(CU&&CU.role==='admin')){alert('관리자만 추가할 수 있습니다.');return;}
+  if(!_tpS('dh','add')){alert('관리자만 추가할 수 있습니다.');return;}
   var name=(prompt('추가할 기사 성명 (로그인 아이디로 사용)')||'').trim();if(!name)return;
   var db=getDB();if(db[name]){alert('이미 존재하는 기사입니다.');openDriverDetail(name);return;}
   db[name]={name:name,role:'driver',status:'approved'};saveDB(db);
@@ -11300,7 +11300,7 @@ async function dhAddNew(){
   _dhRender(name,true);
 }
 async function dhToggleBlind(name){
-  if(!(CU&&CU.role==='admin'))return;var db=getDB();if(!db[name])return;db[name].blind=!db[name].blind;saveDB(db);
+  if(!_tpS('dh','role'))return;var db=getDB();if(!db[name])return;db[name].blind=!db[name].blind;saveDB(db);
   if(sbClient){var blArr=Object.values(db).filter(function(d){return d&&d.blind;}).map(function(d){return d.name;});sbClient.from('misdelivery_settings').update({blind_list:JSON.stringify(blArr)}).eq('id',1).then(function(){}).catch(function(){});}
   _dhRender(name,false);try{showToast(db[name].blind?'🙈 블라인드':'👁 공개',true);}catch(_){}
 }
@@ -11446,8 +11446,8 @@ function unblockDriver(n){unkickDriver(n);}
 // (구버전 pgAdminSettle/setAdminMonth/tog/PASSWORD MANAGEMENT 중복 제거 — 아래 최신 버전 사용)
 
 // ── ANNOUNCEMENT MANAGEMENT ────────────────────────────────────────────
-function canDeleteAnn(a){if(a&&a.effect==='qo')return false;return CU&&(CU.role==='admin'||a.author===CU.name);}
-function canEditAnn(a){if(a&&a.effect==='qo')return false;return CU&&(CU.role==='admin'||a.author===CU.name);}
+function canDeleteAnn(a){if(a&&a.effect==='qo')return false;return CU&&(_tpA('ann')||a.author===CU.name);}
+function canEditAnn(a){if(a&&a.effect==='qo')return false;return CU&&(_tpA('ann')||a.author===CU.name);}
 function deleteAnn(id){
   if(!confirm('이 공지를 삭제하시겠습니까?'))return;
   var anns=getAnns();
@@ -11541,7 +11541,7 @@ function openAnnEdit(id){
   document.getElementById('ann-edit-imp').checked=!!a.important;
   // 중요 공지 옵션: 관리자/팀장만 표시
   var impRow=document.getElementById('ann-edit-imp-row');
-  if(impRow)impRow.style.display=(CU&&(CU.role==='admin'||CU.role==='leader'))?'':'none';
+  if(impRow)impRow.style.display=(CU&&(_tpA('ann')||CU.role==='leader'))?'':'none';
   // 게시 기간 기본값: 유지
   document.querySelectorAll('input[name="ann-edit-expire"]').forEach(function(r){r.checked=false;});
   var keepRadio=document.querySelector('input[name="ann-edit-expire"][value="keep"]');
@@ -13170,7 +13170,7 @@ var _freshNavTotal=0; // 신선 탭 고정바 표시용 2회전 총 수량
 // ── 오배송 탭 HTML 렌더링 ─────────────────────────────────────────────
 function pgMisdelivery(){
   if(!CU)return'';
-  if(!getFeatureCtrl('misdelivery','active')&&(!CU||CU.role!=='admin')){
+  if(!getFeatureCtrl('misdelivery','active')&&(!CU||!_tpA('md'))){
     return _featureBar('misdelivery')+
       '<div class="stit">&#x1F6A8; 오배송</div>'+
       '<div style="margin:60px 16px;padding:40px 24px;background:#fff;border-radius:20px;text-align:center;box-shadow:0 2px 12px rgba(0,0,0,.08);border:1.5px solid #ffcdd2">'+
@@ -13179,7 +13179,7 @@ function pgMisdelivery(){
         '<div style="font-size:13px;color:#999;line-height:1.7">관리자에 의해서 비활성화되었습니다.<br>업데이트 예정입니다.</div>'+
       '</div>';
   }
-  var isAdmin=CU.role==='admin';
+  var isAdmin=_tpA('md');
   var isLeader=CU.role==='leader'; // sub(조장) 제외 — 팀장만
 
   var modeSec=(isAdmin?'<div id="insp-reset-box"></div>':'');
@@ -13250,7 +13250,7 @@ function pgMisdelivery(){
     reqFilter='<span id="md-req-badge" style="display:none;background:#7c4dff;color:#fff;border-radius:10px;padding:2px 7px;font-size:11px;font-weight:700;margin-left:4px">0</span>';
   }
   var filterBar='<div style="display:flex;gap:6px;margin-bottom:12px;align-items:center;flex-wrap:wrap">'+
-    ((CU.role==='admin'||CU.role==='leader')&&_lpMineCan()?_lpMineBar(true).replace('margin:8px 12px 0','margin:0 0 4px;flex-basis:100%'):'')+/*[s43]*/
+    ((_tpA('md')||CU.role==='leader')&&_lpMineCan()?_lpMineBar(true).replace('margin:8px 12px 0','margin:0 0 4px;flex-basis:100%'):'')+/*[s43]*/
     '<span style="font-size:12px;font-weight:700;color:#888">&#x1F4C5; 기간</span>'+
     '<button id="md-flt-today" onclick="mdSetDateFilter(\'today\')" style="padding:5px 14px;border:none;border-radius:20px;font-size:12px;font-weight:700;cursor:pointer;background:#1565c0;color:#fff">오늘</button>'+
     '<button id="md-flt-all" onclick="mdSetDateFilter(\'all\')" style="padding:5px 14px;border:none;border-radius:20px;font-size:12px;font-weight:700;cursor:pointer;background:#eee;color:#888">전체</button>'+
@@ -13534,13 +13534,13 @@ function mdWbShort(wb){var a=String(wb||'').split('\n').map(function(x){return x
 async function mdLoadCases(){
   if(!CU||!sbClient)return;
   // 비활성 상태면 잠금 화면으로 교체 (비관리자: feature 로드 완료 후 재진입 시 처리)
-  if(!getFeatureCtrl('misdelivery','active')&&(!CU||CU.role!=='admin')){
+  if(!getFeatureCtrl('misdelivery','active')&&(!CU||!_tpA('md'))){
     var mc=document.getElementById('mc');
     if(mc&&CUR_TAB==='md')mc.innerHTML=pgMisdelivery();
     return;
   }
   try{
-    var isAdmin=CU.role==='admin';
+    var isAdmin=_tpA('md');
     var isLeader=CU.role==='leader'; // sub(조장)은 isDriver로 처리 → 본인 건만 조회
     var isDriver=!isAdmin&&!isLeader;
 
@@ -13634,7 +13634,7 @@ async function mdLoadCases(){
     // 요청 뱃지 갱신
     mdRenderRequestBadge();
     // 팀장/관리자 통계 로드
-    if((CU&&(CU.role==='admin'||CU.role==='leader'))&&document.getElementById('md-leader-stats-container')){
+    if((CU&&(_tpA('md')||CU.role==='leader'))&&document.getElementById('md-leader-stats-container')){
       mdLoadLeaderStats('md-leader-stats-container');
     }
   }catch(e){
@@ -13808,9 +13808,9 @@ function mdRenderList(cases){
 try{if(window.tfMdExt)(_mdCases||[]).forEach(function(c){if(c._reshare&&tfMdExt.hold(c))c._reshare=false;});}catch(_e){}   /* [s10] */
   var el=document.getElementById('md-list');
   if(!el)return;
-  var _mine=_lpMineOn()&&(CU.role==='admin'||CU.role==='leader');/*[s43]*/
+  var _mine=_lpMineOn()&&(_tpA('md')||CU.role==='leader');/*[s43]*/
   if(_mine){var _myIds={};[CU.id,_rqDrvIdOf(_lpMeName())].forEach(function(v){v=String(v||'').replace(/@df$/i,'').toLowerCase();if(v){_myIds[v]=1;}});cases=(cases||[]).filter(function(c){return norm_name_js(String(c.driver_name||'').trim())===norm_name_js(_lpMeName())||_myIds[String(c.driver_id||'').replace(/@df$/i,'').toLowerCase()];});}
-  var isAdmin=CU.role==='admin'&&!_mine;
+  var isAdmin=_tpA('md')&&!_mine;
   var isLeader=CU.role==='leader'&&!_mine; // 조장(sub)은 현재 기사와 동일 → 팀장 권한 제외
   var canDelete=isAdmin||isLeader; // 삭제: 관리자 + 총괄·팀장
 
@@ -14035,7 +14035,7 @@ try{if(window.tfMdExt)(_mdCases||[]).forEach(function(c){if(c._reshare&&tfMdExt.
                     '<span style="margin-left:auto;font-size:10px;color:#9575cd;font-weight:700;flex-shrink:0">⏱ '+_doneTm(it._t)+'</span>'+
                   '</div>'+
                   '<div style="font-size:11px;color:#666;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+mdEsc(_desc)+'</div>'+
-                  ((CU&&CU.role==='admin'&&(r.teams_response_status==='send_failed'||r.has_photos))?'<button onclick="event.stopPropagation();rqResend('+r.id+')" style="margin-top:6px;padding:5px 12px;background:#1565c0;color:#fff;border:none;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer">🔄 다시 전송(사진 인라인)</button>':'')+
+                  ((CU&&_tpA('md')&&(r.teams_response_status==='send_failed'||r.has_photos))?'<button onclick="event.stopPropagation();rqResend('+r.id+')" style="margin-top:6px;padding:5px 12px;background:#1565c0;color:#fff;border:none;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer">🔄 다시 전송(사진 인라인)</button>':'')+
                 '</div>';
               }
               var c=it.c;
@@ -14226,7 +14226,7 @@ function mdMibaSelectAll(gi){var all=document.getElementById('mg-all-'+gi);if(!a
 function mdOpenMibaGroup(gi){
   var g=_mdMibaGroupArr[gi]; if(!g)return;
   try{if(window.tfMdn)g.rows.forEach(function(r){(r.cases||[]).forEach(function(c){tfMdn.markOpen(c);});});}catch(_mdne){}   // [v957] 기사 확인 기록
-  var isAdmin=CU.role==='admin',isLeader=CU.role==='leader';
+  var isAdmin=_tpA('md'),isLeader=CU.role==='leader';
   var pid=-(gi+1);
   var rowsHtml=g.rows.map(function(r,ri){
     var c=r.latest;
@@ -14296,7 +14296,7 @@ async function mdSendGroupReply(gi){
     var {data:cfg}=await sbClient.from('misdelivery_settings').select('reply_mode').eq('id',1).single();
     var mode=(cfg&&cfg.reply_mode)||'approval';
     try{ if(typeof mdModeFor==='function') mode=await mdModeFor(g.rows[chosen[0]].latest,mode); }catch(_me){}   // [v880] 유형별 답글 모드
-    var isProxy=(CU.role==='admin'||CU.role==='leader');
+    var isProxy=(_tpA('md')||CU.role==='leader');
     var apprSt=(mode==='auto'||isProxy)?'approved':'pending';
     var newStatus=(mode==='auto'||isProxy)?'approved':'replied';
     var photoUrls=await mdUploadReplyPhotos(pid);
@@ -14343,7 +14343,7 @@ async function mdSendReply(caseId){
   try{
     var photoUrls=await mdUploadReplyPhotos(caseId);
     // 관리자/팀장 대리 답변은 즉시 approved (본인이 승인자이므로 별도 승인 불필요)
-    var isProxyApprover = (CU.role==='admin'||CU.role==='leader');
+    var isProxyApprover = (_tpA('md')||CU.role==='leader');
     var approvalSt = (mode==='auto'||isProxyApprover) ? 'approved' : 'pending';
     var {data:reply,error:rErr}=await sbClient.from('misdelivery_replies').insert({
       case_id:caseId,reply_text:txt,replied_by:CU.name,replied_by_id:CU.id,
@@ -14508,7 +14508,7 @@ async function mdRejectReply(replyId,caseId,reason){
 
 // ── [승인취소] 처리완료 건을 관리자만 재요청으로 되돌리기 ──────────────
 async function mdReopenApprovedCase(caseId){
-  if(!CU||CU.role!=='admin'){alert('관리자만 승인 취소가 가능합니다.');return;}
+  if(!CU||!_tpA('md')){alert('관리자만 승인 취소가 가능합니다.');return;}
   if(!sbClient)return;
   var reason=prompt('재요청 사유 (기사에게 전달됩니다. 비워도 됨):','승인을 취소합니다. 다시 확인 부탁드립니다.');
   if(reason===null)return;
@@ -14537,7 +14537,7 @@ function mdStartEditReply(replyId,caseId){
   area.innerHTML='<textarea id="md-edit-ta-'+replyId+'" style="width:100%;min-height:80px;box-sizing:border-box;padding:8px;border:1.5px solid #1565c0;border-radius:8px;font-size:13px;resize:vertical">'+curText+'</textarea>'+
     '<div style="display:flex;gap:8px;margin-top:6px">'+
       '<button onclick="mdSaveEditReply('+replyId+','+caseId+')" style="flex:1;padding:8px;background:#1565c0;color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer">💾 저장</button>'+
-      '<button onclick="mdLoadModalReply('+caseId+','+(CU.role==='admin')+','+(CU.role==='leader')+')" style="flex:1;padding:8px;background:#f5f5f5;color:#555;border:1px solid #ddd;border-radius:8px;font-size:12px;cursor:pointer">취소</button>'+
+      '<button onclick="mdLoadModalReply('+caseId+','+(_tpA('md'))+','+(CU.role==='leader')+')" style="flex:1;padding:8px;background:#f5f5f5;color:#555;border:1px solid #ddd;border-radius:8px;font-size:12px;cursor:pointer">취소</button>'+
     '</div>';
   var ta=document.getElementById('md-edit-ta-'+replyId);if(ta)ta.focus();
 }
@@ -14928,7 +14928,7 @@ function mdOpenDetail(caseId){
       if(lc){if(!lc._reads)lc._reads=[];var ex=lc._reads.find(function(r){return r.reader_name===CU.name;});if(!ex)lc._reads.push({reader_name:CU.name,reader_role:CU.role,case_id:caseId,read_at:new Date().toISOString()});}
     }).catch(function(e){console.warn('[readRecord]',e);});
   }
-  var isAdmin=(CU&&CU.role==='admin');
+  var isAdmin=(CU&&_tpA('md'));
   var isLeader=(CU&&CU.role==='leader'); // 팀장만 (조장 제외)
   var isSub=(CU&&CU.role==='sub'); // 조장
   try{if(window.tfMdn){tfMdn.markOpen(c);if(isAdmin||isLeader)setTimeout(function(){tfMdn.fill(c);},50);}}catch(_mdne){}   // [v957] 기사 확인 기록 + 알림 기록 새로 읽기
@@ -16992,6 +16992,128 @@ async function _lpSave(tab){if(!_lpRep())return;var b=document.getElementById('l
     window._lpPerm=v;var o=document.getElementById('lp-ov');if(o)o.remove();try{showToast('🔐 '+_LP_TABS[tab]+' 권한: '+(sel.length?sel.join('·'):'대표만'),true);}catch(e){}try{_reRenderCurTab();}catch(e){}
   }catch(e){alert('저장 실패: '+(e.message||e));if(b){b.disabled=false;b.textContent='저장';}}}
 /*[s35]*/
+/* ═══ [s59] 직급별 탭 권한 ═══ */
+var _TPROLES=['관리자','총괄','팀장','조장'];
+var _TP={
+ ann:{k:'perm_ann',d:['관리자'],n:'공지',ic:'📢',f:['✏️ 공지 작성','✏️ 수정 · 🗑 삭제 (다른 사람 글)','⛔ 비활성 / 다시 올리기 · 만료 공지 보기','🔁 반복 공지 · 반복 공지로 옮기기','⚙️ 활성화 · 🔔 알림 설정']},
+ sched:{k:'perm_sched',d:['관리자'],n:'스케줄',ic:'📅',f:['✏️ 스케줄 수정 (기간 잠금 없이)','📋 다음주 복사','⬆️ 엑셀 업로드 (주차별·전체)','📊 표다운 · 📋 리스트 · 변경분','📋 변경이력 · 메타 반영 상태','⚙️ 활성화 · 🔔 알림 설정']},
+ md:{k:'perm_md',d:['관리자'],n:'인입',ic:'🚨',f:['👥 전체 인입 보기','🟢 자동 / 🔴 승인 모드','🔍 키워드 설정 (채팅방·키워드)','선택 답변 전송 · ↩ 승인 취소·재요청','🔄 다시 전송 · 초기화 신청 처리','⚙️ 활성화 · 🔔 알림 설정']},
+ fr:{k:'perm_fr',d:['관리자'],n:'신선',ic:'🌿',f:['👥 전체 기사 신선 현황','시간 설정 · 마감시간 설정','키워드 설정','강제 신선 체크','수량 요청 글','⚙️ 활성화 · 🔔 알림 설정']},
+ rq:{k:'perm_rq',d:['관리자','총괄'],n:'각종요청',ic:'📝',f:['📜 제출 내역 (전체 기사) · 기사 검색','다른 기사 대신 요청 (관리자 칸)','⚡ 자동 승인 / 📋 승인 요청','⚙️ 요청 버튼 설정','대기건 🗑 삭제 · 🔄 다시 전송','⚙️ 활성화 · 🔔 알림 설정']},
+ bp:{k:'perm_bp',d:['관리자'],n:'백업공유',ic:'🤝',f:['✅ 활성화 / 비활성화','✏️ 관리자 수정 · 🗑 삭제 · 🚫 지원 취소 · 업무 확정 취소','👥 전체 요청 보기 · 관리자 직접 등록','$💰 단가 설정 · 전체 정산 보기 · 정산 엑셀 내보내기']}
+};
+var _TPM={
+ qty:{k:'perm_qty',n:'📊 라우트 수량 데이터',items:[{id:'brief',lb:'🏢 회사 전체·브리핑',tab:0},{id:'route',lb:'🚚 라우트별',tab:1},{id:'rev',lb:'💰 예상 수익',tab:2,boss:1},{id:'map',lb:'🗺️ 라우트 지도',tab:3},{id:'bk',lb:'🔁 백업용',tab:4},{id:'settle',lb:'📥 정산서 반영',boss:1}],
+   d:{brief:['관리자'],route:['관리자'],rev:[],map:['관리자'],bk:['관리자'],settle:[]}},
+ dh:{k:'perm_dh',n:'🗂️ 기사 정보 통합관리',items:[{id:'view',lb:'기사 목록 · 연락처 보기'},{id:'add',lb:'기사 추가 · 가입 승인 · 거절 · 복구'},{id:'role',lb:'직급 변경 · 정지 · 블라인드'},{id:'pw',lb:'🔑 비밀번호 보기 · 초기화',only:['관리자']},{id:'hot',lb:'☎ 핫라인 설정'},{id:'sec',lb:'🔒 상세정보 수정 · 사진 · 엑셀 · 계약 (주민·계좌·면허·단가)',boss:1}],
+   d:{view:['관리자'],add:['관리자'],role:['관리자'],pw:['관리자'],hot:['관리자'],sec:[]}}
+};
+window._tpV=window._tpV||null;
+function _tpKeys(){var a=[];for(var t in _TP)a.push(_TP[t].k);a.push('perm_qty','perm_dh');return a;}
+function _tpLoad(force){if(!window.sbClient)return;if(!force&&(window._tpV||window._tpLd))return;window._tpLd=1;
+  sbClient.from('app_settings').select('key,value').in('key',_tpKeys()).then(function(r){var v={};((r&&r.data)||[]).forEach(function(x){var j=x.value;if(typeof j==='string'){try{j=JSON.parse(j);}catch(e){j=null;}}if(j!=null)v[x.key]=j;});
+    var was=window._tpV;window._tpV=v;window._tpLd=0;if(!was&&Object.keys(v).length){try{_reRenderCurTab();}catch(e){}}},function(){window._tpV={};window._tpLd=0;});}
+window._tpLoad=_tpLoad;
+function _tpBoss(){try{if(!window.CU)return false;return (typeof _s40Boss==='function')?_s40Boss():CU.role==='admin';}catch(e){return false;}}
+function _tpRole(){try{return _lpMyRole();}catch(e){return '';}}
+function _tpSaved(t){var k=_TP[t]?_TP[t].k:t;return !!(window._tpV&&Array.isArray(window._tpV[k]));}
+function _tpRoles(t){_tpLoad();return _tpSaved(t)?window._tpV[_TP[t].k]:_TP[t].d;}
+function _tpA(t){try{if(!window.CU)return false;if(_tpBoss())return true;return _tpRoles(t).indexOf(_tpRole())>=0;}catch(e){return !!(window.CU&&CU.role==='admin');}}
+function _tpC(t){return _tpA(t)||(!_tpSaved(t)&&typeof _isChong==='function'&&_isChong());}
+function _tpItem(m,id){var a=_TPM[m].items;for(var i=0;i<a.length;i++)if(a[i].id===id)return a[i];return null;}
+function _tpMSaved(m){var v=window._tpV&&window._tpV[_TPM[m].k];return !!(v&&typeof v==='object'&&!Array.isArray(v));}
+function _tpS(m,id){try{if(!window.CU)return false;if(_tpBoss())return true;var it=_tpItem(m,id);if(!it||it.boss)return false;var r=_tpRole();if(it.only&&it.only.indexOf(r)<0)return false;
+  _tpLoad();var v=window._tpV&&window._tpV[_TPM[m].k];var arr=(v&&Array.isArray(v[id]))?v[id]:_TPM[m].d[id];return (arr||[]).indexOf(r)>=0;}catch(e){return false;}}
+function _tpDhAny(){return _tpS('dh','view');}
+var _TPFB={ann:'ann',schedule:'sched',sched:'sched',misdelivery:'md',fresh:'fr',requests:'rq'};
+function _tpFb(f){var t=_TPFB[f];return t?_tpC(t):(typeof _isChong==='function'&&_isChong());}
+window._tpA=_tpA;window._tpC=_tpC;window._tpS=_tpS;window._tpBoss=_tpBoss;
+function _tpEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+var _TPZ=2147483000;
+function _tpOv(id,html){var o=document.getElementById(id);if(o)o.remove();o=document.createElement('div');o.id=id;
+  o.style.cssText='position:fixed;inset:0;background:rgba(20,20,40,.5);display:flex;align-items:center;justify-content:center;padding:14px 14px 84px;z-index:'+_TPZ;
+  o.innerHTML='<div style="background:#fff;border-radius:14px;width:100%;max-width:520px;max-height:100%;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.3)">'+html+'</div>';
+  o.onclick=function(e){if(e.target===o)o.remove();};document.body.appendChild(o);return o;}
+/* 탭 권한 팝업 (체크박스 4개 + 열리는 기능 목록) */
+function _tpOpen(t){if(!_tpBoss())return;var T=_TP[t],cur=_tpRoles(t);
+  var fl=T.f.map(function(x){return x.charAt(0)==='$'?'<span style="color:#c62828">'+_tpEsc(x.slice(1))+' — 단가·정산이라 대표 전용</span>':'• '+_tpEsc(x);}).join('<br>');
+  _tpOv('tp-ov','<div style="padding:12px 16px;background:#5e35b1;color:#fff;font-weight:900;font-size:15px;position:sticky;top:0">🔐 '+T.ic+' '+T.n+' — 권한</div>'
+   +'<div style="padding:10px 16px;font-size:12.5px;color:#4a4a6a;line-height:1.6">체크한 직급은 <b>'+T.n+'</b> 탭에서 아래 관리 기능을 <b>대표와 똑같이</b> 쓸 수 있어요. 대표는 항상 가능해요.</div>'
+   +_TPROLES.map(function(r){return '<label style="display:flex;align-items:center;gap:10px;padding:10px 16px;border-top:1px solid #eee;font-size:14px;font-weight:800;color:#37474f;cursor:pointer"><input type="checkbox" class="tp-ck" value="'+r+'"'+(cur.indexOf(r)>=0?' checked':'')+' style="width:20px;height:20px">'+r+'</label>';}).join('')
+   +'<div style="margin:6px 16px 10px;background:#f7f5ff;border-radius:10px;padding:8px 12px;font-size:12.5px;color:#4527a0;line-height:1.75"><b>✔ 체크하면 열리는 기능</b><br>'+fl+'</div>'
+   +(t==='sched'?'<div style="margin:0 16px 10px;background:#fff8e1;border-radius:10px;padding:8px 12px;font-size:12px;color:#795548;line-height:1.6">ℹ️ 기존 <b>⚙️ 스케줄 수정 권한</b>(수정·긴급만 주는 것)은 그대로 있어요. 여기는 스케줄 탭 <b>전체 관리</b> 권한이에요.</div>':'')
+   +'<div style="display:flex;gap:8px;padding:12px 16px;border-top:1px solid #eee;position:sticky;bottom:0;background:#fff"><button onclick="document.getElementById(\'tp-ov\').remove()" style="flex:1;padding:11px;border:1px solid #cfd8dc;background:#fff;border-radius:10px;font-weight:800;cursor:pointer">닫기</button><button id="tp-sv" onclick="_tpSave(\''+t+'\')" style="flex:2;padding:11px;border:none;background:#5e35b1;color:#fff;border-radius:10px;font-weight:900;cursor:pointer">저장</button></div>');}
+async function _tpSave(t){if(!_tpBoss())return;var b=document.getElementById('tp-sv');if(b){b.disabled=true;b.textContent='저장 중…';}
+  var sel=[].slice.call(document.querySelectorAll('#tp-ov .tp-ck')).filter(function(x){return x.checked;}).map(function(x){return x.value;});
+  try{var r=await sbClient.from('app_settings').upsert({key:_TP[t].k,value:JSON.stringify(sel)},{onConflict:'key'});if(r&&r.error)throw new Error(r.error.message);
+    if(!window._tpV)window._tpV={};window._tpV[_TP[t].k]=sel;var o=document.getElementById('tp-ov');if(o)o.remove();
+    try{showToast('🔐 '+_TP[t].n+' 권한: '+(sel.length?sel.join('·'):'대표만'),true);}catch(e){}try{_reRenderCurTab();}catch(e){}
+  }catch(e){alert('저장 실패: '+(e.message||e));if(b){b.disabled=false;b.textContent='저장';}}}
+function _tpBtn(t,extra){return _tpBoss()?'<button onclick="_tpOpen(\''+t+'\')" style="padding:4px 12px;border-radius:14px;border:none;background:#5e35b1;color:#fff;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;'+(extra||'')+'" title="'+_tpEsc(_tpRoles(t).length?_tpRoles(t).join('·'):'대표만')+'">🔐 권한</button>':'';}
+/* 표 권한 (리스트확인 / 라우트 수량 / 기사 정보) */
+function _tpMxDef(m){
+  if(m==='pb')return {n:'📋 리스트확인',rows:Object.keys(_LP_TABS).map(function(k){return {id:k,lb:_LP_TABS[k]};}),get:function(id){return _lpRoles(id);},
+    save:async function(st){var r0=await sbClient.from('app_settings').select('value').eq('key','list_perm').maybeSingle();var v=r0&&r0.data&&r0.data.value;if(typeof v==='string'){try{v=JSON.parse(v);}catch(e){v=null;}}v=(v&&typeof v==='object')?v:{};
+      for(var k in st)v[k]=st[k];v._by=CU.name;v._at=new Date().toISOString();var r=await sbClient.from('app_settings').upsert({key:'list_perm',value:JSON.stringify(v)},{onConflict:'key'});if(r&&r.error)throw new Error(r.error.message);window._lpPerm=v;}};
+  var M=_TPM[m];return {n:M.n,rows:M.items,get:function(id){var v=window._tpV&&window._tpV[M.k];return (v&&Array.isArray(v[id]))?v[id]:(M.d[id]||[]);},
+    save:async function(st){var r=await sbClient.from('app_settings').upsert({key:M.k,value:JSON.stringify(st)},{onConflict:'key'});if(r&&r.error)throw new Error(r.error.message);if(!window._tpV)window._tpV={};window._tpV[M.k]=st;}};}
+function _tpMxTable(m){var D=_tpMxDef(m);var th='border-bottom:1px solid #eee;padding:8px 6px;text-align:center;background:#f3f0ff;color:#4527a0;font-size:12px';var td='border-bottom:1px solid #eee;padding:8px 6px;text-align:center';
+  var h='<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th style="'+th+';text-align:left">항목</th>'+_TPROLES.map(function(r){return '<th style="'+th+'">'+r+'</th>';}).join('')+'</tr>';
+  D.rows.forEach(function(it){var on=D.get(it.id)||[];
+    h+='<tr><td style="'+td+';text-align:left;font-weight:700;color:#37474f">'+_tpEsc(it.lb)+(it.boss?'<div style="font-size:11px;color:#c62828;font-weight:800">💰 단가·정산 — 대표 전용</div>':'')+(it.only?'<div style="font-size:11px;color:#78909c;font-weight:800">🔒 '+it.only.join('·')+'만 가능 (보안 금고)</div>':'')+'</td>'
+     +_TPROLES.map(function(r){var dis=!!(it.boss||(it.only&&it.only.indexOf(r)<0));return '<td style="'+td+'"><input type="checkbox" class="tpmx" data-i="'+it.id+'" data-r="'+r+'"'+(!dis&&on.indexOf(r)>=0?' checked':'')+(dis?' disabled':'')+' style="width:19px;height:19px"></td>';}).join('')+'</tr>';});
+  return h+'</table></div>';}
+function _tpMxCollect(m,root){var st={};_tpMxDef(m).rows.forEach(function(it){st[it.id]=[];});
+  [].slice.call(root.querySelectorAll('.tpmx')).forEach(function(x){if(x.checked&&!x.disabled)st[x.getAttribute('data-i')].push(x.getAttribute('data-r'));});return st;}
+async function _tpMxSave(m,rootId,btn){if(!_tpBoss())return;var root=document.getElementById(rootId);if(!root)return;if(btn){btn.disabled=true;btn.textContent='저장 중…';}
+  try{await _tpMxDef(m).save(_tpMxCollect(m,root));try{showToast('🔐 '+_tpMxDef(m).n+' 권한 저장',true);}catch(e){}if(rootId==='tp-mx'){var o=document.getElementById('tp-mx');if(o)o.remove();try{_reRenderCurTab();}catch(e){}}else if(btn){btn.disabled=false;btn.textContent='저장';}}
+  catch(e){alert('저장 실패: '+(e.message||e));if(btn){btn.disabled=false;btn.textContent='저장';}}}
+function _tpMxOpen(m){if(!_tpBoss())return;var D=_tpMxDef(m);
+  _tpOv('tp-mx','<div style="padding:12px 16px;background:#5e35b1;color:#fff;font-weight:900;font-size:15px;position:sticky;top:0">🔐 '+D.n+' — 항목별 권한</div>'
+   +'<div style="padding:10px 16px;font-size:12.5px;color:#4a4a6a;line-height:1.6">체크한 직급만 그 항목을 대표처럼 보고 쓸 수 있어요. 대표는 항상 전부 가능해요.</div><div style="padding:0 12px 8px">'+_tpMxTable(m)+'</div>'
+   +'<div style="display:flex;gap:8px;padding:12px 16px;border-top:1px solid #eee;position:sticky;bottom:0;background:#fff"><button onclick="document.getElementById(\'tp-mx\').remove()" style="flex:1;padding:11px;border:1px solid #cfd8dc;background:#fff;border-radius:10px;font-weight:800;cursor:pointer">닫기</button><button onclick="_tpMxSave(\''+m+'\',\'tp-mx\',this)" style="flex:2;padding:11px;border:none;background:#5e35b1;color:#fff;border-radius:10px;font-weight:900;cursor:pointer">저장</button></div>');}
+function _lpAnyAdm(){try{for(var k in _LP_TABS)if(_lpAdm(k))return true;}catch(e){}return false;}
+/* 관리자 제어 줄에 🔐 권한 버튼 */
+var _tpFb0=_featureBar;
+try{document.head.insertAdjacentHTML('beforeend','<style>.tpfb button{white-space:nowrap}.tpfb>div{flex-wrap:wrap}</style>');}catch(e){}
+_featureBar=function(f){var h=_tpFb0(f);var t=_TPFB[f];if(h&&t){h=h.replace('<div style="display:flex;align-items:center;justify-content:space-between;','<div class="tpfb" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;');
+  if(_tpBoss()){var i=h.lastIndexOf('</button>');if(i>0)h=h.slice(0,i+9)+_tpBtn(t)+h.slice(i+9);}}return h;};
+/* 리스트확인 메뉴: 대표에게 표 권한 버튼 */
+var _tpPbm0=pgPbackMenu;
+pgPbackMenu=function(){var h=_tpPbm0.apply(this,arguments);if(!_tpBoss())return h;
+  return '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#fff8e1;border:1px solid #ffe082;border-radius:10px;padding:7px 10px;margin:8px 12px 0;font-size:12px;color:#795548;font-weight:700"><span>🔐 리스트확인 권한 (메뉴별)</span><button onclick="_tpMxOpen(\'pb\')" style="margin-left:auto;border:none;background:#5e35b1;color:#fff;border-radius:8px;padding:4px 11px;font-weight:800;font-size:12px;cursor:pointer">🔐 권한 · 표로 보기</button></div>'+h;};
+/* 라우트 수량 데이터: 항목별 보기 + 대표에게 ⚙️ 설정 탭 */
+var _tpQsShell0=_qsRenderShell;
+_qsRenderShell=function(ov){_tpQsShell0(ov);try{_tpQsApply(ov);}catch(e){console.warn('[s59 qs]',e);}};
+function _tpQsApply(ov){var tabs=ov.querySelectorAll('.qs-tab'),panes=ov.querySelectorAll('.qs-pane');var ids=['brief','route','rev','map','bk'],first=-1;
+  ids.forEach(function(id,i){var ok=_tpS('qty',id);if(tabs[i])tabs[i].style.display=ok?'':'none';if(ok&&first<0)first=i;});
+  var pb=ov.querySelector('#qs-perm');if(pb)pb.style.display='none';
+  if(_tpBoss()){var tw=tabs.length?tabs[0].parentNode:null,bw=panes.length?panes[0].parentNode:null;
+    if(tw&&bw&&!ov.querySelector('#qs-p5')){tw.insertAdjacentHTML('beforeend','<div class="qs-tab" onclick="qsTab(5)">⚙️ 설정</div>');bw.insertAdjacentHTML('beforeend','<div class="qs-pane" id="qs-p5"></div>');}}
+  if(first<0){if(_tpBoss())qsTab(5);else{var p0=ov.querySelector('#qs-p0');if(p0)p0.innerHTML='<div style="padding:20px;text-align:center;color:#90a4ae">볼 수 있는 항목이 없어요 (대표에게 권한 요청)</div>';}}
+  else if(first>0)qsTab(first);}
+var _tpQsTab0=qsTab;
+qsTab=function(i){_tpQsTab0(i);if(i==5)_tpQsSet();};
+function _tpQsSet(){var el=document.getElementById('qs-p5');if(!el||!_tpBoss())return;
+  el.innerHTML='<div id="tp-qs" style="background:#fff;border-radius:12px;padding:12px;margin:4px 0"><div style="font-weight:900;color:#4527a0;margin-bottom:4px">📊 라우트 수량 데이터 — 항목별 권한</div><div style="font-size:12px;color:#78909c;margin-bottom:8px">체크한 직급만 그 항목을 보고 쓸 수 있어요. 대표는 항상 전부 가능.</div>'+_tpMxTable('qty')
+   +'<button onclick="_tpMxSave(\'qty\',\'tp-qs\',this)" style="width:100%;margin-top:10px;padding:11px;border:none;background:#5e35b1;color:#fff;border-radius:10px;font-weight:900;cursor:pointer">저장</button></div>';}
+/* 설정 메뉴: 권한 받은 사람에게만 라우트 수량·기사 정보 */
+var _tpCfgM0=openCfgSubMenu;
+openCfgSubMenu=function(){var r=_tpCfgM0.apply(this,arguments);try{var sh=document.getElementById('cfg-sub-sheet');if(sh){
+  if(!canViewQty())sh.querySelectorAll('button[onclick*="openQtyStats"]').forEach(function(b){b.style.display='none';});
+  if(!_tpDhAny())sh.querySelectorAll('button[onclick*="go(\'dh\')"]').forEach(function(b){b.style.display='none';});}}catch(e){}return r;};
+var _tpUsrM0=openUserSubMenu;
+openUserSubMenu=function(){var r=_tpUsrM0.apply(this,arguments);try{var sh=document.getElementById('usr-sub-sheet');if(sh){
+  var anchor=sh.querySelector('button[onclick*="dhMyInfo"]');var bs='display:flex;align-items:center;gap:14px;width:100%;padding:16px 20px;border-radius:14px;font-size:15px;font-weight:700;cursor:pointer;text-align:left;box-sizing:border-box;';
+  if(anchor&&_tpDhAny()&&!sh.querySelector('button[onclick*="go(\'dh\')"]'))anchor.insertAdjacentHTML('beforebegin','<button onclick="closeUserSubMenu();go(\'dh\')" style="'+bs+'background:#eef1ff;border:2px solid #c5cae9;color:#283593"><span style="font-size:24px;flex-shrink:0">🗂️</span><div style="flex:1;min-width:0"><div>기사 정보 통합관리</div><div style="font-size:11px;font-weight:400;color:#7986cb;margin-top:2px">대표가 열어준 권한</div></div></button>');
+  if(anchor&&canViewQty()&&!sh.querySelector('button[onclick*="openQtyStats"]'))anchor.insertAdjacentHTML('beforebegin','<button onclick="closeUserSubMenu();openQtyStats()" style="'+bs+'background:#eaf2ff;border:2px solid #b8ccff;color:#12305a"><span style="font-size:24px;flex-shrink:0">📊</span><div style="flex:1;min-width:0"><div>라우트 수량 데이터</div><div style="font-size:11px;font-weight:400;color:#5b83c9;margin-top:2px">대표가 열어준 권한</div></div></button>');}}catch(e){}return r;};
+/* 기사 직급 변경 — 관리자 계정이 아니면 서버 함수로 */
+async function _tpDhRoleRpc(name,nr){try{var r=await sbClient.rpc('tf_dh_set_role',{p_name:name,p_role:nr});var s=r&&r.data;
+  if((r&&r.error)||s!=='ok'){alert(s==='denied'?'이 직급은 바꿀 수 없어요\n(대표·관리자 지정·해제와 총괄 지정은 대표·관리자만)':'변경 실패: '+((r&&r.error&&r.error.message)||s));}
+  else{var db=getDB();if(db[name])db[name].role=(nr==='총괄'||nr==='팀장')?'leader':nr==='조장'?'sub':'driver';try{localStorage.setItem('tfdb6',JSON.stringify(db));}catch(e){}
+    if(!_driverExt)_driverExt={};if(!_driverExt[name])_driverExt[name]={name:name};_driverExt[name].drole=nr;try{showToast(name+' → '+nr,true);}catch(e){}}}
+  catch(e){alert('변경 실패: '+((e&&e.message)||e));}var mc=document.getElementById('mc');if(mc&&CUR_TAB==='dh')mc.innerHTML=pgDriverHub();}
+
 function pgPback(){
   if(PB_SUB==='loss'){ setTimeout(lossInit,50); return _lpBar('loss')+_lpMineBar(_lpAdm('loss'))+pgLossPage(); }
   if(PB_SUB==='pback'){ setTimeout(pbInit,50); return _lpBar('pback')+_lpMineBar(_lpAdm('pback'))+pgPbackSomyeong(); }
@@ -17009,13 +17131,13 @@ function pgPbackMenu(){
   return '<div class="pb-wrap" style="padding:14px 12px">'
     +'<div style="font-size:15px;font-weight:800;color:#3949ab;margin-bottom:3px">📋 리스트확인</div>'
     +'<div style="font-size:11px;color:#7986cb;margin-bottom:16px">원하는 항목을 선택하세요</div>'
-    +(((CU&&(CU.role==='admin'||_isChong()))||getFeatureCtrl('routeperf','active'))?'<div onclick="pbGoSub(\'rp\')" style="cursor:pointer;background:#fff;border:1px solid #80cbc4;border-radius:14px;padding:16px 14px;margin-bottom:11px;display:flex;align-items:center;gap:13px;box-shadow:0 2px 8px rgba(0,105,92,.1)"><span style="font-size:30px">📊</span><div style="flex:1"><div style="font-size:14px;font-weight:800;color:#00695c">라우트 수행율 확인<span id="pbnew-rp" style="display:none;margin-left:6px;background:#e53935;color:#fff;font-size:9px;font-weight:900;border-radius:8px;padding:1px 6px;vertical-align:middle;letter-spacing:.4px">NEW</span></div><div style="font-size:11px;color:#4c9d94;margin-top:2px">주차별 수행 등급·수행률 · 반품 회수률</div></div><span style="font-size:18px;color:#b2dfdb">›</span></div>':'')
-    +(((CU&&(CU.role==='admin'||_isChong()))||getFeatureCtrl('fakedlv','active'))?'<div onclick="pbGoSub(\'fk\')" style="cursor:pointer;background:#fff;border:1px solid #ef9a9a;border-radius:14px;padding:16px 14px;margin-bottom:11px;display:flex;align-items:center;gap:13px;box-shadow:0 2px 8px rgba(198,40,40,.1)"><span style="font-size:30px">🚫</span><div style="flex:1"><div style="font-size:14px;font-weight:800;color:#c62828">허위 배송완료 현황<span id="pbnew-fk" style="display:none;margin-left:6px;background:#e53935;color:#fff;font-size:9px;font-weight:900;border-radius:8px;padding:1px 6px;vertical-align:middle;letter-spacing:.4px">NEW</span></div><div style="font-size:11px;color:#c77;margin-top:2px">주차별 라우트 등급 · 허위율</div></div><span style="font-size:18px;color:#f3c1c1">›</span></div>':'')   // [v978]
+    +(((CU&&(CU.role==='admin'||_isChong()||_lpAnyAdm()))||getFeatureCtrl('routeperf','active'))?'<div onclick="pbGoSub(\'rp\')" style="cursor:pointer;background:#fff;border:1px solid #80cbc4;border-radius:14px;padding:16px 14px;margin-bottom:11px;display:flex;align-items:center;gap:13px;box-shadow:0 2px 8px rgba(0,105,92,.1)"><span style="font-size:30px">📊</span><div style="flex:1"><div style="font-size:14px;font-weight:800;color:#00695c">라우트 수행율 확인<span id="pbnew-rp" style="display:none;margin-left:6px;background:#e53935;color:#fff;font-size:9px;font-weight:900;border-radius:8px;padding:1px 6px;vertical-align:middle;letter-spacing:.4px">NEW</span></div><div style="font-size:11px;color:#4c9d94;margin-top:2px">주차별 수행 등급·수행률 · 반품 회수률</div></div><span style="font-size:18px;color:#b2dfdb">›</span></div>':'')
+    +(((CU&&(CU.role==='admin'||_isChong()||_lpAnyAdm()))||getFeatureCtrl('fakedlv','active'))?'<div onclick="pbGoSub(\'fk\')" style="cursor:pointer;background:#fff;border:1px solid #ef9a9a;border-radius:14px;padding:16px 14px;margin-bottom:11px;display:flex;align-items:center;gap:13px;box-shadow:0 2px 8px rgba(198,40,40,.1)"><span style="font-size:30px">🚫</span><div style="flex:1"><div style="font-size:14px;font-weight:800;color:#c62828">허위 배송완료 현황<span id="pbnew-fk" style="display:none;margin-left:6px;background:#e53935;color:#fff;font-size:9px;font-weight:900;border-radius:8px;padding:1px 6px;vertical-align:middle;letter-spacing:.4px">NEW</span></div><div style="font-size:11px;color:#c77;margin-top:2px">주차별 라우트 등급 · 허위율</div></div><span style="font-size:18px;color:#f3c1c1">›</span></div>':'')   // [v978]
     +'<div onclick="pbGoSub(\'pback\')" style="cursor:pointer;background:#fff;border:1px solid #d7dbf0;border-radius:14px;padding:16px 14px;margin-bottom:11px;display:flex;align-items:center;gap:13px;box-shadow:0 2px 8px rgba(120,130,160,.1)"><span style="font-size:30px">📋</span><div style="flex:1"><div style="font-size:14px;font-weight:800;color:#3949ab">프레시백 소명 자료<span id="pbnew-pback" style="display:none;margin-left:6px;background:#e53935;color:#fff;font-size:9px;font-weight:900;border-radius:8px;padding:1px 6px;vertical-align:middle;letter-spacing:.4px">NEW</span></div><div style="font-size:11px;color:#8e99cc;margin-top:2px">프레시백 미회수 소명 제출·확인</div></div><span style="font-size:18px;color:#c5cae9">›</span></div>'
     +'<div onclick="pbGoSub(\'loss\')" style="cursor:pointer;background:#fff;border:1px solid #ce93d8;border-radius:14px;padding:16px 14px;margin-bottom:11px;display:flex;align-items:center;gap:13px;box-shadow:0 2px 8px rgba(106,27,154,.1)"><span style="font-size:30px">🔍</span><div style="flex:1"><div style="font-size:14px;font-weight:800;color:#6a1b9a">분실 차감 내역 확인<span id="pbnew-loss" style="display:none;margin-left:6px;background:#e53935;color:#fff;font-size:9px;font-weight:900;border-radius:8px;padding:1px 6px;vertical-align:middle;letter-spacing:.4px">NEW</span></div><div style="font-size:11px;color:#ab7bc0;margin-top:2px">분실·파손 차감 내역 (본인 + 전체 요약)</div></div><span style="font-size:18px;color:#e1bee7">›</span></div>'
-    +(((CU&&(CU.role==='admin'||_isChong()))||getFeatureCtrl('weightfactor','active'))?'<div onclick="pbGoSub(\'wf\')" style="cursor:pointer;background:#fff;border:1px solid #b39ddb;border-radius:14px;padding:16px 14px;margin-bottom:11px;display:flex;align-items:center;gap:13px;box-shadow:0 2px 8px rgba(94,53,177,.1)"><span style="font-size:30px">📊</span><div style="flex:1"><div style="font-size:14px;font-weight:800;color:#4527a0">가중요인 확인<span id="pbnew-wf" style="display:none;margin-left:6px;background:#e53935;color:#fff;font-size:9px;font-weight:900;border-radius:8px;padding:1px 6px;vertical-align:middle;letter-spacing:.4px">NEW</span></div><div style="font-size:11px;color:#9575cd;margin-top:2px">주차별 가중요인 · 내 라우트 상세</div></div><span style="font-size:18px;color:#d1c4e9">›</span></div>':'')
-    +(((CU&&(CU.role==='admin'||_isChong()))||getFeatureCtrl('sla','active'))?'<div onclick="pbGoSub(\'sla\')" style="cursor:pointer;background:#fff;border:1px solid #b0a8e0;border-radius:14px;padding:16px 14px;margin-bottom:11px;display:flex;align-items:center;gap:13px;box-shadow:0 2px 8px rgba(58,45,143,.1)"><span style="font-size:30px">📈</span><div style="flex:1"><div style="font-size:14px;font-weight:800;color:#2a1d6f">SLA 점수 확인<span id="pbnew-sla" style="display:none;margin-left:6px;background:#e53935;color:#fff;font-size:9px;font-weight:900;border-radius:8px;padding:1px 6px;vertical-align:middle;letter-spacing:.4px">NEW</span></div><div style="font-size:11px;color:#8579c0;margin-top:2px">월별 SLA 점수 · 전체 평균</div></div><span style="font-size:18px;color:#d1c9ef">›</span></div>':'')
-    +(((CU&&(CU.role==='admin'||_isChong()))||getFeatureCtrl('earlymonth','active')||getFeatureCtrl('sla','active'))?'<div onclick="pbGoSub(\'emv\')" style="cursor:pointer;background:#fff;border:1px solid #80cbc4;border-radius:14px;padding:16px 14px;margin-bottom:11px;display:flex;align-items:center;gap:13px;box-shadow:0 2px 8px rgba(27,94,90,.1)"><span style="font-size:30px">📦</span><div style="flex:1"><div style="font-size:14px;font-weight:800;color:#12463f">월초 예상 물량<span id="pbnew-emv" style="display:none;margin-left:6px;background:#e53935;color:#fff;font-size:9px;font-weight:900;border-radius:8px;padding:1px 6px;vertical-align:middle;letter-spacing:.4px">NEW</span></div><div style="font-size:11px;color:#5a9d95;margin-top:2px">라우트·일자별 예상 수량 · 내 라우트 합산</div></div><span style="font-size:18px;color:#b2dfdb">›</span></div>':'')
+    +(((CU&&(CU.role==='admin'||_isChong()||_lpAnyAdm()))||getFeatureCtrl('weightfactor','active'))?'<div onclick="pbGoSub(\'wf\')" style="cursor:pointer;background:#fff;border:1px solid #b39ddb;border-radius:14px;padding:16px 14px;margin-bottom:11px;display:flex;align-items:center;gap:13px;box-shadow:0 2px 8px rgba(94,53,177,.1)"><span style="font-size:30px">📊</span><div style="flex:1"><div style="font-size:14px;font-weight:800;color:#4527a0">가중요인 확인<span id="pbnew-wf" style="display:none;margin-left:6px;background:#e53935;color:#fff;font-size:9px;font-weight:900;border-radius:8px;padding:1px 6px;vertical-align:middle;letter-spacing:.4px">NEW</span></div><div style="font-size:11px;color:#9575cd;margin-top:2px">주차별 가중요인 · 내 라우트 상세</div></div><span style="font-size:18px;color:#d1c4e9">›</span></div>':'')
+    +(((CU&&(CU.role==='admin'||_isChong()||_lpAnyAdm()))||getFeatureCtrl('sla','active'))?'<div onclick="pbGoSub(\'sla\')" style="cursor:pointer;background:#fff;border:1px solid #b0a8e0;border-radius:14px;padding:16px 14px;margin-bottom:11px;display:flex;align-items:center;gap:13px;box-shadow:0 2px 8px rgba(58,45,143,.1)"><span style="font-size:30px">📈</span><div style="flex:1"><div style="font-size:14px;font-weight:800;color:#2a1d6f">SLA 점수 확인<span id="pbnew-sla" style="display:none;margin-left:6px;background:#e53935;color:#fff;font-size:9px;font-weight:900;border-radius:8px;padding:1px 6px;vertical-align:middle;letter-spacing:.4px">NEW</span></div><div style="font-size:11px;color:#8579c0;margin-top:2px">월별 SLA 점수 · 전체 평균</div></div><span style="font-size:18px;color:#d1c9ef">›</span></div>':'')
+    +(((CU&&(CU.role==='admin'||_isChong()||_lpAnyAdm()))||getFeatureCtrl('earlymonth','active')||getFeatureCtrl('sla','active'))?'<div onclick="pbGoSub(\'emv\')" style="cursor:pointer;background:#fff;border:1px solid #80cbc4;border-radius:14px;padding:16px 14px;margin-bottom:11px;display:flex;align-items:center;gap:13px;box-shadow:0 2px 8px rgba(27,94,90,.1)"><span style="font-size:30px">📦</span><div style="flex:1"><div style="font-size:14px;font-weight:800;color:#12463f">월초 예상 물량<span id="pbnew-emv" style="display:none;margin-left:6px;background:#e53935;color:#fff;font-size:9px;font-weight:900;border-radius:8px;padding:1px 6px;vertical-align:middle;letter-spacing:.4px">NEW</span></div><div style="font-size:11px;color:#5a9d95;margin-top:2px">라우트·일자별 예상 수량 · 내 라우트 합산</div></div><span style="font-size:18px;color:#b2dfdb">›</span></div>':'')
     +'</div>';
 }
 var _PB_SIG={};
@@ -18601,7 +18723,7 @@ function pbDownload(){
 }
 function pgRequest(){
   if(!CU) return '';
-  var isAdm = (CU.role==='admin');
+  var isAdm = (_tpA('rq'));
   var isActive = getFeatureCtrl('requests','active');
   // 비활성화 + 비관리자 → 잠금 화면
   if(!isActive && !isAdm){
@@ -18634,8 +18756,8 @@ function pgRequest(){
   tabHtml += '</div>';
 
   // 관리자 제어 바
-  var adminBar = (isAdm||_isChong()) ? _featureBar('requests') : '';
-  if((isAdm||_isChong())&&adminBar) adminBar=adminBar.replace(/<\/button><\/div><\/div>$/, '</button><button onclick="rqBtnCfgOpen()" title="요청 버튼 켜기·끄기" style="padding:3px 9px;border-radius:14px;border:1.5px solid #9fa8da;background:#e8eaf6;font-size:13px;cursor:pointer;line-height:1">⚙️</button></div></div>');   // [v994]
+  var adminBar = (isAdm||_tpC('rq')) ? _featureBar('requests') : '';
+  if((isAdm||_tpC('rq'))&&adminBar) adminBar=adminBar.replace(/<\/button><\/div><\/div>$/, '</button><button onclick="rqBtnCfgOpen()" title="요청 버튼 켜기·끄기" style="padding:3px 9px;border-radius:14px;border:1.5px solid #9fa8da;background:#e8eaf6;font-size:13px;cursor:pointer;line-height:1">⚙️</button></div></div>');   // [v994]
 
   var campSelect = '<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;background:#e8eaf6;border-radius:10px;padding:9px 12px">'+
     '<span style="font-size:12px;font-weight:800;color:#3949ab">&#x1F3E2; 캠프</span>'+
@@ -18878,7 +19000,7 @@ var _rqCSS = '<style id="rq-css">'+
 function _rqDmNeedHtml(cnt){var bd='flex-shrink:0;background:#e53935;color:#fff;border-radius:6px;padding:2px clamp(3px,1.2vw,7px);font-weight:900;white-space:nowrap';return '<div style="display:flex;align-items:center;justify-content:center;flex-wrap:nowrap;gap:clamp(2px,0.9vw,5px);background:#fff5f5;border:2px solid #ef9a9a;border-radius:10px;padding:7px clamp(4px,1.5vw,8px);margin-bottom:8px;color:#b71c1c;font-size:clamp(9.5px,2.95vw,12.5px);font-weight:800;white-space:nowrap;overflow:hidden"><span style="'+bd+'">📄 운송장</span><span style="'+bd+'">📦 전체</span><span style="'+bd+'">💥 파손 부위</span><span style="flex-shrink:0">꼭 첨부!</span><span style="flex-shrink:0;background:#fff;border:1.5px solid #ef9a9a;border-radius:10px;padding:0 6px;font-size:0.92em">'+(cnt||0)+'/3</span></div>';}
 function rqDamageForm(){
   if(!document.getElementById('rq-css')) document.head.insertAdjacentHTML('beforeend',_rqCSS);
-  var isAdm = CU && CU.role==='admin';
+  var isAdm = CU && _tpA('rq');
   var adminBox = isAdm ?
     '<div class="rq-admin-box">'+
       '<div class="rq-admin-lbl">&#x1F510; 관리자 전용 — 승인 방식</div>'+
@@ -19099,7 +19221,7 @@ async function rqSendDamage(){
 // ── 라우트 변경 폼 ──────────────────────────────────────────────────
 function rqRouteForm(){
   if(!document.getElementById('rq-css')) document.head.insertAdjacentHTML('beforeend',_rqCSS);
-  var isAdm = CU && CU.role==='admin';
+  var isAdm = CU && _tpA('rq');
   var adminBox = isAdm ?
     '<div class="rq-admin-box">'+
       '<div class="rq-admin-lbl">&#x1F510; 관리자 전용 — 승인 방식</div>'+
@@ -19131,7 +19253,7 @@ function rqRouteForm(){
   var _g=_rqRouteGate||{mode:'off'}; var _inG=_inGate(); var _blocked=false; var _gateNote='';
   if(_g.mode==='time'&&_inG){_blocked=true;_gateNote='<div style="background:#fff5f5;border:1px solid #ffcdd2;border-radius:8px;padding:9px 11px;font-size:12px;color:#c62828;line-height:1.6;margin-bottom:8px">⏰ <b>'+_fmtAmPm(_g.start)+'~'+_fmtAmPm(_g.end)+'</b> 사이에는 신청할 수 없습니다. <b>'+_fmtAmPm(_g.end)+' 이후</b> 신청·공유됩니다. <span style="color:#888;font-size:11px">(한국시간)</span></div>';}
   else if(_g.mode==='reserve'){_gateNote='<div style="background:#e8f0fe;border:1px solid #90caf9;border-radius:8px;padding:9px 11px;font-size:12px;color:#1565c0;line-height:1.6;margin-bottom:8px">🗓 지금 신청하면 '+(_inG?('<b>'+_fmtAmPm(_g.end)+'</b>에 자동 Teams 공유'):'즉시 Teams 공유')+'됩니다. <span style="color:#888;font-size:11px">(한국시간)</span></div>';}
-  var _gateAdmin=(CU&&CU.role==='admin')?('<div style="background:#f3f4ff;border:1.5px solid #c5cae9;border-radius:10px;padding:11px 12px;margin-bottom:12px"><div style="font-size:12px;font-weight:800;color:#283593;margin-bottom:8px">🔐 관리자 — 라우트 신청 시간제한 <span style="font-size:10px;color:#888;font-weight:400">(한국시간)</span></div><div style="display:flex;gap:6px;margin-bottom:9px">'+['off|끄기','time|시간제한','reserve|예약전송'].map(function(x){var k=x.split('|')[0],l=x.split('|')[1];var on=(_g.mode||'off')===k;return '<div onclick="rqSetGateMode(\''+k+'\')" style="flex:1;padding:7px 4px;border:2px solid '+(on?'#3949ab':'#c5cae9')+';border-radius:8px;background:'+(on?'#3949ab':'#fff')+';color:'+(on?'#fff':'#3949ab')+';font-size:11.5px;font-weight:700;text-align:center;cursor:pointer">'+l+'</div>';}).join('')+'</div><div style="display:flex;align-items:center;gap:6px;font-size:12px;color:#333;flex-wrap:wrap"><span style="font-weight:700">제한</span><input id="rqg-start" type="time" value="'+(_g.start||'00:00')+'" style="padding:4px 6px;border:1.5px solid #c5cae9;border-radius:6px;font-weight:700;color:#3949ab"><span>~</span><input id="rqg-end" type="time" value="'+(_g.end||'07:55')+'" style="padding:4px 6px;border:1.5px solid #c5cae9;border-radius:6px;font-weight:700;color:#3949ab"><span style="font-size:10px;color:#888">사이 신청 차단</span></div><button onclick="rqSaveGate()" style="margin-top:9px;width:100%;padding:8px;background:#3949ab;color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer">&#x1F4BE; 저장 (즉시 적용)</button></div>'):'';
+  var _gateAdmin=(CU&&_tpA('rq'))?('<div style="background:#f3f4ff;border:1.5px solid #c5cae9;border-radius:10px;padding:11px 12px;margin-bottom:12px"><div style="font-size:12px;font-weight:800;color:#283593;margin-bottom:8px">🔐 관리자 — 라우트 신청 시간제한 <span style="font-size:10px;color:#888;font-weight:400">(한국시간)</span></div><div style="display:flex;gap:6px;margin-bottom:9px">'+['off|끄기','time|시간제한','reserve|예약전송'].map(function(x){var k=x.split('|')[0],l=x.split('|')[1];var on=(_g.mode||'off')===k;return '<div onclick="rqSetGateMode(\''+k+'\')" style="flex:1;padding:7px 4px;border:2px solid '+(on?'#3949ab':'#c5cae9')+';border-radius:8px;background:'+(on?'#3949ab':'#fff')+';color:'+(on?'#fff':'#3949ab')+';font-size:11.5px;font-weight:700;text-align:center;cursor:pointer">'+l+'</div>';}).join('')+'</div><div style="display:flex;align-items:center;gap:6px;font-size:12px;color:#333;flex-wrap:wrap"><span style="font-weight:700">제한</span><input id="rqg-start" type="time" value="'+(_g.start||'00:00')+'" style="padding:4px 6px;border:1.5px solid #c5cae9;border-radius:6px;font-weight:700;color:#3949ab"><span>~</span><input id="rqg-end" type="time" value="'+(_g.end||'07:55')+'" style="padding:4px 6px;border:1.5px solid #c5cae9;border-radius:6px;font-weight:700;color:#3949ab"><span style="font-size:10px;color:#888">사이 신청 차단</span></div><button onclick="rqSaveGate()" style="margin-top:9px;width:100%;padding:8px;background:#3949ab;color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer">&#x1F4BE; 저장 (즉시 적용)</button></div>'):'';
   var btnClass = (ok&&!_blocked) ? (_rqAutoApprove?'rq-btn-active-auto':'rq-btn-active-req') : '';
   var btnTxt = _rqAutoApprove ? '&#x26A1; 팀즈 전송' : '&#x1F4E4; 팀즈 전송 요청';
   if(_g.mode==='reserve' && _inG) btnTxt = '🗓 예약 신청';
@@ -19277,7 +19399,7 @@ function rqDelSaved(i){
 // ── 반품 이관 폼 ────────────────────────────────────────────────────
 function rqReturnForm(){
   if(!document.getElementById('rq-css')) document.head.insertAdjacentHTML('beforeend',_rqCSS);
-  var isAdm = CU && CU.role==='admin';
+  var isAdm = CU && _tpA('rq');
   var adminBox = isAdm ?
     '<div class="rq-admin-box"><div class="rq-admin-lbl">&#x1F510; 관리자 전용 — 승인 방식</div>'+
       '<div class="rq-ap-row">'+
@@ -19401,7 +19523,7 @@ function rqUpdateDupPreview(){
 }
 function rqDupForm(){
   if(!document.getElementById('rq-css')) document.head.insertAdjacentHTML('beforeend',_rqCSS);
-  var isAdm=CU&&CU.role==='admin';
+  var isAdm=CU&&_tpA('rq');
   var adminBox=isAdm?
     '<div class="rq-admin-box"><div class="rq-admin-lbl">&#x1F510; 관리자 전용 — 승인 방식</div>'+
       '<div class="rq-ap-row">'+
@@ -19576,7 +19698,7 @@ function _rqBcChips(kind){var m=_rqBcMode();function chip(v,t){var on=m===v;retu
 function rqRetForm(kind){
   var c=_rqRetCfg[kind];
   if(!document.getElementById('rq-css')) document.head.insertAdjacentHTML('beforeend',_rqCSS);
-  var isAdm=CU&&CU.role==='admin';
+  var isAdm=CU&&_tpA('rq');
   var adminBox=isAdm?('<div class="rq-admin-box"><div class="rq-admin-lbl">🔐 관리자 전용 — 승인 방식</div><div class="rq-ap-row"><div class="rq-ap-chip'+(_rqAutoApprove?' on':'')+'" onclick="rqSetAutoApprove(true)">⚡ 자동 승인</div><div class="rq-ap-chip'+(!_rqAutoApprove?' on':'')+'" onclick="rqSetAutoApprove(false)">📋 승인 요청</div></div></div>'):'';
   var raw=window._rqRetRaw[kind]||''; var pairs=rqParsePairs(raw);
   var hasPhoto=!!(window._rqRetPhotos[kind]&&window._rqRetPhotos[kind][0]);
@@ -19628,7 +19750,7 @@ window._rqWait=window._rqWait||[]; window._rqWaitSelMap=window._rqWaitSelMap||{}
 async function rqWaitCountRefresh(){
   if(!sbClient)return;
   try{
-    var camp=rqGetCamp(); var me=(CU&&(CU.id||CU.name))||'', myName=(CU&&CU.name)||'', isAdm=CU&&CU.role==='admin';
+    var camp=rqGetCamp(); var me=(CU&&(CU.id||CU.name))||'', myName=(CU&&CU.name)||'', isAdm=CU&&_tpA('rq');
     var r=await sbClient.from('requests').select('id,payload,requester_name,requester_id').eq('type','pretake').eq('status','photo_wait');
     var rows=((r&&r.data)||[]).filter(function(x){
       var okCamp=(!x.payload||!x.payload.camp||x.payload.camp===camp);
@@ -19664,7 +19786,7 @@ async function rqWaitLoad(){
   if(!sbClient)return;
   try{_rqWaitEnsureInputs();}catch(e){}
   try{
-    var camp=rqGetCamp(); var me=(CU&&(CU.id||CU.name))||'', myName=(CU&&CU.name)||'', isAdm=CU&&CU.role==='admin';
+    var camp=rqGetCamp(); var me=(CU&&(CU.id||CU.name))||'', myName=(CU&&CU.name)||'', isAdm=CU&&_tpA('rq');
     var r=await sbClient.from('requests').select('id,payload,requester_name,requester_id,created_at').eq('type','pretake').eq('status','photo_wait').order('id',{ascending:true});
     var rows=((r&&r.data)||[]).filter(function(x){
       var okCamp=(!x.payload||!x.payload.camp||x.payload.camp===camp);
@@ -19747,19 +19869,19 @@ async function _rqWaitSendList(s){
   rqWaitLoad();
 }
 async function rqWaitDelete(id){
-  if(!(CU&&CU.role==='admin')){alert('관리자만 삭제할 수 있습니다.');return;}
+  if(!(CU&&_tpA('rq'))){alert('관리자만 삭제할 수 있습니다.');return;}
   if(!confirm('이 대기 건을 삭제할까요?'))return;
   try{await sbClient.from('requests').delete().eq('id',id);delete window._rqWaitSelMap[id];delete window._rqWaitPhoto[id];rqWaitLoad();}catch(e){alert('삭제 실패: '+((e&&e.message)||e));}
 }
 async function rqWaitDeleteSel(){
-  if(!(CU&&CU.role==='admin')){alert('관리자만 삭제할 수 있습니다.');return;}
+  if(!(CU&&_tpA('rq'))){alert('관리자만 삭제할 수 있습니다.');return;}
   var s=_rqWaitSel();if(!s.length){alert('삭제할 건을 선택하세요.');return;}
   if(!confirm('선택한 '+s.length+'건을 삭제할까요?'))return;
   try{await sbClient.from('requests').delete().in('id',s.map(function(w){return w.id;}));s.forEach(function(w){delete window._rqWaitSelMap[w.id];delete window._rqWaitPhoto[w.id];});rqWaitLoad();}catch(e){alert('삭제 실패: '+((e&&e.message)||e));}
 }
 function rqWaitRender(){
   var box=document.getElementById('rq-wait-body');if(!box)return;
-  var list=window._rqWait||[]; var isAdm=CU&&CU.role==='admin'; var cntEl=document.getElementById('rq-wait-cnt');if(cntEl)cntEl.textContent=list.length+'건';
+  var list=window._rqWait||[]; var isAdm=CU&&_tpA('rq'); var cntEl=document.getElementById('rq-wait-cnt');if(cntEl)cntEl.textContent=list.length+'건';
   if(!list.length){box.innerHTML='<div style="text-align:center;color:#9aa7b8;padding:26px;font-size:13px;line-height:1.7">대기 중인 전취건이 없어요.<br><span style="font-size:11px">전취 등록에서 운송장을 저장하면 여기에 쌓여요.</span></div>';return;}
   var nsel=_rqWaitSel().length,allon=list.length&&list.every(function(w){return window._rqWaitSelMap[w.id];});
   var bar='<div style="position:sticky;top:0;background:#fff;border:1.5px solid #ffd0b3;border-radius:12px;padding:10px 11px;margin-bottom:10px">'+
@@ -19810,7 +19932,7 @@ function rqUpdateWorkPreview(){
 }
 function rqWorkForm(){
   if(!document.getElementById('rq-css')) document.head.insertAdjacentHTML('beforeend',_rqCSS);
-  var isAdm=CU&&CU.role==='admin';
+  var isAdm=CU&&_tpA('rq');
   var adminBox=isAdm?
     '<div class="rq-admin-box"><div class="rq-admin-lbl">&#x1F510; 관리자 전용 — 승인 방식</div>'+
       '<div class="rq-ap-row">'+
@@ -19888,7 +20010,7 @@ function rqRetCampPreviewText(){
 }
 function rqRetCampForm(){
   if(!document.getElementById('rq-css')) document.head.insertAdjacentHTML('beforeend',_rqCSS);
-  var isAdm=CU&&CU.role==='admin';
+  var isAdm=CU&&_tpA('rq');
   var adminBox=isAdm?
     '<div class="rq-admin-box"><div class="rq-admin-lbl">&#x1F510; 관리자 전용 — 승인 방식</div>'+
       '<div class="rq-ap-row">'+
@@ -19964,7 +20086,7 @@ async function _cbLoadCfg(force){if(window._cbCfg&&!force)return window._cbCfg;v
 function _cbCampCfg(){var c=window._cbCfg||_CB_DEF;return c[rqGetCamp()]||{url:'',mc:['본캠프']};}
 /* 송장번호만(주문번호 제외) — '주문번호 2910…' 같이 라벨 붙은 숫자는 빼고 10~14자리 숫자 인식 */
 function _cbWbs(raw){return _rqAdWbs(String(raw||'').replace(/주문\s*번?\s*호?\s*[:：]?\s*[\d\-]{10,20}/g,' '));}
-function _cbIsAdm(){return !!(CU&&(CU.role==='admin'||_isChong()));}
+function _cbIsAdm(){return !!(CU&&(_tpA('rq')||_tpC('rq')));}
 function _cbName(){return _cbIsAdm()?(window._cbDrv||''):CU.name;}
 function _cbUid(){var n=_cbName();return n?_rqDrvIdOf(n):'';}
 function _cbCampLb(c){var m=(_RQ_CAMPS.filter(function(x){return x[0]===c;})[0]||[c,c]);return m[1];}
@@ -20297,7 +20419,7 @@ function rqPairsToBody(pairs){
 
 function rqSimpleForm(type, title, pfx, previewFn){
   if(!document.getElementById('rq-css')) document.head.insertAdjacentHTML('beforeend',_rqCSS);
-  var isAdm = CU && CU.role==='admin';
+  var isAdm = CU && _tpA('rq');
   var adminBox = isAdm ?
     '<div class="rq-admin-box"><div class="rq-admin-lbl">&#x1F510; 관리자 전용 — 승인 방식</div>'+
       '<div class="rq-ap-row">'+
@@ -20353,7 +20475,7 @@ async function rqSendSimple(type, pfx){
 async function rqSetAutoApprove(val){
   _rqAutoApprove = val;
   // 관리자가 바꾸면 Supabase 저장
-  if(CU&&CU.role==='admin'&&sbClient){
+  if(CU&&_tpA('rq')&&sbClient){
     try{
       await sbClient.from('misdelivery_settings').update({request_auto_approve:val}).eq('id',1);
     }catch(e){console.warn('rqSetAutoApprove save',e);}
@@ -20483,7 +20605,7 @@ async function mdLoadRequests(){
 }
 // 관리자: 전송 실패한 각종요청 재전송
 async function rqResend(id){
-  if(!sbClient||!CU||CU.role!=='admin'){alert('관리자만 사용할 수 있습니다.');return;}
+  if(!sbClient||!CU||!_tpA('rq')){alert('관리자만 사용할 수 있습니다.');return;}
   if(!confirm('이 각종요청을 Teams로 다시 전송할까요?'))return;
   try{
     var r=await sbClient.from('requests').update({teams_sent:false,teams_response_status:'resend',updated_at:new Date().toISOString()}).eq('id',id);
@@ -20599,7 +20721,7 @@ var _RQ_BTN_LIST=[['chaebun','🧾 채번 서베이'],['realloc','🔁 재할당
 var _RQ_BTN_DEF={olddel:false,addr:false};
 function rqBtnOn(k){var c=window._rqBtnOn;if(c&&Object.prototype.hasOwnProperty.call(c,k))return !!c[k];if(Object.prototype.hasOwnProperty.call(_RQ_BTN_DEF,k))return _RQ_BTN_DEF[k];return true;}
 async function rqLoadBtnCfg(){if(!window.sbClient)return;try{var r=await sbClient.from('app_settings').select('value').eq('key','rq_btn_on').maybeSingle();if(r&&r.data&&r.data.value){var v=(typeof r.data.value==='string')?JSON.parse(r.data.value):r.data.value;if(v&&typeof v==='object')window._rqBtnOn=v;}}catch(e){console.warn('rqLoadBtnCfg',e);}}
-function rqBtnCfgOpen(){if(!_isChong())return;window._rqBtnDraft={};_RQ_BTN_LIST.forEach(function(x){window._rqBtnDraft[x[0]]=rqBtnOn(x[0]);});
+function rqBtnCfgOpen(){if(!_tpC('rq'))return;window._rqBtnDraft={};_RQ_BTN_LIST.forEach(function(x){window._rqBtnDraft[x[0]]=rqBtnOn(x[0]);});
   var ov=document.getElementById('rq-btncfg-ov');if(ov)ov.remove();ov=document.createElement('div');ov.id='rq-btncfg-ov';
   ov.style.cssText='position:fixed;inset:0;background:rgba(20,20,40,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:99990;box-sizing:border-box';
   ov.onclick=function(e){if(e.target===ov)ov.remove();};document.body.appendChild(ov);_rqBtnCfgPaint();}
@@ -20630,7 +20752,7 @@ function _raCampWarn(){try{var inf=window._rqBcInfo||{};var cs={};(window._raWbs
   return '<div style="background:#fff8e1;border:1.5px solid #ffb300;border-radius:9px;padding:8px 10px;margin:0 0 8px;font-size:12.5px;font-weight:800;color:#e65100;display:flex;align-items:center;gap:8px">⚠ 바코드는 '+k+'캠프 송장이에요<button onclick="rqBcFixCamp(\''+v+'\',\'realloc\')" style="margin-left:auto;border:none;background:#ef6a2b;color:#fff;border-radius:8px;padding:6px 10px;font-weight:900;font-size:12px;cursor:pointer">'+k+'캠프로 바꾸기</button></div>';}catch(e){return '';}}
 function rqReallocForm(){
   if(!document.getElementById('rq-css')) document.head.insertAdjacentHTML('beforeend',_rqCSS);
-  var isAdm=CU&&CU.role==='admin';
+  var isAdm=CU&&_tpA('rq');
   var adminBox=isAdm?('<div class="rq-admin-box"><div class="rq-admin-lbl">🔐 관리자 전용 — 승인 방식</div><div class="rq-ap-row"><div class="rq-ap-chip'+(_rqAutoApprove?' on':'')+'" onclick="rqSetAutoApprove(true)">⚡ 자동 승인</div><div class="rq-ap-chip'+(!_rqAutoApprove?' on':'')+'" onclick="rqSetAutoApprove(false)">📋 승인 요청</div></div></div>'):'';
   var m=_raMode(),w=window._raWbs||[],ok=w.length>0&&!!window._raWhy;
   function chip(v,t){var on=m===v;return '<div onclick="rqRaSetMode(\''+v+'\')" style="flex:1;text-align:center;padding:10px 4px;border-radius:10px;font-weight:800;font-size:13.5px;cursor:pointer;border:2px solid '+(on?'#ef6a2b':'#e0d6cc')+';background:'+(on?'#ef6a2b':'#fff')+';color:'+(on?'#fff':'#8a6a4a')+'">'+t+'</div>';}
@@ -20698,7 +20820,7 @@ function rqSetCamp(v){
 
 // ── 요청 카드 HTML (간소화 리스트 행) ─────────────────────────────
 function rqBuildCard(r){
-  var isLdr = CU&&(CU.role==='admin'||CU.role==='leader');
+  var isLdr = CU&&(_tpA('rq')||CU.role==='leader');
   var typeMap={damage:'🟠 파손 요청',route:'🔄 라우트 변경',return:'↩ 반품 이관',dup:'📦 이중 출고건',scan:'🗑 스캔대기 삭제',olddel:'🧹 이전 라우트 할당 삭제',realloc:'🔁 재할당 요청',retcamp:'🏬 타캠프 반품 반납 확인',addr:'📍 위탁 주소 확인',lost:'🔍 분실 처리',pretake:'📥 전취건 반납 확인 요청',lostret:'🔎 분실건 반납 확인 요청',work:'🧑‍💼 업무 신청',loss:'📉 차감[분실]'};
   var typeLbl = typeMap[r.type]||r.type;
   var payload = r.payload||{};
@@ -20741,7 +20863,7 @@ async function _rqLoadPhotos(id){
 function rqShowPopup(id){
   var r = (_rqCases||[]).find(function(c){return c.id===id;});
   if(!r) return;
-  var isLdr = CU&&(CU.role==='admin'||CU.role==='leader');
+  var isLdr = CU&&(_tpA('rq')||CU.role==='leader');
   var typeMap={damage:'🟠 파손 요청',route:'🔄 라우트 변경',return:'↩ 반품 이관',dup:'📦 이중 출고건',scan:'🗑 스캔대기 삭제',olddel:'🧹 이전 라우트 할당 삭제',realloc:'🔁 재할당 요청',retcamp:'🏬 타캠프 반품 반납 확인',addr:'📍 위탁 주소 확인',lost:'🔍 분실 처리',pretake:'📥 전취건 반납 확인 요청',lostret:'🔎 분실건 반납 확인 요청',work:'🧑‍💼 업무 신청',loss:'📉 차감[분실]'};
   var typeLbl = typeMap[r.type]||r.type;
   var payload = r.payload||{};
@@ -20822,7 +20944,7 @@ async function rqRerequest(reqId){
   var r=(_rqCases||[]).find(function(x){return x.id===reqId;});
   if(!r){alert('요청을 찾을 수 없습니다.');return;}
   var isOwner=(r.requester_name===(CU&&CU.name));
-  if(!isOwner && !(CU&&(CU.role==='admin'||CU.role==='leader'))){alert('요청자 본인 또는 관리자·팀장만 재요청할 수 있습니다.');return;}
+  if(!isOwner && !(CU&&(_tpA('rq')||CU.role==='leader'))){alert('요청자 본인 또는 관리자·팀장만 재요청할 수 있습니다.');return;}
   var base0=(r.payload&&r.payload.resent_at)||r.created_at;
   if((new Date(r.created_at).getTime()+10800000)<=Date.now()){alert('재요청 가능 기간(최초 요청 후 3시간)이 지났습니다.');return;}
   var leftMs=(new Date(base0).getTime()+600000)-Date.now();
@@ -20925,7 +21047,7 @@ function rqEsc(s){
 // pgFresh: 신선 탭 초기 HTML (스켈레톤 + 비활성화 체크)
 function pgFresh(){
   if(!CU)return'';
-  var isAdmin=(CU.role==='admin');
+  var isAdmin=(_tpA('fr'));
   if(!getFeatureCtrl('fresh','active')&&!isAdmin){
     return _featureBar('fresh')+
       '<div class="stit">&#x1F33F; 신선 현황</div>'+
@@ -21187,7 +21309,7 @@ async function loadFreshStatus(){
   var mc=document.getElementById('mc');
   if(!mc||CUR_TAB!=='fr')return;
   if(!CU)return;
-  var isAdmin=(CU.role==='admin');
+  var isAdmin=(_tpA('fr'));
   if(!getFeatureCtrl('fresh','active')&&!isAdmin)return;
   var frKwBtn=isAdmin?'<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 12px">'+'<button onclick="openFrTimePopup()" style="padding:7px 3px;background:#1565c0;color:#fff;border:none;border-radius:9px;font-size:11px;font-weight:700;cursor:pointer">&#x23F0; 시간 설정</button>'+'<button onclick="openFrNotifyPopup()" style="padding:7px 3px;background:#e65100;color:#fff;border:none;border-radius:9px;font-size:11px;font-weight:700;cursor:pointer">&#x1F514; 알림 설정</button>'+'<button onclick="openFrKwPopup()" style="padding:7px 3px;background:#388e3c;color:#fff;border:none;border-radius:9px;font-size:11px;font-weight:700;cursor:pointer">&#x1F33F; 키워드 설정</button>'+'<button onclick="tfRound2Refresh()" style="padding:7px 3px;background:#6a1b9a;color:#fff;border:none;border-radius:9px;font-size:11px;font-weight:700;cursor:pointer">&#x1F504; 2회전 재검색</button>'+'<button onclick="tfForceFreshCheck()" style="padding:7px 3px;background:#2e7d32;color:#fff;border:none;border-radius:9px;font-size:11px;font-weight:700;cursor:pointer">&#x1F33F; 강제 신선 체크</button>'+'<button onclick="openFrDeadlinePopup()" style="padding:7px 3px;background:#d99a10;color:#fff;border:none;border-radius:9px;font-size:11px;font-weight:700;cursor:pointer">&#x1F551; 마감시간 설정</button>'+'<button onclick="tfQtyReqOpen()" style="padding:7px 3px;background:#00695c;color:#fff;border:none;border-radius:9px;font-size:11px;font-weight:700;cursor:pointer">&#x1F4E8; 수량 요청 글</button>'+'</div>':_r2ManagerBar();   /* [s18] */
   var frTimePopupHtml=isAdmin?'<div id="fr-time-popup" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:10100;align-items:center;justify-content:center"><div style="background:#fff;border-radius:16px;padding:20px;width:92%;max-width:420px;box-shadow:0 8px 32px rgba(0,0,0,0.25)"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><span style="font-size:15px;font-weight:700;color:#1565c0">&#x23F0; 신선 체크 시간 설정</span><button onclick="closeFrTimePopup()" style="background:none;border:none;font-size:22px;cursor:pointer;color:#757575;line-height:1">&#x2715;</button></div><div style="font-size:11px;color:#9e9e9e;margin-bottom:10px">해당 시간에 앱 데이터를 새로 갱신합니다. 기사 폰 알림 없이 화면만 업데이트됩니다.</div><div id="fr-time-list" style="margin-bottom:10px;min-height:32px;display:flex;flex-wrap:wrap;gap:4px"></div><div style="display:flex;gap:8px"><input id="fr-time-input" type="text" placeholder="예: 19:55" style="flex:1;padding:8px;border:1px solid #ccc;border-radius:6px;font-size:13px" onkeydown="if(event.key===\'Enter\')addFrTime()"><button onclick="addFrTime()" style="padding:8px 14px;background:#1565c0;color:#fff;border:none;border-radius:6px;font-size:13px;cursor:pointer">추가</button></div></div></div>':'';
@@ -25303,7 +25425,7 @@ h+=step('✅','기사가 열어서 확인',o&&o.at?hm(o.at):'아직 안 봄',!!(
 })();
 </script>
 <script>/* [s03] 빈칸 수정 */</script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='92b8be04ea';
+window.__TFB='148000981c';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
