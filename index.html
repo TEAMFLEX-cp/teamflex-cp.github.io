@@ -1484,7 +1484,7 @@ function _tfAskMaster(after){
 /* 자동로그인 된 폰 → 저장된 정보로 출입증 받기 (받기 전까지 서버 요청은 잠깐 대기) */
 var _tfBindRetry=0;
 /* [v991] 앱 버전 보고: 누가 아직 예전 버전을 쓰는지 서버에서 확인 → 모두 새 버전일 때만 잠금을 다시 켬 */
-var TF_APPV='v1057';
+var TF_APPV='v1058';
 /* [v992] 화면 위 이름 아래 줄에 버전 표시 (예: 관리자 · v992) */
 setInterval(function(){try{var h=document.getElementById('har');if(h&&!document.getElementById('tf-ver-tag')){var t=document.createElement('span');t.id='tf-ver-tag';t.textContent=TF_APPV;t.style.cssText='display:inline-block;margin-left:5px;font-size:10px;font-weight:800;opacity:.55;vertical-align:middle;white-space:nowrap';h.appendChild(t);}}catch(e){}},1500);
 function _tfReportVer(){try{if(!window.CU||!CU.name||!sbClient)return;var k='appver:'+CU.name;var v=JSON.stringify({v:TF_APPV,at:new Date().toISOString(),bound:!!(_tfBindSt&&_tfBindSt.ok),role:CU.role||''});
@@ -2356,7 +2356,7 @@ function getFeatureCtrl(feat, key){
   return (_featureControls[feat]||{})[key] !== false;
 }
 async function saveFeatureCtrl(feat, key, val){
-  if(!sbClient||!CU||!_isChong()) return;
+  if(!sbClient||!CU||!_tpFb(feat)) return;   /*[s61] 탭 권한 있는 사람만, 그 외는 대표만*/
   if(!_featureControls) _featureControls = {sched:{active:true,notify:true}, fresh:{active:true,notify:true}, misdelivery:{active:true,notify:true}, ann:{active:true,notify:true}, schedule:{active:true,notify:true}, settle:{active:true,notify:true}, emergency:{active:true,notify:true}, requests:{active:true,notify:true}, pback:{active:false,notify:false},roulette:{active:false,notify:false},weightfactor:{active:false,notify:false},earlymonth:{active:false,notify:false},sla:{active:false,notify:false}};
   if(!_featureControls[feat]) _featureControls[feat] = {active:true, notify:true};
   _featureControls[feat][key] = val;
@@ -2479,7 +2479,7 @@ async function ctReject(name,type){
 }
 // ── [2026.09.02] 계약 공통 설정: 백업 추가단가 · 계약 만료일 · 라우트 단가(기본+가중요인) ──
 async function ctCfgLoad(){if(!sbClient)return window._ctCfg||{};try{var r=await sbClient.from('app_settings').select('value').eq('key','contract_cfg').maybeSingle();window._ctCfg=(r&&r.data&&r.data.value)?(typeof r.data.value==='string'?JSON.parse(r.data.value):r.data.value):{};}catch(e){window._ctCfg=window._ctCfg||{};}return window._ctCfg;}
-async function ctCfgSave(patch){if(!sbClient||!CU||!(CU.role==='admin'||(typeof _isChong==='function'&&_isChong())))return false;try{var r=await sbClient.from('app_settings').select('value').eq('key','contract_cfg').maybeSingle();var cur=(r&&r.data&&r.data.value)?(typeof r.data.value==='string'?JSON.parse(r.data.value):r.data.value):{};Object.assign(cur,patch);var up=await sbClient.from('app_settings').upsert({key:'contract_cfg',value:JSON.stringify(cur)},{onConflict:'key'});if(up&&up.error){showToast('저장 실패: '+up.error.message,false);return false;}window._ctCfg=cur;return true;}catch(e){showToast('저장 오류',false);return false;}}
+async function ctCfgSave(patch){if(!sbClient||!CU||!_tpBoss())return false;/*[s61] 계약·단가 설정은 대표만*/try{var r=await sbClient.from('app_settings').select('value').eq('key','contract_cfg').maybeSingle();var cur=(r&&r.data&&r.data.value)?(typeof r.data.value==='string'?JSON.parse(r.data.value):r.data.value):{};Object.assign(cur,patch);var up=await sbClient.from('app_settings').upsert({key:'contract_cfg',value:JSON.stringify(cur)},{onConflict:'key'});if(up&&up.error){showToast('저장 실패: '+up.error.message,false);return false;}window._ctCfg=cur;return true;}catch(e){showToast('저장 오류',false);return false;}}
 function _ctCfgPop(title,desc,inputHtml,onSave){var old=document.getElementById('ctcfg-pop');if(old)old.remove();var pop=document.createElement('div');pop.id='ctcfg-pop';pop.style.cssText='position:fixed;inset:0;background:rgba(12,40,70,.5);z-index:10900;display:flex;align-items:flex-end;justify-content:center';pop.innerHTML='<div style="background:#fff;border-radius:22px 22px 0 0;width:100%;max-width:520px;padding:18px 16px 26px"><div style="width:40px;height:4px;background:#e0e0e0;border-radius:2px;margin:0 auto 12px"></div><div style="font-size:16px;font-weight:900;color:#123a6b;text-align:center">'+title+'</div><div style="font-size:11.5px;color:#7a8794;text-align:center;margin:6px 0 14px;line-height:1.55">'+desc+'</div>'+inputHtml+'<div style="display:flex;gap:8px;margin-top:14px"><button onclick="document.getElementById(\'ctcfg-pop\').remove()" style="flex:1;padding:12px;background:#eef2f6;color:#5a6b7c;border:none;border-radius:11px;font-weight:800">닫기</button><button id="ctcfg-save" style="flex:2;padding:12px;background:#12b5a3;color:#fff;border:none;border-radius:11px;font-weight:800">💾 저장</button></div></div>';document.body.appendChild(pop);document.getElementById('ctcfg-save').onclick=onSave;}
 function ctBkExtraSetup(){var c=window._ctCfg||{};var x=parseInt(c.bkExtra,10)||0;var rp=c.rp||{};var ex=rp['301A']||[820,25];
   _ctCfgPop('💰 백업 추가단가','백업 기사 계약서의 <b>모든 라우트 단가</b>에 더해집니다.<br>최종 = 기본단가 + 프레시백 가중요인 + 백업 추가단가','<input id="ctcfg-bx" value="'+x+'" inputmode="numeric" oninput="var v=parseInt(this.value,10)||0;document.getElementById(\'ctcfg-ex\').innerHTML=\'예) 301A : '+ex[0]+' + '+ex[1]+' + \'+v+\' = <b style=&quot;color:#c62828&quot;>\'+('+(ex[0]+ex[1])+'+v)+\'원</b>\'" style="width:100%;border:1.5px solid #d5e2f0;border-radius:10px;padding:11px;font-size:16px;font-weight:800;box-sizing:border-box;text-align:center"><div id="ctcfg-ex" style="font-size:12.5px;color:#4a5a6a;text-align:center;margin-top:8px">예) 301A : '+ex[0]+' + '+ex[1]+' + '+x+' = <b style="color:#c62828">'+(ex[0]+ex[1]+x)+'원</b></div>',
@@ -4611,7 +4611,7 @@ async function sfeLoad(){SFE.cfg=await sfeGet('safety_edu',{on:false,title:'2026
 function sfeKey(n){return 'sfe_sub_'+SFE.cfg.round+'_'+n;}
 function sfeMe(){return (CU&&CU.name)||'';}
 function sfeMine(){return SFE.subs&&SFE.subs.subs[sfeMe()];}
-function sfeIsAdm(){return CU&&(CU.role==='admin'||(typeof _isChong==='function'&&_isChong()));}
+function sfeIsAdm(){return !!(CU&&_tpBoss());}/*[s61]*/
 /* 설정 메뉴 버튼 */
 function sfeMenuBtn(kind){if(!SFE.cfg)return '';
   var b='display:flex;align-items:center;gap:14px;width:100%;padding:16px 20px;border-radius:14px;font-size:15px;font-weight:700;cursor:pointer;text-align:left;box-sizing:border-box;';
@@ -9695,7 +9695,7 @@ function pgFullSched(){
   var _changedH=(!_isAdm && _canEd)?('<button class="sxLog" style="flex:1.2 1 0;padding:9px 3px;background:linear-gradient(135deg,#e0563b,#b83a22)" onclick="metaUpload(\'changed\')" title="이번 주차 변경분을 쿠팡 메타어드민에 반영">🔴 변경분<span style="font-size:8px;background:#1e9e63;color:#fff;border-radius:6px;padding:0 4px;margin-left:3px;vertical-align:middle">↑쿠팡</span></button>'):'';
   var _sxChangedRow=(!_isAdm && _canEd)?('<div id="sx-status" style="'+_wrap+';text-align:center;font-size:11px;color:#00695c;font-weight:700;margin:2px 0 5px"></div>'):'';
   var _unL=(typeof _unreadSchedLog==='function')?_unreadSchedLog():0;
-  var _permH=_isAdm?('<button class="sxLog" style="flex:1 1 0;padding:9px 3px;background:linear-gradient(135deg,#7b4fd6,#5a2fb0)" onclick="openSchedPermPopup()">⚙️ 권한</button>'):'';
+  var _permH=_tpBoss()?(/*[s61]*/'<button class="sxLog" style="flex:1 1 0;padding:9px 3px;background:linear-gradient(135deg,#7b4fd6,#5a2fb0)" onclick="openSchedPermPopup()">⚙️ 권한</button>'):'';
   var _editH=_canEd?('<div class="sxEditWrap" style="flex:1.5 1 0" onclick="toggleEdit()"><div class="sxEditInner'+(EDIT_MODE?' on':'')+'">'+(EDIT_MODE?'✔️ 완료':'✏️ 수정')+'</div></div>'):'';
   var _logH=_isAdm?('<button class="sxLog" style="flex:1 1 0;padding:9px 3px" onclick="go(\'sl\')">📋 이력'+(_unL?'<span class="sxBadge">'+(_unL>9?'9+':_unL)+'</span>':'')+'</button>'):'';
   var _metaFullH=_isAdm?('<button class="sxLog" style="flex:1 1 0;padding:9px 3px;background:linear-gradient(135deg,#e0563b,#b83a22)" onclick="metaUpload(\'full\')" title="전체 주차 쿠팡 메타 반영">⬆️ 전체</button>'):'';
@@ -17027,7 +17027,8 @@ function _tpS(m,id){try{if(!window.CU)return false;if(_tpBoss())return true;var 
   _tpLoad();var v=window._tpV&&window._tpV[_TPM[m].k];var arr=(v&&Array.isArray(v[id]))?v[id]:_TPM[m].d[id];return (arr||[]).indexOf(r)>=0;}catch(e){return false;}}
 function _tpDhAny(){return _tpS('dh','view');}
 var _TPFB={ann:'ann',schedule:'sched',sched:'sched',misdelivery:'md',fresh:'fr',requests:'rq'};
-function _tpFb(f){var t=_TPFB[f];return t?_tpC(t):(typeof _isChong==='function'&&_isChong());}
+var _TPFB_LP={pback:'pback',weightfactor:'wf',earlymonth:'emv',sla:'sla',routeperf:'rp',fakedlv:'fk',loss:'loss'};/*[s61]*/
+function _tpFb(f){var t=_TPFB[f];if(t)return _tpC(t);var l=_TPFB_LP[f];if(l)return _tpBoss()||(typeof _lpAdm==='function'&&_lpAdm(l));return _tpBoss();}
 window._tpA=_tpA;window._tpC=_tpC;window._tpS=_tpS;window._tpBoss=_tpBoss;
 function _tpEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 var _TPZ=2147483000;
@@ -25444,7 +25445,7 @@ h+=step('✅','기사가 열어서 확인',o&&o.at?hm(o.at):'아직 안 봄',!!(
 })();
 </script>
 <script>/* [s03] 빈칸 수정 */</script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='0363245f53';
+window.__TFB='03c7c92397';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
