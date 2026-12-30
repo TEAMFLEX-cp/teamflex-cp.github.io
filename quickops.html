@@ -344,7 +344,7 @@ function render(){
  if(hqnKeep()){document.getElementById('crumb').textContent='공지사항';return;}/*[r102] 쓰는 중엔 새로고침이 안 지움*/ if(VIEW==='opskey'&&OKY.keep()){document.getElementById('crumb').textContent='업체 자동 추가';return;}/*[r101] 붙여 넣는 중엔 새로고침이 지우지 않게*/
  if((VIEW==='mcafe'||VIEW==='cafe')&&CF.keep()){document.getElementById('crumb').textContent='구인 홍보';return;}   /* [r49] 쓰던 글이 20초 새로고침에 지워지지 않게 */   /* [r36] 20초 새로고침 때 지도를 다시 그리지 않음 */
  document.getElementById('crumb').textContent=(curNav().find(function(n){return n[0]===VIEW;})||[])[2]||'';
- var me=(D.audit||[])[0];document.getElementById('meAt').textContent='QUICKOPS r110 · 데이터 '+new Date(D.now).toLocaleString('ko-KR');
+ var me=(D.audit||[])[0];document.getElementById('meAt').textContent='QUICKOPS r111 · 데이터 '+new Date(D.now).toLocaleString('ko-KR');
  var f=MODE==='company'?({my:vMy,mconn:vMconn,mem:vMem,mpw:vMpw,mlog:vMlog,msetl:vMsetl,mtax:vMtax,mlogin:vMlogin,mroute:vMroute,mcafe:vMcafe}[VIEW]||vMy):(MODE==='tf'?({dash:vDash,msetl:vMsetl,bill:vBill,mpw:vMpw}[VIEW]||vDash):{mpw:vMpw,acct:vAcct,dash:vDash,route:vRoute,cafe:vCafe,co:vCo,apply:vApply,feat:vFeat,share:vShare,conn:vConn,brand:vBrand,plan:vPlan,setl:vSetl,qsetl:vMsetl,s3:vS3,upd:vUpd,opskey:vOpskey,hqn:vHqn,log:vLog}[VIEW]||vDash);
  var y=document.querySelector('.main').scrollTop;
  document.getElementById('page').classList.toggle('pfull',VIEW==='route'||VIEW==='mroute');   /* [r37] */
@@ -1264,7 +1264,7 @@ window.stQ=function(v){STV.q=v;var b=document.getElementById('st-tb');if(b)b.inn
 window.stCalc=function(){if(!STV.run||STV.busy)return;STV.busy=1;rpc('qo_settle_request',{p_company:stCo(),p_run:STV.run.id}).then(function(){toast('계산을 시작했어요 — 보통 10~30초');STV.busy=0;return stLoad();}).catch(function(e){STV.busy=0;toast(e.message,true);});};
 window.stDl=function(){var j=STV.job;if(!j)return;rpc('qo_settle_xlsx',{p_company:stCo(),p_job:j.id}).then(function(b){var bin=atob(b),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
   var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([u],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download='퀵옵스_'+STV.run.ym+'_정산.xlsx';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},2000);}).catch(function(e){toast(e.message,true);});};
-window.stApp=function(){toast('앱 연동은 꺼져 있어요. 기사 앱 정산은 지금처럼 PC 정산 프로그램에서만 올라가요',true);};
+
 function stDr(){return (STV.job&&STV.job.result&&STV.job.result.drivers)||[];}
 /* [r69] 세금계산서 금액·공급가액 */
 function stSup(d){var v=String(d.supply_price==null?'':d.supply_price).replace(/[^0-9-]/g,'');return v===''?Math.floor((+d.total_rev||0)/1.1):+v;}
@@ -1292,11 +1292,11 @@ function stRun(){
   '<div class="st-fl"><b>① 기사·단가 자료</b>서버 원본 (퀵옵스에서 고친 값 바로 반영)<br>'+(sy?'<span class="st-pill ok">✓ '+stAgo(sy.at)+' 올림</span> 기사 '+((sy.info&&sy.info.drivers)||'—')+'명':'<span class="st-pill wn">아직 안 올라옴</span>')+'</div>'+
   '<div class="st-fl"><b>② 이 달 자료</b>'+(r?(r.src==='pc'?'PC [정산 실행] 때 올림':'처음 가져온 자료')+'<br><span class="st-pill ok">✓ '+stAgo(r.at)+'</span> PC 정산서 '+(r.n||0)+'명'+(L.length>1?'<br><select onchange="stRunSel(this.value)" style="margin-top:4px;font-size:12px;padding:3px">'+L.map(function(x){return '<option value="'+x.id+'"'+(x.id===r.id?' selected':'')+'>'+stAgo(x.at)+' · '+(x.src==='pc'?'PC 실행':'가져옴')+'</option>';}).join('')+'</select>':''):'—')+'</div>'+
   '<div class="st-fl"><b>③ 정산 당시 설정</b>'+(r?(r.src==='pc'?'정산 실행 순간의 단가·선지급·수당 그대로<br><span class="st-pill ok">✓ 그 달 사진</span>':'처음 가져온 달은 <b>12/7 설정</b>으로 계산<br><span class="st-pill wn">그 뒤 바뀐 설정은 차이로 보임</span>'):'—')+'</div>'+
-  '<div class="st-fl"><b>④ 앱 연동</b>퀵옵스 결과는 앱에 <b>보내지 않음</b><br><span class="st-pill gy">🔒 꺼짐</span> 앱은 지금처럼 PC 프로그램에서만</div></div>';
+  '<div class="st-fl"><b>④ 앱 공유</b>[📤 앱에 정산 공유]를 <b>눌러야만</b> 기사 앱에 올라감<br>'+(window.shPill?shPill():'')+'</div></div>';
  if(!r)return h;
  var j=r.job;
  if(!j||j.status==='error'){
-  return h+'<div class="card"><h3>'+stMN(r.ym)+' 정산 계산</h3><p class="st-note">퀵옵스 서버가 <b>정산 프로그램과 똑같은 계산 코드</b>로 계산해요. PC 정산서가 있으면 한 명씩 비교하고, <b>없으면 비교 없이 퀵옵스 계산만</b> 해요 (PC 정산 프로그램 없이도 돼요). 앱에는 아무것도 보내지 않아요.</p>'+
+  return h+'<div class="card"><h3>'+stMN(r.ym)+' 정산 계산</h3><p class="st-note">퀵옵스 서버가 <b>정산 프로그램과 똑같은 계산 코드</b>로 계산해요. PC 정산서가 있으면 한 명씩 비교하고, <b>없으면 비교 없이 퀵옵스 계산만</b> 해요 (PC 정산 프로그램 없이도 돼요). 앱에는 <b>[📤 앱에 정산 공유]</b>를 눌러야 올라가요.</p>'+
    (j?'<div class="help warn" style="margin:0 0 10px">지난 계산 실패: '+esc(j.msg||'')+'</div>':'')+
    '<button class="btn pri" onclick="stCalc()"'+(STV.busy?' disabled':'')+'>▶ '+stMN(r.ym)+' 정산 계산하기</button></div>';}
  if(j.status==='queued'||j.status==='running'){
@@ -1308,16 +1308,16 @@ function stRun(){
   ((s.diffs||[]).length?'<div class="help warn" style="margin:0 0 10px"><b>다른 사람 '+s.diffs.length+'명</b>: '+s.diffs.slice(0,8).map(function(x){return esc(x.name)+' '+(x.qo==null||x.pc==null?'(한쪽에만 있음)':stW(x.qo-x.pc)+'원');}).join(' · ')+
     (r.src==='pc'?' — 기사 이름을 눌러 PC 정산서와 비교해 주세요.':' — 처음 가져온 달이라 <b>PC로 정산한 뒤 바뀐 설정</b>(선지급·수당 등)이 섞여 있어요. 앞으로 PC에서 [정산 실행]하면 그 순간 설정으로 올라와서 이런 차이가 없어져요.')+'</div>':'<div class="help" style="margin:0 0 10px;background:#ecfdf3;border-color:#bbf7d0">✓ <b>모든 기사가 1원까지 PC 정산 결과와 같아요.</b></div>')+
   '<div class="st-row" style="margin-bottom:8px"><input placeholder="기사 이름 찾기" oninput="stQ(this.value)" value="'+esc(STV.q)+'" style="max-width:220px"><span style="flex:1"></span>'+
-  '<button class="btn pri" onclick="stDl()"'+(jj?'':' disabled')+'>⬇ 정산서 엑셀 받기</button><button class="btn" onclick="stTab(\'drv\')">📱 기사 앱 화면 미리보기</button><button class="btn st-lock" onclick="stApp()">🔒 앱으로 보내기</button></div>'+
+  '<button class="btn pri" onclick="stDl()"'+(jj?'':' disabled')+'>⬇ 정산서 엑셀 받기</button><button class="btn" onclick="stTab(\'drv\')">📱 기사 앱 화면 미리보기</button><button class="btn pri" onclick="stApp()">📤 앱에 정산 공유</button></div>'+
   (jj?'<div class="st-tw" style="max-height:62vh;overflow:auto"><table class="st-t"><thead><tr><th class="l">기사</th><th class="l st-hm">구분</th><th>세금계산서 금액<br><small style="font-weight:600">(공급가액)</small></th><th class="st-hm">차감</th><th>퀵옵스 실지급</th><th>PC 실지급</th><th>비교</th></tr></thead><tbody id="st-tb">'+stRows()+'</tbody><tfoot><tr class="tot"><td>합계</td><td class="st-hm"></td><td class="st-hm"></td><td class="st-hm"></td><td>'+stW(s.total_qo)+'</td><td>'+stW(s.total_pc)+'</td><td></td></tr></tfoot></table></div><p class="st-note" style="margin:8px 0 0">기사 이름을 누르면 PC 정산서와 같은 상세가 열려요.</p>':'<p class="muted">결과 불러오는 중…</p>')+'</div>';
  if((s.msgs||[]).length)h+='<details class="card"><summary><b>계산 중 나온 안내 '+s.msgs.length+'건</b> <span class="muted" style="font-size:12px">(PC에서 뜨는 확인창과 같은 내용)</span></summary>'+s.msgs.map(function(m){return '<div class="st-note" style="border-top:1px dashed #e3e9f1;padding:6px 0;white-space:pre-wrap"><b>'+esc(m[1])+'</b>\n'+esc(m[2])+'</div>';}).join('')+'</details>';
  return h;}
 function stDrv(){var D=stDr();if(!D.length)return '<div class="card"><p class="muted" style="margin:0">먼저 [정산하기]에서 달을 고르고 계산해 주세요.</p></div>';
  if(!STV.who||!D.some(function(d){return d.name===STV.who;}))STV.who=D[0].name;
- return '<div class="dv-wrap"><div><div class="card"><h3>기사 앱 정산 화면 미리보기</h3><p class="st-note" style="margin-top:0">오른쪽은 <b>실제 기사 앱 정산 탭 코드</b>에 퀵옵스 결과('+stMN(STV.run.ym)+')를 넣은 모습이에요. 기사는 본인 것만 봐요. <b>미리보기일 뿐 앱에는 아무것도 보내지 않아요.</b></p>'+
+ return '<div class="dv-wrap"><div><div class="card"><h3>기사 앱 정산 화면 미리보기</h3><p class="st-note" style="margin-top:0">오른쪽은 <b>실제 기사 앱 정산 탭 코드</b>에 퀵옵스 결과('+stMN(STV.run.ym)+')를 넣은 모습이에요. 기사는 본인 것만 봐요. <b>미리보기일 뿐 — 앱에는 [📤 앱에 정산 공유]를 눌러야 올라가요.</b></p>'+
   '<label class="muted" style="font-size:12.5px;font-weight:800">어느 기사 화면을 볼까요?</label><select class="dv-sel" onchange="STV.who=this.value;stDrvSend();stPaintInfo()">'+D.map(function(x){return '<option'+(x.name===STV.who?' selected':'')+'>'+esc(x.name)+'</option>';}).join('')+'</select><div id="dvinfo">'+stDrvInfo()+'</div></div>'+
-  '<div class="card"><h3>나중에 앱 연동을 켜면</h3><div class="dv-step"><i>1</i><div>[정산하기]에서 계산 → PC 결과와 <b>모두 같음</b> 확인</div></div><div class="dv-step"><i>2</i><div>[앱으로 보내기] → 받는 사람·바뀌는 것 확인 → 보내기</div></div><div class="dv-step"><i>3</i><div>기사 폰에 알림(금지시간엔 아침), 정산 탭에 반영</div></div><div class="dv-step"><i>4</i><div>문제 있으면 [되돌리기] → PC에서 보낸 것으로</div></div>'+
-  '<p class="st-note" style="margin:10px 0 0">🔒 지금은 <b>연동 꺼짐</b> — 앱 정산 탭은 지금처럼 PC 정산 프로그램에서만 올라가요. 대표님이 직접 켤 때 열어요.</p></div><div class="help" style="font-size:12.5px">미리보기에는 이번에 계산한 달만 보여요. 실제 앱에서는 다른 달도 지금처럼 보여요.</div></div>'+
+  '<div class="card"><h3>앱에 정산 공유하는 순서</h3><div class="dv-step"><i>1</i><div>[정산하기]에서 계산 → 결과 확인</div></div><div class="dv-step"><i>2</i><div><b>[📤 앱에 정산 공유]</b> → 앱 지금 자료와 바뀌는 사람 확인 → 공유하기</div></div><div class="dv-step"><i>3</i><div>기사 앱 정산 탭에 바로 반영 (PC [앱 반영]과 같은 내용)</div></div><div class="dv-step"><i>4</i><div>문제 있으면 공유 기록에서 <b>[되돌리기]</b> → 공유 전 앱 자료로</div></div>'+
+  '<p class="st-note" style="margin:10px 0 0">PC 정산 프로그램의 자동 올리기는 꺼 두었어요 — 앱 정산은 <b>이 버튼으로만</b> 올라가요.</p></div><div class="help" style="font-size:12.5px">미리보기에는 이번에 계산한 달만 보여요. 실제 앱에서는 다른 달도 지금처럼 보여요.</div></div>'+
   '<div class="dv-phone"><iframe id="dvf" title="기사 앱"></iframe></div></div>';}
 function stDrvInfo(){var d=stDr().filter(function(x){return x.name===STV.who;})[0];if(!d)return '';return '<div class="st-kpi" style="grid-template-columns:1fr 1fr;margin:8px 0 0"><div class="st-k"><small>퀵옵스 실지급액</small><b>'+stW(d.net_pay)+'원</b></div><div class="st-k '+(d.same?'ok':'wn')+'"><small>PC 정산 실지급액</small><b>'+stW(d.pc_net)+'원'+(d.same?' ✓':'')+'</b></div></div>';}
 window.stPaintInfo=function(){var x=document.getElementById('dvinfo');if(x)x.innerHTML=stDrvInfo();};
@@ -1576,6 +1576,32 @@ function uaCard(){if(!B._boss)return '';var ym=uaYm(),L=UA.ym===ym?UA.items:null
  var tot=on.reduce(function(a,x){return a+uaRp(x.to_route)*(x.d+x.r);},0);
  return '<div class="card" style="margin-bottom:12px">'+head+(L.length?body:'<p class="muted">이 달 본사 파일에는 미적용분이 없어요.</p>')+
   '<div class="st-row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:10px"><span class="muted" style="font-size:12px">참고 금액 = 단가표 × 수량 · <b>실제 금액은 [정산 계산] 결과로 확인</b> (가중요인·추가단가·특별단가를 PC 규칙 그대로 적용해서 달라질 수 있어요) · 넣기 '+on.length+'줄 참고 <b>'+W(tot)+'원</b>'+(UA.at?' · 마지막 저장 '+E(String(UA.at).replace('T',' ').slice(5,16)):'')+'</span><span>'+btn('🔄 다시 불러오기','uaLoad()')+btn(UA.dirty?'💾 저장 (안 저장됨)':'💾 저장','uaSave()','pri')+'</span></div></div>';}
+
+/* ───── [r111] 앱에 정산 공유 (누를 때만) ───── */
+var SH={co:null,L:null};
+function shLoad(){var c=stCo()||'_';if(SH.co===c&&SH.L)return Promise.resolve(SH.L);SH.co=c;return rpc('qo_settle_share_list',{p_company:stCo()}).then(function(L){SH.L=L||[];stPaint();return SH.L;}).catch(function(){SH.L=[];return [];});}
+function shT(t){return t?String(t).replace('T',' ').slice(5,16).replace('-','/'):'';}
+window.shPill=function(){if(SH.co!==(stCo()||'_'))SH.L=null;if(!B._boss&&SH.L==null)return '<span class="st-pill gy">대표만</span>';if(SH.L==null){shLoad();return '<span class="st-pill gy">…</span>';}
+ var ym=STV.run&&STV.run.ym,x=SH.L.filter(function(r){return r.ym===ym&&!r.undone;})[0];
+ return x?'<span class="st-pill ok">✓ '+shT(x.at)+' 공유함</span> 계산 #'+x.job:'<span class="st-pill wn">이 달 아직 공유 안 함</span>';};
+function shHist(){var L=SH.L||[];if(!L.length)return '<p class="muted" style="font-size:12.5px;margin:6px 0 0">아직 공유한 기록이 없어요.</p>';
+ var first={};return tbl([['공유 시각','l'],['정산월','l'],['누가','l'],['정산서'],['세금계산서 합계'],['실지급 합계'],['','l']],L.map(function(x){var can=!x.undone&&!first[x.ym];if(!x.undone)first[x.ym]=1;
+  return '<tr'+(x.undone?' style="color:#94a3b8"':'')+'><td class="l"><b>'+shT(x.at)+'</b></td><td class="l">'+E(x.ym)+' <span class="muted" style="font-size:11px">#'+x.job+'</span></td><td class="l">'+E(x.by||'')+'</td><td>'+x.n+'명</td><td>'+W(x.rev)+'</td><td>'+W(x.net)+'</td><td class="l">'+(x.undone?'되돌림 '+shT(x.undone):(can?btn('↩ 되돌리기','shUndo('+x.id+',\''+x.ym+'\')'):''))+'</td></tr>';}),640);}
+window.stApp=function(){if(!B._boss){toast('앱에 정산 공유는 대표만 할 수 있어요',true);return;}
+ var j=STV.run&&STV.run.job;if(!j||j.status!=='done'){toast('먼저 정산 계산을 끝내 주세요',true);return;}
+ var ym=STV.run.ym;Promise.all([fgOpReq('share_preview',{job:j.id},stMN(ym)+' 앱 지금 자료와 비교하는 중'),(SH.L=null,shLoad())]).then(function(a){var p={};try{p=JSON.parse(a[0].msg||'{}');}catch(e){}
+  var rows=p.rows||[],ch=rows.filter(function(r){return r.st!=='same';}),same=rows.length-ch.length,lab={add:'새로 올라감',del:'앱에서 빠짐',chg:'금액 바뀜'};
+  var k=function(t,v,sub,cl){return '<div class="st-k'+(cl?' '+cl:'')+'"><small>'+t+'</small><b>'+v+'</b>'+(sub?'<div class="muted" style="font-size:12px;font-weight:700">'+sub+'</div>':'')+'</div>';};
+  fgDlg('<div class="st-row" style="justify-content:space-between"><b style="font-size:17px">📤 '+stMN(ym)+' 정산 — 앱에 공유할까요?</b><button class="btn" onclick="this.closest(\'.st-dlg\').remove()">닫기</button></div>'+
+   '<p class="muted" style="font-size:12.5px;margin:6px 0 10px">퀵옵스 계산 #'+j.id+' 결과를 기사 앱 정산 탭에 올려요 — <b>PC [📤 앱 반영]과 같은 내용</b> (기사별 정산서 · 월 금액 · 팀 수량). 공유 전 앱 자료는 보관돼서 <b>되돌릴 수 있어요.</b></p>'+
+   '<div class="st-kpi" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">'+k('공유할 정산서',p.n+'명','앱 지금 '+p.app_n+'명')+k('세금계산서 합계',W(p.rev)+'원','앱 지금 '+W(p.app_rev)+'원',p.rev===p.app_rev?'ok':'wn')+k('실지급 합계',W(p.net)+'원','앱 지금 '+W(p.app_net)+'원',p.net===p.app_net?'ok':'wn')+k('앱과 같은 사람',same+'명',ch.length?'달라지는 사람 '+ch.length+'명':'모두 같음',ch.length?'wn':'ok')+'</div>'+
+   (ch.length?'<b style="display:block;margin:10px 0 4px">달라지는 사람 '+ch.length+'명</b>'+tbl([['기사','l'],['바뀜','l'],['앱 지금 실지급'],['공유 후 실지급']],ch.map(function(r){return '<tr><td class="l"><b>'+E(r.name)+'</b></td><td class="l">'+lab[r.st]+'</td><td>'+(r.app_net==null?'—':W(r.app_net))+'</td><td>'+(r.qo_net==null?'— (정산서 없음)':W(r.qo_net))+'</td></tr>';}),260):'<div class="help" style="background:#ecfdf3;border-color:#bbf7d0;margin:10px 0 0">✓ 앱에 있는 정산서와 모두 같아요.</div>')+
+   '<div class="help" style="margin:10px 0 0;font-size:12.5px">• 월 금액(세금계산서·실지급): <b>'+p.ms_n+'명</b> 올림'+((p.ms_skip||[]).length?' · 앱 명단에 없어 제외: '+E(p.ms_skip.join(', ')):'')+(p.app_ms_n===0?' <span class="muted">(앱에 이 달 월 금액이 아직 없어요)</span>':'')+'<br>• 팀 수량: '+E(p.qty||'')+'<br>• 백업 지원 날짜 붙임: '+(p.backup_dates||0)+'줄 (PC와 같음)</div>'+
+   '<div class="st-row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn" onclick="this.closest(\'.st-dlg\').remove()">취소</button><button class="btn pri" onclick="shGo('+j.id+',\''+ym+'\')">📤 앱에 공유하기</button></div>'+
+   '<details style="margin-top:12px"><summary><b>공유 기록</b> <span class="muted" style="font-size:12px">(최근 20개)</span></summary>'+shHist()+'</details>');}).catch(function(){});};
+window.shGo=function(job,ym){fgOpReq('share',{job:job},stMN(ym)+' 정산을 앱에 올리는 중').then(function(r){SH.L=null;shLoad();toast('✓ 앱에 공유했어요 — '+(r.msg||''));}).catch(function(){});};
+window.shUndo=function(id,ym){if(!confirm(ym+' 공유를 되돌릴까요?\n앱 정산 탭이 공유하기 전 자료로 돌아가요.'))return;
+ fgOpReq('share_undo',{id:id},ym+' 공유 되돌리는 중').then(function(r){SH.L=null;shLoad();toast('↩ '+(r.msg||'되돌렸어요'));}).catch(function(){});};
 
 function vRunWz(){var src=B._src&&B._src.input_ym?'마지막 본사 파일 '+B._src.input_ym:'본사 파일 아직 없음';
  return '<div class="help" style="margin:0 0 10px;background:#ecfdf5;border-color:#a7f3d0;color:#065f46"><b>✓ 정산 원본: 서버 (퀵옵스)</b> — 고치면 서버에 바로 저장 · PC 정산 프로그램은 받기만 (비교용)<br>작업 정산월 <b>'+YR+'년 '+MN+'월</b> '+btn((NX)+'월로 넘기기','fgWorkYm(\''+(MN===12?YR+1:YR)+'-'+p2(NX)+'\')')+'</div><div class="help" style="margin:0 0 10px;background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a">화면 자료 '+(FGB.at?E(String(FGB.at).replace('T',' ').slice(0,16)):'')+' · '+E(src)+'<br>본사 파일을 올리면 서버 원본으로 PC와 같은 계산을 해요. 아래 목록의 지난 달은 그때 PC 정산서와 1원 단위로 비교돼요.</div>'+fgUpCard()+priceGate()+uaCard()/*[r110]*/+stRunCore();}
