@@ -175,6 +175,7 @@ img{max-width:100%}.seg{flex-wrap:wrap;max-width:100%}.card{overflow-wrap:break-
 tr.rtd td{background:#f1f5f9!important;color:#94a3b8!important}tr.rtd td *{color:#94a3b8!important;opacity:.75}tr.rtd td b{text-decoration:line-through;text-decoration-color:#cbd5e1}tr.rtd select,tr.rtd input{pointer-events:none;background:#f8fafc!important;border-color:#e2e8f0!important}tr.rtd td:first-child{box-shadow:inset 3px 0 0 #cbd5e1}.rtdb{display:inline-block;font-size:10.5px;font-weight:800;color:#64748b!important;background:#e2e8f0;border-radius:6px;padding:1px 6px;margin-left:4px;text-decoration:none;opacity:1!important}
 table.txamt td.txa{text-align:right;border-left:1px solid #e2e8f0}table.txamt td.txa.ok{background:#ecfdf5}table.txamt td.txa.ok b{color:#047857}table.txamt td.txa.no{background:#fff1f2}table.txamt td.txa.no b{color:#b91c1c}table.txamt td.txs{text-align:right;color:#64748b;font-size:12px}table.txamt tr.txt1 td{background:#e2e8f0;font-weight:800;text-align:right}table.txamt tr.txt2 td{background:#ecfdf5;color:#047857;text-align:center;font-weight:700}table.txamt tr.txt3 td{background:#fff1f2;color:#b91c1c;text-align:center;font-weight:700}table.txamt td.l{text-align:left!important}
 .txbar{display:flex;flex-direction:column;gap:8px;margin:0 0 10px;padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;position:relative}.txf{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.txl{font-size:12px;font-weight:800;color:#475569;width:34px}.txchip{display:inline-flex;gap:6px;align-items:center;background:#e0e7ff;color:#1e3a8a;font-weight:800;font-size:12.5px;border-radius:999px;padding:4px 10px}.txchip a{cursor:pointer;color:#64748b}.txpop{background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:10px;box-shadow:0 10px 30px rgba(15,23,42,.15)}.txlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:4px 10px;max-height:260px;overflow:auto}.txlist label{font-size:13.5px;display:flex;gap:6px;align-items:center;padding:3px 0}
+tr.uaoff td{color:#94a3b8}tr.uaon td{background:#f0fdf4}.uag+.uag{border-top:1px dashed #e2e8f0;margin-top:8px}
 </style>
 </head>
 <body>
@@ -343,7 +344,7 @@ function render(){
  if(hqnKeep()){document.getElementById('crumb').textContent='공지사항';return;}/*[r102] 쓰는 중엔 새로고침이 안 지움*/ if(VIEW==='opskey'&&OKY.keep()){document.getElementById('crumb').textContent='업체 자동 추가';return;}/*[r101] 붙여 넣는 중엔 새로고침이 지우지 않게*/
  if((VIEW==='mcafe'||VIEW==='cafe')&&CF.keep()){document.getElementById('crumb').textContent='구인 홍보';return;}   /* [r49] 쓰던 글이 20초 새로고침에 지워지지 않게 */   /* [r36] 20초 새로고침 때 지도를 다시 그리지 않음 */
  document.getElementById('crumb').textContent=(curNav().find(function(n){return n[0]===VIEW;})||[])[2]||'';
- var me=(D.audit||[])[0];document.getElementById('meAt').textContent='QUICKOPS r109 · 데이터 '+new Date(D.now).toLocaleString('ko-KR');
+ var me=(D.audit||[])[0];document.getElementById('meAt').textContent='QUICKOPS r110 · 데이터 '+new Date(D.now).toLocaleString('ko-KR');
  var f=MODE==='company'?({my:vMy,mconn:vMconn,mem:vMem,mpw:vMpw,mlog:vMlog,msetl:vMsetl,mtax:vMtax,mlogin:vMlogin,mroute:vMroute,mcafe:vMcafe}[VIEW]||vMy):(MODE==='tf'?({dash:vDash,msetl:vMsetl,bill:vBill,mpw:vMpw}[VIEW]||vDash):{mpw:vMpw,acct:vAcct,dash:vDash,route:vRoute,cafe:vCafe,co:vCo,apply:vApply,feat:vFeat,share:vShare,conn:vConn,brand:vBrand,plan:vPlan,setl:vSetl,qsetl:vMsetl,s3:vS3,upd:vUpd,opskey:vOpskey,hqn:vHqn,log:vLog}[VIEW]||vDash);
  var y=document.querySelector('.main').scrollTop;
  document.getElementById('page').classList.toggle('pfull',VIEW==='route'||VIEW==='mroute');   /* [r37] */
@@ -1541,8 +1542,43 @@ function fgEymYm(){var o=fgEymOpts(),c=fgCtYm();return F.eym&&o.indexOf(F.eym)>=
 function fgEymSel(){var o=fgEymOpts(),c=fgCtYm();F.eym=F.eym&&o.indexOf(F.eym)>=0?F.eym:(c||o[1]);
  return '<span class="muted" style="font-size:12.5px">바꾼 값 적용</span> <select class="fsel" onchange="FG.eym=this.value;stPaint()">'+o.map(function(v){return '<option value="'+v+'"'+(v===F.eym?' selected':'')+'>'+(v===fgCtYm()?'계약 기간 처음('+(+v.slice(2,4))+'.'+(+v.slice(5))+'월)부터':(+v.slice(5))+'월 정산부터')+'</option>';}).join('')+'</select>';}
 window.fgWorkYm=function(ym){if(!confirm('작업 정산월을 '+(+ym.slice(5))+'월로 넘길까요?\n(수기 수당·차감·특별단가 등 새로 넣는 값이 '+(+ym.slice(5))+'월로 들어가요)'))return;fgSave('setting','work_ym',null,ym).then(function(){setTimeout(function(){FGB.co=undefined;fgLoad();},8000);});};
+
+/* ───── [r110] 미적용분 골라서 넣기 ───── */
+var UA={ym:'',items:null,at:'',busy:0,open:0,dirty:0};
+function uaYm(){return YR+'-'+p2(MN);}
+function uaDrv(){return (B.drivers||[]).filter(function(d){return d.app!=='퇴사';}).slice().sort(function(a,b){return a.name<b.name?-1:1;});}
+function uaName(id){var d=(B.drivers||[]).filter(function(x){return x.id===id;})[0];return d?d.name:'';}
+function uaMain(id){var a=(B.aliases||[]).filter(function(x){return x.alias_id===id;})[0];if(a){var d=(B.drivers||[]).filter(function(x){return x.name===a.main;})[0];if(d)return d.id;}return uaName(id)?id:'';}
+function uaRp(rt){var r=(B.routes||[]).filter(function(x){return String(x.route_name).toUpperCase()===String(rt||'').toUpperCase();})[0];return r?+r.final_price||0:0;}
+window.uaToggle=function(){UA.open=!UA.open;if(UA.open&&(!UA.items||UA.ym!==uaYm()))uaLoad();else stPaint();};
+window.uaLoad=function(){UA.ym=uaYm();UA.busy=1;stPaint();
+ Promise.all([fgOpReq('ua_list',{ym:UA.ym},UA.ym+' 본사 파일에서 미적용분 찾는 중'),rpc('qo_settle_ua_get',{p_company:stCo(),p_ym:UA.ym})]).then(function(a){var L=(JSON.parse(a[0].msg||'{}').items)||[],S={};((a[1]||{}).items||[]).forEach(function(x){S[x.k]=x;});
+  UA.items=L.map(function(x){var s=S[x.k],same=s&&s.did===x.did&&s.route===x.route&&s.d===x.d&&s.r===x.r;return Object.assign({},x,{on:same?!!s.on:false,to:same&&s.to?s.to:uaMain(x.did),to_route:same&&s.to_route?s.to_route:(uaRp(x.route)?x.route:'')});});
+  UA.at=(a[1]||{}).at||'';UA.busy=0;UA.dirty=0;stPaint();}).catch(function(e){UA.busy=0;UA.items=UA.items||[];stPaint();});};
+window.uaSet=function(i,f,v){var x=UA.items[i];if(!x)return;x[f]=f==='on'?!!v:v;UA.dirty=1;stPaint();};
+window.uaAll=function(t,on){(UA.items||[]).forEach(function(x){if(x.type===t)x.on=on;});UA.dirty=1;stPaint();};
+window.uaSave=function(){var bad=(UA.items||[]).filter(function(x){return x.on&&(!x.to||!x.to_route);});if(bad.length){toast('넣기로 고른 줄은 받을 기사·적용 라우트를 골라 주세요 ('+bad.length+'줄)',true);return;}
+ rpc('qo_settle_ua_set',{p_company:stCo(),p_ym:UA.ym,p_items:(UA.items||[]).map(function(x){return {k:x.k,on:!!x.on,type:x.type,did:x.did,route:x.route,date:x.date,d:x.d,r:x.r,price:x.price,to:x.to,to_route:x.to_route};})}).then(function(r){UA.dirty=0;UA.at=new Date().toISOString();toast('저장했어요 — 넣기 '+(r&&r.on||0)+'줄 · [정산 계산]을 다시 누르면 반영돼요');stPaint();}).catch(function(e){toast(e.message||String(e),true);});};
+function uaCard(){if(!B._boss)return '';var ym=uaYm(),L=UA.ym===ym?UA.items:null,on=(L||[]).filter(function(x){return x.on;});
+ var head='<div class="st-row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div><b style="font-size:15px">📋 미적용분 — 골라서 넣기</b> <span class="muted" style="font-size:12px">'+ym+' 본사 파일의 미계약 라우트 · 전월 반품 (기본은 안 넣음, PC와 같음)</span></div>'+
+  btn(UA.open?'접기 ▴':(on.length?'넣기 '+on.length+'줄 ▾':'열기 ▾'),'uaToggle()',on.length?'pri':'')+'</div>';
+ if(!UA.open)return '<div class="card" style="margin-bottom:12px">'+head+'</div>';
+ if(UA.busy||!L)return '<div class="card" style="margin-bottom:12px">'+head+'<p class="muted">불러오는 중…</p></div>';
+ var drv=uaDrv(),rts=(B.routes||[]).map(function(r){return r.route_name;}).sort();
+ var types=['미계약 라우트','전월 반품'];
+ var body=types.map(function(t){var G=L.map(function(x,i){return [x,i];}).filter(function(p){return p[0].type===t;});if(!G.length)return '';
+  var q=G.reduce(function(a,p){return a+p[0].d+p[0].r;},0),gon=G.filter(function(p){return p[0].on;}).length;
+  return '<div class="uag"><div class="st-row" style="gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 6px"><b>'+t+'</b><span class="muted" style="font-size:12px">'+G.length+'줄 · '+q+'개 · 넣기 '+gon+'줄</span>'+btn('모두 넣기','uaAll(\''+t+'\',true)')+btn('모두 빼기','uaAll(\''+t+'\',false)')+'</div>'+
+   tbl([['넣기','l'],['일자','l'],['본사 ID (기사)','l'],['라우트','l'],['배송'],['반품'],['받을 기사','l'],['적용 라우트','l'],['단가표'],['단가표×수량']],G.map(function(p){var x=p[0],i=p[1],rp=uaRp(x.to_route),est=rp*(x.d+x.r);
+    return '<tr class="'+(x.on?'uaon':'uaoff')+'"><td class="l"><input type="checkbox" style="width:18px;height:18px"'+(x.on?' checked':'')+' onchange="uaSet('+i+',\'on\',this.checked)"></td><td class="l">'+E(x.date)+'</td><td class="l"><span class="mono" style="font-size:11.5px">'+E(x.did)+'</span><br><b>'+E(uaName(x.did)||'(명단에 없음)')+'</b></td><td class="l">'+E(x.route||'—')+'</td><td>'+(x.d||'')+'</td><td>'+(x.r||'')+'</td>'+
+     '<td class="l"><select class="fsel" onchange="uaSet('+i+',\'to\',this.value)"><option value="">— 고르기 —</option>'+drv.map(function(d){return '<option value="'+E(d.id)+'"'+(d.id===x.to?' selected':'')+'>'+E(d.name)+'</option>';}).join('')+'</select></td>'+
+     '<td class="l"><select class="fsel" onchange="uaSet('+i+',\'to_route\',this.value)"><option value="">— 라우트 —</option>'+rts.map(function(r){return '<option'+(r===x.to_route?' selected':'')+'>'+E(r)+'</option>';}).join('')+'</select></td><td>'+(rp?W(rp):'—')+'</td><td>'+(x.on&&rp?'<b>'+W(est)+'</b>':'<span class="muted">'+(rp?W(est):'—')+'</span>')+'</td></tr>';}),980)+'</div>';}).join('');
+ var tot=on.reduce(function(a,x){return a+uaRp(x.to_route)*(x.d+x.r);},0);
+ return '<div class="card" style="margin-bottom:12px">'+head+(L.length?body:'<p class="muted">이 달 본사 파일에는 미적용분이 없어요.</p>')+
+  '<div class="st-row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:10px"><span class="muted" style="font-size:12px">참고 금액 = 단가표 × 수량 · <b>실제 금액은 [정산 계산] 결과로 확인</b> (가중요인·추가단가·특별단가를 PC 규칙 그대로 적용해서 달라질 수 있어요) · 넣기 '+on.length+'줄 참고 <b>'+W(tot)+'원</b>'+(UA.at?' · 마지막 저장 '+E(String(UA.at).replace('T',' ').slice(5,16)):'')+'</span><span>'+btn('🔄 다시 불러오기','uaLoad()')+btn(UA.dirty?'💾 저장 (안 저장됨)':'💾 저장','uaSave()','pri')+'</span></div></div>';}
+
 function vRunWz(){var src=B._src&&B._src.input_ym?'마지막 본사 파일 '+B._src.input_ym:'본사 파일 아직 없음';
- return '<div class="help" style="margin:0 0 10px;background:#ecfdf5;border-color:#a7f3d0;color:#065f46"><b>✓ 정산 원본: 서버 (퀵옵스)</b> — 고치면 서버에 바로 저장 · PC 정산 프로그램은 받기만 (비교용)<br>작업 정산월 <b>'+YR+'년 '+MN+'월</b> '+btn((NX)+'월로 넘기기','fgWorkYm(\''+(MN===12?YR+1:YR)+'-'+p2(NX)+'\')')+'</div><div class="help" style="margin:0 0 10px;background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a">화면 자료 '+(FGB.at?E(String(FGB.at).replace('T',' ').slice(0,16)):'')+' · '+E(src)+'<br>본사 파일을 올리면 서버 원본으로 PC와 같은 계산을 해요. 아래 목록의 지난 달은 그때 PC 정산서와 1원 단위로 비교돼요.</div>'+fgUpCard()+priceGate()+stRunCore();}
+ return '<div class="help" style="margin:0 0 10px;background:#ecfdf5;border-color:#a7f3d0;color:#065f46"><b>✓ 정산 원본: 서버 (퀵옵스)</b> — 고치면 서버에 바로 저장 · PC 정산 프로그램은 받기만 (비교용)<br>작업 정산월 <b>'+YR+'년 '+MN+'월</b> '+btn((NX)+'월로 넘기기','fgWorkYm(\''+(MN===12?YR+1:YR)+'-'+p2(NX)+'\')')+'</div><div class="help" style="margin:0 0 10px;background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a">화면 자료 '+(FGB.at?E(String(FGB.at).replace('T',' ').slice(0,16)):'')+' · '+E(src)+'<br>본사 파일을 올리면 서버 원본으로 PC와 같은 계산을 해요. 아래 목록의 지난 달은 그때 PC 정산서와 1원 단위로 비교돼요.</div>'+fgUpCard()+priceGate()+uaCard()/*[r110]*/+stRunCore();}
 /* ───── 3. 기사·단가 ───── */
 var FN={rank:'직급',extra_rate:'추가단가',hidden_rate:'숨은단가',ins_burden:'보험',show_prepay:'선지급 표시',simplified:'간이',team_pay:'팀장수당',car_support:'차량지원',other_pay:'기타 수당',tax_exempt:'세금계산서'};
 function fgRateHist(){var L=(B.rate_hist||[]).filter(function(r){return B._boss||r.field!=='hidden_rate';});if(!L.length)return '';
