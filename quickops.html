@@ -344,7 +344,7 @@ function render(){
  if(hqnKeep()){document.getElementById('crumb').textContent='공지사항';return;}/*[r102] 쓰는 중엔 새로고침이 안 지움*/ if(VIEW==='opskey'&&OKY.keep()){document.getElementById('crumb').textContent='업체 자동 추가';return;}/*[r101] 붙여 넣는 중엔 새로고침이 지우지 않게*/
  if((VIEW==='mcafe'||VIEW==='cafe')&&CF.keep()){document.getElementById('crumb').textContent='구인 홍보';return;}   /* [r49] 쓰던 글이 20초 새로고침에 지워지지 않게 */   /* [r36] 20초 새로고침 때 지도를 다시 그리지 않음 */
  document.getElementById('crumb').textContent=(curNav().find(function(n){return n[0]===VIEW;})||[])[2]||'';
- var me=(D.audit||[])[0];document.getElementById('meAt').textContent='QUICKOPS r111 · 데이터 '+new Date(D.now).toLocaleString('ko-KR');
+ var me=(D.audit||[])[0];document.getElementById('meAt').textContent='QUICKOPS r112 · 데이터 '+new Date(D.now).toLocaleString('ko-KR');
  var f=MODE==='company'?({my:vMy,mconn:vMconn,mem:vMem,mpw:vMpw,mlog:vMlog,msetl:vMsetl,mtax:vMtax,mlogin:vMlogin,mroute:vMroute,mcafe:vMcafe}[VIEW]||vMy):(MODE==='tf'?({dash:vDash,msetl:vMsetl,bill:vBill,mpw:vMpw}[VIEW]||vDash):{mpw:vMpw,acct:vAcct,dash:vDash,route:vRoute,cafe:vCafe,co:vCo,apply:vApply,feat:vFeat,share:vShare,conn:vConn,brand:vBrand,plan:vPlan,setl:vSetl,qsetl:vMsetl,s3:vS3,upd:vUpd,opskey:vOpskey,hqn:vHqn,log:vLog}[VIEW]||vDash);
  var y=document.querySelector('.main').scrollTop;
  document.getElementById('page').classList.toggle('pfull',VIEW==='route'||VIEW==='mroute');   /* [r37] */
@@ -2133,7 +2133,7 @@ function vMap(){var C={'A':['ok','✓ A 보기 (r63)'],'B':['wn','B 입력'],'A/
 var G=[['dash','📊 대시보드',[['dash','대시보드',vDash]]],['run','⚙️ 정산 실행',[['wz','정산 계산',vRunWz],['chk','🔎 수량 검증',function(){return vChk();}],['cmp','1~11월 검증 (팀플)',function(){return stCmp();}]]],['drv0','👥 기사·단가',[['drivers','기사 관리',vDrivers],['alias','아이디 통합·분배',vAlias],['route','라우트 단가',vRoute],['rules','단가 규칙',vRules],['sp','특별단가·아이디 사용',vSp]]],
  ['inc','➕ 수익·차감',[['bk','백업 현황',vBackup],['loss','분실 차감',vLoss],['allow','수기 입력',vAllow]]],['pp','💰 선지급',[['pp','선지급 관리',vPrepay]]],['tax','🧾 세금계산서',[['tax','세금계산서',vTax]]],['xfer','💳 이체·계좌',[['xfer','이체',vXfer],['acct','계좌',vAcct]]],
  ['stat','📈 통계',[['stats','월 통계',vStats],['sales','매출 분석',vSales],['comp','회사 분기 매출·수익',vCompany]]],['app','📱 기사 앱 화면',[['drv','정산 탭 (기사 앱)',function(){return stDrv();}],['myrev','내 수익 (기사 앱)',vMyRev]]],['set','🔧 설정',[['set','설정',vSet],['how','작동 방식',function(){return stHow();}]]],['map','📋 기능 이관표',[['map','이관표',vMap]]]];window._G0=G;
-window.fgGo=function(g){F.g=g;stPaint();window.scrollTo(0,0);};window.fgSub=function(g,s){F.s[g]=s;stPaint();};
+window.fgGo=function(g){F.g=g;stPaint();window.scrollTo(0,0);};window.stTab=function(t){/*[r112]*/if(t==='drv'){F.s.app='drv';fgGo('app');return;}if(t==='run'){F.s.run='wz';fgGo('run');return;}STV.tab=t;stPaint();};window.fgSub=function(g,s){F.s[g]=s;stPaint();};
 var stRunCore=stRun;var _stCoSel=window.stCoSel;window.stCoSel=function(c){FGB.co=undefined;B={};BK.d=null;_stCoSel(c);};
 stBody=function(){if(STV.err)return '<div class="help warn">'+E(STV.err)+'</div>';if(!STV.ov)return '<div class="card"><p class="muted" style="margin:0">정산 불러오는 중…</p></div>';
  if(FGB.co!==stCo()){fgLoad();return '<div class="card"><p class="muted" style="margin:0">정산 자료 불러오는 중…</p></div>';}
