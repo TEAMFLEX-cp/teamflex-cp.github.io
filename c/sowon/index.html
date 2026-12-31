@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ko"><head><script>/* [co-shim] 업체 앱 사본 (sowon) — 원본 v1059 / dd0546aa */(function(){var CO='sowon',P='co.'+CO+':';window.TF_COMPANY=CO;window.__QO={url:'https://czpinyfirgvkhdfnvkls.supabase.co',key:'sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN'};window.TF_CO_BUILD='sowon/v1059/dd0546aa';
+<!DOCTYPE html><html lang="ko"><head><script>/* [co-shim] 업체 앱 사본 (sowon) — 원본 v1060 / f60abd73 */(function(){var CO='sowon',P='co.'+CO+':';window.TF_COMPANY=CO;window.__QO={url:'https://czpinyfirgvkhdfnvkls.supabase.co',key:'sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN'};window.TF_CO_BUILD='sowon/v1060/f60abd73';
 try{var raw=window.localStorage;var keys=function(){var a=[];for(var i=0;i<raw.length;i++){var k=raw.key(i);if(k&&k.indexOf(P)===0)a.push(k);}return a;};
 var W={getItem:function(k){return raw.getItem(P+k);},setItem:function(k,v){return raw.setItem(P+k,String(v));},removeItem:function(k){return raw.removeItem(P+k);},clear:function(){keys().forEach(function(k){raw.removeItem(k);});},key:function(n){var a=keys();return n<a.length?a[n].slice(P.length):null;}};
 Object.defineProperty(W,'length',{get:function(){return keys().length;}});Object.defineProperty(window,'localStorage',{configurable:true,get:function(){return W;}});window.__CO_LS_OK=(window.localStorage===W);}catch(e){window.__CO_LS_OK=false;}
@@ -1518,7 +1518,7 @@ function _tfAskMaster(after){
 /* 자동로그인 된 폰 → 저장된 정보로 출입증 받기 (받기 전까지 서버 요청은 잠깐 대기) */
 var _tfBindRetry=0;
 /* [v991] 앱 버전 보고: 누가 아직 예전 버전을 쓰는지 서버에서 확인 → 모두 새 버전일 때만 잠금을 다시 켬 */
-var TF_APPV='v1059';
+var TF_APPV='v1060';
 /* [v992] 화면 위 이름 아래 줄에 버전 표시 (예: 관리자 · v992) */
 setInterval(function(){try{var h=document.getElementById('har');if(h&&!document.getElementById('tf-ver-tag')){var t=document.createElement('span');t.id='tf-ver-tag';t.textContent=TF_APPV;t.style.cssText='display:inline-block;margin-left:5px;font-size:10px;font-weight:800;opacity:.55;vertical-align:middle;white-space:nowrap';h.appendChild(t);}}catch(e){}},1500);
 function _tfReportVer(){try{if(!window.CU||!CU.name||!sbClient)return;var k='appver:'+CU.name;var v=JSON.stringify({v:TF_APPV,at:new Date().toISOString(),bound:!!(_tfBindSt&&_tfBindSt.ok),role:CU.role||''});
@@ -24909,6 +24909,9 @@ window.mdConvertToNotice=mdConvertToNotice;
         if((o.status==='wait_accept'||o.status==='wait_approve')&&now>new Date(o.deadline)){o.status='expired';hist(o,'expire','서버');await put(o);push(o.from,'⌛ 근무 요청 시간 초과',md(o.date)+' '+o.label+' 요청이 마감까지 처리되지 않아 취소됐어요.');log.push('expired '+o.id);}
         else if(o.status==='processing'&&o.procAt&&now-new Date(o.procAt)>20*60000&&!o.jid){o.status='queued';hist(o,'requeue','서버');await put(o);log.push('requeue '+o.id);}
         else if(o.status==='processing'&&o.jid&&o.procAt&&now-new Date(o.procAt)>20*60000){o.status='check';o.res={msg:'메타 업로드 결과 확인 지연 — 관리자 확인 필요 (job #'+o.jid+')',at:new Date().toISOString()};hist(o,'check','서버');await put(o);log.push('check '+o.id);}
+        else if(o.status==='check'&&o.jid&&now-new Date(o.upd||o.at)<3*86400000){try{var _jr=await sb().from('meta_upload_jobs').select('id,status,result').eq('id',o.jid).maybeSingle();var _j=_jr&&_jr.data;   /*[s63]*/
+            if(_j&&_j.status==='done'){try{if(o.s63ids&&o.s63ids.length)await _sxMarkUploaded(o.s63ids);}catch(e){}log.push(await finish(o,'done','메타어드민 반영 완료 (job #'+o.jid+')',{jid:o.jid}));}
+            else if(_j&&_j.status==='failed'){log.push(await finish(o,'failed','메타 반영 실패: '+String(_j.result||'').slice(0,80)+' — 관리자 확인 필요'));}}catch(e){}}
         else if((oldFin(o))||(o.status==='check'&&now-new Date(o.upd||o.at)>35*86400000)){try{await sb().from('app_settings').delete().eq('key','sreq:'+o.id);log.push('purge '+o.id);}catch(e){}}
       }
       var q=L.filter(function(o){return o.status==='queued';}).sort(function(a,b){return String(a.appAt||a.accAt||a.at).localeCompare(String(b.appAt||b.accAt||b.at));})[0];
@@ -24926,8 +24929,12 @@ try{if(window.tfMdRp){var _rp=await window.tfMdRp.tick();if(_rp)log.push(_rp);}}
     if(_sxDateLocked(o.date))return await finish(o,'failed','메타 마감이 지난 날짜예요 (오늘·내일)');
     var rows=await cellRows(o.wk,o.routeRaw,o.date);if(!rows.length)return await finish(o,'failed','스케줄을 찾지 못했어요');
     var U=unitsOf(rows,o.routeRaw),F=nn(o.from);
-    var miss=(o.units||[]).filter(function(x){return !U.some(function(u){return u.r===x.r&&u.t===x.t&&nn(u.d)===F;});});
-    if(miss.length)return await finish(o,'failed','그사이 스케줄이 바뀌어 처리하지 않았어요 (지금 '+o.from+' 배정이 아님)');
+    var T_=nn(o.to);   /*[s63]*/
+    var miss=(o.units||[]).filter(function(x){return !U.some(function(u){return u.r===x.r&&u.t===x.t&&(nn(u.d)===F||nn(u.d)===T_);});});
+    if(miss.length){var _who=[];miss.forEach(function(x){U.forEach(function(u){if(u.r===x.r&&u.t===x.t&&u.d&&_who.indexOf(u.d)<0)_who.push(u.d);});});
+      return await finish(o,'failed','그사이 다른 기사'+(_who.length?'('+_who.join(', ')+')':'')+'로 바뀌어 처리하지 않았어요 — 요청한 두 사람 외의 배정이라 덮어쓰지 않았어요');}
+    var _done=(o.units||[]).every(function(x){return U.some(function(u){return u.r===x.r&&u.t===x.t&&nn(u.d)===T_;});});
+    if(_done)return await _s63MetaOnly(o);   /*[s63] 앱 스케줄엔 이미 반영됨 → 메타만 확인*/
     var snap=rows.map(function(x){return {id:x.id,driver_name:x.driver_name,share:x.share};});
     var oldSh=shareOf(rows),oldLabel=oldSh?shareSummary(oldSh.map(function(e){return {driver:e.driver,rot:e.rot||'1회전,2회전',routes:(e.routes||[]).slice().sort()};})):(rows[0].driver_name||'');
     var NU=U.map(function(u){var hit=(o.units||[]).some(function(x){return x.r===u.r&&x.t===u.t;});return {r:u.r,t:u.t,d:hit?o.to:u.d};});
@@ -24950,12 +24957,26 @@ try{if(window.tfMdRp){var _rp=await window.tfMdRp.tick();if(_rp)log.push(_rp);}}
     if(!b64)return await revert(o,snap,'메타어드민 변경분이 만들어지지 않았어요',oldLabel,sh,single);
     var jid=null;try{jid=await _metaCreateJob('changed',o.wk,fname,b64);}catch(e){}
     if(!jid)return await revert(o,snap,'메타 업로드 요청 실패',oldLabel,sh,single);
-    o.jid=jid;await put(o);
+    o.jid=jid;o.s63ids=ids;await put(o);   /*[s63]*/
     for(var k=0;k<120;k++){await sleep(5000);var r=await c.from('meta_upload_jobs').select('id,status,result').eq('id',jid).maybeSingle();var j=r&&r.data;
       if(j&&j.status==='done'){try{await _sxMarkUploaded(ids);}catch(e){}return await finish(o,'done','메타어드민 반영 완료 (job #'+jid+')',{jid:jid});}
       if(j&&j.status==='failed')return await revert(o,snap,'메타 반영 실패: '+String(j.result||'').slice(0,80),oldLabel,sh,single);}
     o.status='check';o.res={msg:'메타 업로드 결과 확인 지연 — 관리자 확인 필요 (job #'+jid+')',at:new Date().toISOString()};hist(o,'check','서버');await put(o);
     push(o.leaders&&o.leaders[0],'⚠ 스케줄 요청 확인 필요',md(o.date)+' '+o.label+' 메타 결과 확인 지연');return 'check '+o.id;}
+  async function _s63MetaOnly(o){   /*[s63]*/
+    hist(o,'already','서버','앱 스케줄은 이미 '+o.to+' 배정 — 메타 변경분만 확인');await put(o);
+    var ok=await xlsxReady();if(!ok)return await finish(o,'failed','엑셀 모듈을 불러오지 못했어요 (앱 스케줄은 이미 반영됨)');
+    var b64='',fname='',ids=[],svWk=window.SCHED_WK;
+    try{SCHED_WK=o.wk;window._sxMetaCap=true;window._sxMetaB64='';window._sxSilent=true;await _sxDoChanged();b64=window._sxMetaB64;fname=window._sxMetaFname;ids=(window._sxPendingChangedIds||[]).slice();}
+    finally{window._sxMetaCap=false;window._sxSilent=false;SCHED_WK=svWk;}
+    if(!b64)return await finish(o,'done','이미 앱·메타어드민에 반영돼 있어요');
+    var jid=null;try{jid=await _metaCreateJob('changed',o.wk,fname,b64);}catch(e){}
+    if(!jid)return await finish(o,'failed','메타 업로드 요청 실패 (앱 스케줄은 이미 반영됨) — [다시 처리]를 눌러 주세요');
+    o.jid=jid;o.s63ids=ids;await put(o);var c=sb();
+    for(var k=0;k<120;k++){await sleep(5000);var r=await c.from('meta_upload_jobs').select('id,status,result').eq('id',jid).maybeSingle();var j=r&&r.data;
+      if(j&&j.status==='done'){try{await _sxMarkUploaded(ids);}catch(e){}return await finish(o,'done','메타어드민 반영 완료 (job #'+jid+')',{jid:jid});}
+      if(j&&j.status==='failed')return await finish(o,'failed','메타 반영 실패: '+String(j.result||'').slice(0,80)+' (앱 스케줄은 반영됨)');}
+    o.status='check';o.res={msg:'메타 업로드 결과 확인 지연 — 서버가 계속 확인해요 (job #'+jid+')',at:new Date().toISOString()};hist(o,'check','서버');await put(o);return 'check '+o.id;}
   async function revert(o,snap,why,oldLabel,sh,single){var c=sb();
     for(var i=0;i<snap.length;i++){try{await c.from('weekly_schedules').update({driver_name:snap[i].driver_name,share:snap[i].share,synced_at:new Date().toISOString()}).eq('id',snap[i].id);}catch(e){}}
     var saveCU=window.CU;try{window.CU={name:'자동복구·요청 '+o.from+'→'+o.to,role:'admin',id:'sreq'};await _pushSharedSchedChange(o.date,o.routeRaw,single?sh[0].driver:shareSummary(sh),oldLabel||o.from);}catch(e){}finally{window.CU=saveCU;}
@@ -25739,7 +25760,7 @@ document.addEventListener('DOMContentLoaded',wrap);setTimeout(wrap,1500);
 window._coApprovers=async function(fallback){try{var r=await sbClient.from('drivers').select('name,role,status').in('role',['leader','admin']);var s={};(r.data||[]).forEach(function(d){if(d.name&&d.status!=='rejected')s[d.name]=1;});var a=Object.keys(s);return a.length?a:(fallback||[]);}catch(e){return fallback||[];}};
 })();
 </script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='c2ca90bb16';
+window.__TFB='481f3ea29a';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
