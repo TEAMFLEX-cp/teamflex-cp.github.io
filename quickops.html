@@ -347,7 +347,7 @@ function render(){
  if(hqnKeep()){document.getElementById('crumb').textContent='공지사항';return;}/*[r102] 쓰는 중엔 새로고침이 안 지움*/ if(VIEW==='opskey'&&OKY.keep()){document.getElementById('crumb').textContent='업체 자동 추가';return;}/*[r101] 붙여 넣는 중엔 새로고침이 지우지 않게*/
  if((VIEW==='mcafe'||VIEW==='cafe')&&CF.keep()){document.getElementById('crumb').textContent='구인 홍보';return;}   /* [r49] 쓰던 글이 20초 새로고침에 지워지지 않게 */   /* [r36] 20초 새로고침 때 지도를 다시 그리지 않음 */
  document.getElementById('crumb').textContent=(curNav().find(function(n){return n[0]===VIEW;})||[])[2]||'';
- var me=(D.audit||[])[0];document.getElementById('meAt').textContent='QUICKOPS r118 · 데이터 '+new Date(D.now).toLocaleString('ko-KR');
+ var me=(D.audit||[])[0];document.getElementById('meAt').textContent='QUICKOPS r119 · 데이터 '+new Date(D.now).toLocaleString('ko-KR');
  var f=MODE==='company'?({my:vMy,mconn:vMconn,mem:vMem,mpw:vMpw,mlog:vMlog,msetl:vMsetl,mtax:vMtax,mlogin:vMlogin,mroute:vMroute,mcafe:vMcafe}[VIEW]||vMy):(MODE==='tf'?({dash:vDash,msetl:vMsetl,bill:vBill,mpw:vMpw}[VIEW]||vDash):{mpw:vMpw,acct:vAcct,dash:vDash,route:vRoute,cafe:vCafe,co:vCo,apply:vApply,feat:vFeat,share:vShare,conn:vConn,brand:vBrand,plan:vPlan,setl:vSetl,qsetl:vMsetl,s3:vS3,upd:vUpd,opskey:vOpskey,hqn:vHqn,log:vLog}[VIEW]||vDash);
  var y=document.querySelector('.main').scrollTop;
  document.getElementById('page').classList.toggle('pfull',VIEW==='route'||VIEW==='mroute');   /* [r37] */
@@ -1448,8 +1448,8 @@ window.fgOpTaxEx=function(){var X=((B.tax||{}).extra||[]).filter(function(r){ret
   tbl([['기사','l'],['월'],['매출'],['발행'],['메모','l'],['','l']],X.map(function(r){return '<tr><td class="l"><b>'+esc(r.name)+'</b></td><td>'+r.month+'월</td><td><button class="txeb" onclick="txExAmt(\''+esc(r.name).replace(/\'/g,'')+'\','+r.month+')">'+Math.round(+r.gross||0).toLocaleString()+' ✏</button></td><td>'+(r.is_issued?'<span class="txp on" onclick="txExIss(\''+esc(r.name).replace(/\'/g,'')+'\','+r.month+')">발행</span>':'<span class="txp off" onclick="txExIss(\''+esc(r.name).replace(/\'/g,'')+'\','+r.month+')">미발행</span>')+'</td><td class="l">'+esc(r.note||'')+'</td><td class="l"><button class="btn" onclick="fgOpTaxExDel(\''+esc(r.name).replace(/\'/g,'')+'\','+r.month+')">삭제</button></td></tr>';}),420)+
   '<div class="st-row" style="flex-wrap:wrap;gap:6px;margin-top:10px"><input id="txN" class="fnum" placeholder="이름" style="width:100px"><select id="txM" class="dv-sel" style="width:80px">'+ms.map(function(m){return '<option'+(m===MN?' selected':'')+' value="'+m+'">'+m+'월</option>';}).join('')+'</select><input id="txG" class="fnum" placeholder="매출(원)" inputmode="numeric" style="width:120px"><label style="display:flex;align-items:center;gap:4px"><input id="txI" type="checkbox"> 발행</label><input id="txT" class="fnum" placeholder="메모" style="width:120px"><button class="btn pri" onclick="fgOpTaxExAdd()">저장</button></div>');};
 window.fgOpTaxExAdd=function(){var n=document.getElementById('txN').value.trim(),m=+document.getElementById('txM').value,g=+String(document.getElementById('txG').value).replace(/[^0-9.\-]/g,'')||0;if(!n){toast('이름을 넣어 주세요',true);return;}
- fgPcRun('tax_extra',{yr:YR,rows:[{name:n,month:m,gross:g,is_issued:document.getElementById('txI').checked?1:0,note:document.getElementById('txT').value.trim()}]});};
-window.fgOpTaxExDel=function(n,m){fgPcRun('tax_extra',{yr:YR,rows:[{name:n,month:m,del:1}]},n+' '+m+'월 줄을 지울까요?');};
+ var r={name:n,month:m,gross:g,is_issued:document.getElementById('txI').checked?1:0,note:document.getElementById('txT').value.trim()};txExNow(r);txExSave(r,n+' '+m+'월 '+W(g)+'원');};   /*[r119] 바로 반영*/
+window.fgOpTaxExDel=function(n,m){if(!confirm(n+' '+m+'월 줄을 지울까요?'))return;var o=txExRow(n,m)||{};var r={name:n,month:+m,del:1,gross:+o.gross||0,is_issued:o.is_issued?1:0};txExNow(r);txExSave(r,n+' '+m+'월 삭제');};
 
 function fgEdName(e){if(e.kind==='pcop')return '🖥 '+(PCOPN[e.target]||e.target)+(e.ym?' ('+e.ym+')':'');return (e.kind==='prepay_sch'?'선지급 회차 ':/^prepay_(close|add|gen|month|del)$/.test(e.kind)?'선지급 묶음 ':e.kind==='setting'?'':'')+e.target+' '+(EDN[e.field]||e.field||'')+(e.ym?' ('+e.ym+')':'');}
 var PPK={'완료':'paid','정산 외 회수':'paid_ext','이번달':'current','미정':'pending','건너뜀':'skip'};
@@ -1614,16 +1614,19 @@ function cpTot(){var c=0,g=0;MON.forEach(function(m){c+=+B.settings['coupang_m'+
 function txExRow(n,m){return ((B.tax||{}).extra||[]).filter(function(x){return x.name===n&&+x.month===+m&&+x.year===+YR;})[0];}
 function txExSum(m){var g=0;((B.tax||{}).extra||[]).forEach(function(x){if(+x.year===+YR&&+x.month===+m)g+=Math.round(+x.gross||0);});return g;}
 window.txExSum=txExSum;
-function txExSave(r,label){var sc=document.querySelector('.st-dlg .st-sh'),top=sc?sc.scrollTop:0;toast(label+' 저장 중…');
+function txExSave(r,label){var sc=document.querySelector('.st-dlg .st-sh'),top=sc?sc.scrollTop:0,k0=r.name+'|'+r.month,old0=TXE[k0]&&TXE[k0].prev;toast(label+' 저장 중…');
  return rpc('qo_settle_edit',{p_company:stCo(),p_kind:'pcop',p_target:'tax_extra',p_field:'run',p_val:{yr:YR,rows:[r]},p_ym:fgYm()}).then(function(x){return fgPcWait(x&&x.id);}).then(function(e){
   if(!e||e.status!=='applied')throw new Error((e&&e.msg)||'저장하지 못했어요');
-  var o=txExRow(r.name,r.month);if(o){o.gross=r.gross;o.is_issued=r.is_issued;}else{(B.tax.extra=B.tax.extra||[]).push({name:r.name,year:YR,month:r.month,gross:r.gross,is_issued:r.is_issued,note:r.note||''});}
-  toast('✅ '+label+' 저장했어요 — 세금계산서 합계에도 반영돼요');if(sc)fgOpTaxEx();var n=document.querySelector('.st-dlg .st-sh');if(n)n.scrollTop=top;try{stPaint();}catch(_e){}}).catch(function(e){var k=r.name+'|'+r.month,o=txExRow(r.name,r.month);if(TXE[k]&&TXE[k].v===r.is_issued){delete TXE[k];if(o)o.is_issued=r.is_issued?0:1;}if(sc)fgOpTaxEx();try{stPaint();}catch(_e){}toast(e.message||String(e),true);});}
+  var t=TXE[k0];if(t&&t.v===(r.is_issued?1:0)&&t.g===(+r.gross||0)&&!!t.del===!!r.del){t.busy=0;t.t=Date.now();}
+  toast('✅ '+label+' 저장했어요 — 세금계산서 합계에도 반영돼요');}).catch(function(e){var t=TXE[k0];if(t&&t.v===(r.is_issued?1:0)&&t.g===(+r.gross||0)){delete TXE[k0];B._dv=null;fgBookWait('',0);}toast((e.message||String(e))+' — 저장 실패, 원래 값으로 되돌려요',true);});}
 window.txExAmt=function(n,m){var o=txExRow(n,m);if(!o)return;var v=prompt(n+' '+m+'월 매출(원)',String(Math.round(+o.gross||0)));if(v==null)return;var g=+String(v).replace(/[^0-9.\-]/g,'')||0;
- txExSave({name:n,month:+m,gross:g,is_issued:o.is_issued?1:0,note:o.note||''},n+' '+m+'월 '+W(g)+'원');};
-var TXE={};   /*[r118] 추가 기사 발행 — 누른 값 기억*/
-window.txExIss=function(n,m){var o=txExRow(n,m);if(!o)return;var on=o.is_issued?0:1,k=n+'|'+m;o.is_issued=on;TXE[k]={v:on,t:Date.now()};
- var sc=document.querySelector('.st-dlg .st-sh');if(sc){var st=sc.scrollTop;fgOpTaxEx();var n2=document.querySelector('.st-dlg .st-sh');if(n2)n2.scrollTop=st;}stPaint();
+ var r={name:n,month:+m,gross:g,is_issued:o.is_issued?1:0,note:o.note||''};txExNow(r);txExSave(r,n+' '+m+'월 '+W(g)+'원');};
+var TXE={};   /*[r118][r119] 추가 기사 — 고친 값 기억(발행·금액·새 줄)*/
+function txExNow(r){var k=r.name+'|'+r.month,o=txExRow(r.name,r.month);TXE[k]={v:r.is_issued?1:0,g:+r.gross||0,note:r.note||'',del:!!r.del,t:Date.now(),busy:1};
+ if(r.del){if(o)B.tax.extra=B.tax.extra.filter(function(x){return x!==o;});}
+ else if(o){o.is_issued=r.is_issued?1:0;o.gross=+r.gross||0;}else{(B.tax.extra=B.tax.extra||[]).push({name:r.name,year:YR,month:+r.month,gross:+r.gross||0,is_issued:r.is_issued?1:0,note:r.note||''});}
+ var sc=document.querySelector('.st-dlg .st-sh');if(sc){var st=sc.scrollTop;fgOpTaxEx();var n2=document.querySelector('.st-dlg .st-sh');if(n2)n2.scrollTop=st;}try{stPaint();}catch(_e){}}
+window.txExIss=function(n,m){var o=txExRow(n,m);if(!o)return;var on=o.is_issued?0:1;txExNow({name:n,month:+m,gross:+o.gross||0,is_issued:on,note:o.note||''});
  txExSave({name:n,month:+m,gross:+o.gross||0,is_issued:on,note:o.note||''},n+' '+m+'월 '+(on?'발행':'미발행'));};
 
 /* [r117] 정산 기사 + 추가 기사(수기 입력)를 한 표로 */
@@ -1906,7 +1909,10 @@ window.fgPPDel=function(gid){var g=B.prepay.filter(function(x){return x.gid===gi
 /* ───── 6. 세금계산서 ───── */
 /* [r114] 세금계산서 체크: 바로 반영 + 서버 반영 전에 화면이 다시 그려져도 유지 */
 var TXO={};
-function txMerge(){if(!B||!B.tax||!B.tax.issued)return;var T=B.tax.issued,fresh=!B._txm,now=Date.now();B._txm=1;try{Object.keys(TXE).forEach(function(k){var o=TXE[k],p=k.split('|'),x=(B.tax.extra||[]).filter(function(r){return r.name===p[0]&&+r.month===+p[1]&&+r.year===+YR;})[0];if(!x||now-o.t>10*60000){delete TXE[k];return;}if(fresh&&!!+x.is_issued===!!o.v&&now-o.t>3000){delete TXE[k];return;}x.is_issued=o.v;});}catch(_e){}   /*[r118]*/
+function txMerge(){if(!B||!B.tax||!B.tax.issued)return;var T=B.tax.issued,fresh=!B._txm,now=Date.now();B._txm=1;try{Object.keys(TXE).forEach(function(k){var o=TXE[k],p=k.split('|');if(now-o.t>10*60000){delete TXE[k];return;}var x=(B.tax.extra||[]).filter(function(r){return r.name===p[0]&&+r.month===+p[1]&&+r.year===+YR;})[0];   /*[r119]*/
+  if(o.del){if(x){if(fresh&&false){}B.tax.extra=B.tax.extra.filter(function(r){return r!==x;});}else if(fresh&&now-o.t>3000)delete TXE[k];return;}
+  if(!x){x={name:p[0],year:YR,month:+p[1],gross:o.g,is_issued:o.v,note:o.note||''};(B.tax.extra=B.tax.extra||[]).push(x);return;}
+  if(fresh&&!o.busy&&!!+x.is_issued===!!o.v&&Math.round(+x.gross||0)===Math.round(+o.g||0)){delete TXE[k];return;}x.is_issued=o.v;x.gross=o.g;});}catch(_e){}
  Object.keys(TXO).forEach(function(k){var o=TXO[k],p=k.split('|'),n=p[0],m=+p[1];
   if(now-o.t>10*60000){delete TXO[k];return;}
   if(fresh&&!o.busy&&!!(T[n]||{})[m]===o.v){delete TXO[k];return;}   /* 서버 정리본도 같은 값 → 기억 해제 */
