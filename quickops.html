@@ -177,7 +177,7 @@ table.txamt td.txa{text-align:right;border-left:1px solid #e2e8f0}table.txamt td
 .txbar{display:flex;flex-direction:column;gap:8px;margin:0 0 10px;padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;position:relative}.txf{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.txl{font-size:12px;font-weight:800;color:#475569;width:34px}.txchip{display:inline-flex;gap:6px;align-items:center;background:#e0e7ff;color:#1e3a8a;font-weight:800;font-size:12.5px;border-radius:999px;padding:4px 10px}.txchip a{cursor:pointer;color:#64748b}.txpop{background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:10px;box-shadow:0 10px 30px rgba(15,23,42,.15)}.txlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:4px 10px;max-height:260px;overflow:auto}.txlist label{font-size:13.5px;display:flex;gap:6px;align-items:center;padding:3px 0}
 tr.uaoff td{color:#94a3b8}tr.uaon td{background:#f0fdf4}.uag+.uag{border-top:1px dashed #e2e8f0;margin-top:8px}
 table.st-t tr.tot td{background:#eef2ff;border-top:2px solid #6366f1;font-weight:800}
-.st-tw .st-t.txt{width:100%!important}.txp{display:inline-block;border-radius:999px;font-weight:800;font-size:12.5px;line-height:1.2;white-space:nowrap;cursor:pointer}.txp.on{padding:4px 11px;background:#16a34a;color:#fff}.txp.off{padding:3px 9px;border:1.5px dashed #94a3b8;color:#64748b;background:#fff;font-weight:700;font-size:12px}
+.st-tw .st-t.txt{width:100%!important}.txp{display:inline-block;box-sizing:border-box;min-width:62px;text-align:center;border-radius:999px;font-size:12.5px;line-height:1.2;padding:4px 8px;white-space:nowrap;cursor:pointer;border:1.5px solid transparent}.txp.on{background:#16a34a;border-color:#16a34a;color:#fff;font-weight:800}.txp.off{border:1.5px dashed #94a3b8;color:#64748b;background:#fff;font-weight:800}/*[r118]*/
 .txeb{border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:4px 8px;font-weight:800;cursor:pointer;font-size:13px}.txeb:hover{border-color:#2563eb;color:#2563eb}
 </style>
 </head>
@@ -347,7 +347,7 @@ function render(){
  if(hqnKeep()){document.getElementById('crumb').textContent='공지사항';return;}/*[r102] 쓰는 중엔 새로고침이 안 지움*/ if(VIEW==='opskey'&&OKY.keep()){document.getElementById('crumb').textContent='업체 자동 추가';return;}/*[r101] 붙여 넣는 중엔 새로고침이 지우지 않게*/
  if((VIEW==='mcafe'||VIEW==='cafe')&&CF.keep()){document.getElementById('crumb').textContent='구인 홍보';return;}   /* [r49] 쓰던 글이 20초 새로고침에 지워지지 않게 */   /* [r36] 20초 새로고침 때 지도를 다시 그리지 않음 */
  document.getElementById('crumb').textContent=(curNav().find(function(n){return n[0]===VIEW;})||[])[2]||'';
- var me=(D.audit||[])[0];document.getElementById('meAt').textContent='QUICKOPS r117 · 데이터 '+new Date(D.now).toLocaleString('ko-KR');
+ var me=(D.audit||[])[0];document.getElementById('meAt').textContent='QUICKOPS r118 · 데이터 '+new Date(D.now).toLocaleString('ko-KR');
  var f=MODE==='company'?({my:vMy,mconn:vMconn,mem:vMem,mpw:vMpw,mlog:vMlog,msetl:vMsetl,mtax:vMtax,mlogin:vMlogin,mroute:vMroute,mcafe:vMcafe}[VIEW]||vMy):(MODE==='tf'?({dash:vDash,msetl:vMsetl,bill:vBill,mpw:vMpw}[VIEW]||vDash):{mpw:vMpw,acct:vAcct,dash:vDash,route:vRoute,cafe:vCafe,co:vCo,apply:vApply,feat:vFeat,share:vShare,conn:vConn,brand:vBrand,plan:vPlan,setl:vSetl,qsetl:vMsetl,s3:vS3,upd:vUpd,opskey:vOpskey,hqn:vHqn,log:vLog}[VIEW]||vDash);
  var y=document.querySelector('.main').scrollTop;
  document.getElementById('page').classList.toggle('pfull',VIEW==='route'||VIEW==='mroute');   /* [r37] */
@@ -1258,7 +1258,7 @@ function stPickRun(){var L=stRunsOf(STV.ym);var cur=STV.run&&L.filter(function(r
   if(j&&j.status==='done'){if(!STV.job||STV.job.id!==j.id){STV.job=null;rpc('qo_settle_job',{p_company:stCo(),p_job:j.id}).then(function(x){STV.job=x;stPaint();}).catch(function(e){toast(e.message,true);});}}
   else STV.job=null;
   clearTimeout(STV.poll);if(j&&(j.status==='queued'||j.status==='running'))STV.poll=setTimeout(function(){if(document.getElementById('stroot'))stLoad();},4000);}
-function stPaint(){var r=document.getElementById('stroot');if(!r)return;r.innerHTML=stBody();if(STV.tab==='drv')stDrvMount();}
+function stPaint(){var r=document.getElementById('stroot');if(!r)return;/*[r118] 스크롤 위치 유지*/var _sc=[],_p=r.parentElement;while(_p){if(_p.scrollTop||_p.scrollLeft)_sc.push([_p,_p.scrollTop,_p.scrollLeft]);_p=_p.parentElement;}var _wy=window.scrollY,_tw=[].map.call(r.querySelectorAll('.st-tw'),function(x){return x.scrollLeft;});r.innerHTML=stBody();if(STV.tab==='drv')stDrvMount();try{_sc.forEach(function(a){a[0].scrollTop=a[1];a[0].scrollLeft=a[2];});if(_wy)window.scrollTo(0,_wy);[].forEach.call(r.querySelectorAll('.st-tw'),function(x,i){if(_tw[i])x.scrollLeft=_tw[i];});}catch(_e){}}
 window.stTab=function(t){STV.tab=t;stPaint();};
 window.stMon=function(ym){STV.ym=ym;STV.run=null;STV.job=null;stPickRun();stPaint();};
 window.stRunSel=function(id){STV.run=stRunsOf(STV.ym).filter(function(r){return String(r.id)===String(id);})[0];STV.job=null;stPickRun();stPaint();};
@@ -1618,10 +1618,12 @@ function txExSave(r,label){var sc=document.querySelector('.st-dlg .st-sh'),top=s
  return rpc('qo_settle_edit',{p_company:stCo(),p_kind:'pcop',p_target:'tax_extra',p_field:'run',p_val:{yr:YR,rows:[r]},p_ym:fgYm()}).then(function(x){return fgPcWait(x&&x.id);}).then(function(e){
   if(!e||e.status!=='applied')throw new Error((e&&e.msg)||'저장하지 못했어요');
   var o=txExRow(r.name,r.month);if(o){o.gross=r.gross;o.is_issued=r.is_issued;}else{(B.tax.extra=B.tax.extra||[]).push({name:r.name,year:YR,month:r.month,gross:r.gross,is_issued:r.is_issued,note:r.note||''});}
-  toast('✅ '+label+' 저장했어요 — 세금계산서 합계에도 반영돼요');if(sc)fgOpTaxEx();var n=document.querySelector('.st-dlg .st-sh');if(n)n.scrollTop=top;try{stPaint();}catch(_e){}}).catch(function(e){toast(e.message||String(e),true);});}
+  toast('✅ '+label+' 저장했어요 — 세금계산서 합계에도 반영돼요');if(sc)fgOpTaxEx();var n=document.querySelector('.st-dlg .st-sh');if(n)n.scrollTop=top;try{stPaint();}catch(_e){}}).catch(function(e){var k=r.name+'|'+r.month,o=txExRow(r.name,r.month);if(TXE[k]&&TXE[k].v===r.is_issued){delete TXE[k];if(o)o.is_issued=r.is_issued?0:1;}if(sc)fgOpTaxEx();try{stPaint();}catch(_e){}toast(e.message||String(e),true);});}
 window.txExAmt=function(n,m){var o=txExRow(n,m);if(!o)return;var v=prompt(n+' '+m+'월 매출(원)',String(Math.round(+o.gross||0)));if(v==null)return;var g=+String(v).replace(/[^0-9.\-]/g,'')||0;
  txExSave({name:n,month:+m,gross:g,is_issued:o.is_issued?1:0,note:o.note||''},n+' '+m+'월 '+W(g)+'원');};
-window.txExIss=function(n,m){var o=txExRow(n,m);if(!o)return;var on=o.is_issued?0:1;
+var TXE={};   /*[r118] 추가 기사 발행 — 누른 값 기억*/
+window.txExIss=function(n,m){var o=txExRow(n,m);if(!o)return;var on=o.is_issued?0:1,k=n+'|'+m;o.is_issued=on;TXE[k]={v:on,t:Date.now()};
+ var sc=document.querySelector('.st-dlg .st-sh');if(sc){var st=sc.scrollTop;fgOpTaxEx();var n2=document.querySelector('.st-dlg .st-sh');if(n2)n2.scrollTop=st;}stPaint();
  txExSave({name:n,month:+m,gross:+o.gross||0,is_issued:on,note:o.note||''},n+' '+m+'월 '+(on?'발행':'미발행'));};
 
 /* [r117] 정산 기사 + 추가 기사(수기 입력)를 한 표로 */
@@ -1904,7 +1906,7 @@ window.fgPPDel=function(gid){var g=B.prepay.filter(function(x){return x.gid===gi
 /* ───── 6. 세금계산서 ───── */
 /* [r114] 세금계산서 체크: 바로 반영 + 서버 반영 전에 화면이 다시 그려져도 유지 */
 var TXO={};
-function txMerge(){if(!B||!B.tax||!B.tax.issued)return;var T=B.tax.issued,fresh=!B._txm,now=Date.now();B._txm=1;
+function txMerge(){if(!B||!B.tax||!B.tax.issued)return;var T=B.tax.issued,fresh=!B._txm,now=Date.now();B._txm=1;try{Object.keys(TXE).forEach(function(k){var o=TXE[k],p=k.split('|'),x=(B.tax.extra||[]).filter(function(r){return r.name===p[0]&&+r.month===+p[1]&&+r.year===+YR;})[0];if(!x||now-o.t>10*60000){delete TXE[k];return;}if(fresh&&!!+x.is_issued===!!o.v&&now-o.t>3000){delete TXE[k];return;}x.is_issued=o.v;});}catch(_e){}   /*[r118]*/
  Object.keys(TXO).forEach(function(k){var o=TXO[k],p=k.split('|'),n=p[0],m=+p[1];
   if(now-o.t>10*60000){delete TXO[k];return;}
   if(fresh&&!o.busy&&!!(T[n]||{})[m]===o.v){delete TXO[k];return;}   /* 서버 정리본도 같은 값 → 기억 해제 */
