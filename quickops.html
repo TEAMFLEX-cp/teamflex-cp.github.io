@@ -345,7 +345,7 @@ function render(){
  if(hqnKeep()){document.getElementById('crumb').textContent='공지사항';return;}/*[r102] 쓰는 중엔 새로고침이 안 지움*/ if(VIEW==='opskey'&&OKY.keep()){document.getElementById('crumb').textContent='업체 자동 추가';return;}/*[r101] 붙여 넣는 중엔 새로고침이 지우지 않게*/
  if((VIEW==='mcafe'||VIEW==='cafe')&&CF.keep()){document.getElementById('crumb').textContent='구인 홍보';return;}   /* [r49] 쓰던 글이 20초 새로고침에 지워지지 않게 */   /* [r36] 20초 새로고침 때 지도를 다시 그리지 않음 */
  document.getElementById('crumb').textContent=(curNav().find(function(n){return n[0]===VIEW;})||[])[2]||'';
- var me=(D.audit||[])[0];document.getElementById('meAt').textContent='QUICKOPS r113 · 데이터 '+new Date(D.now).toLocaleString('ko-KR');
+ var me=(D.audit||[])[0];document.getElementById('meAt').textContent='QUICKOPS r114 · 데이터 '+new Date(D.now).toLocaleString('ko-KR');
  var f=MODE==='company'?({my:vMy,mconn:vMconn,mem:vMem,mpw:vMpw,mlog:vMlog,msetl:vMsetl,mtax:vMtax,mlogin:vMlogin,mroute:vMroute,mcafe:vMcafe}[VIEW]||vMy):(MODE==='tf'?({dash:vDash,msetl:vMsetl,bill:vBill,mpw:vMpw}[VIEW]||vDash):{mpw:vMpw,acct:vAcct,dash:vDash,route:vRoute,cafe:vCafe,co:vCo,apply:vApply,feat:vFeat,share:vShare,conn:vConn,brand:vBrand,plan:vPlan,setl:vSetl,qsetl:vMsetl,s3:vS3,upd:vUpd,opskey:vOpskey,hqn:vHqn,log:vLog}[VIEW]||vDash);
  var y=document.querySelector('.main').scrollTop;
  document.getElementById('page').classList.toggle('pfull',VIEW==='route'||VIEW==='mroute');   /* [r37] */
@@ -1483,7 +1483,7 @@ function ppFlags(g){var f=[],rem=g.tot-g.paid,sch=g.sch;var cur=sch.filter(funct
  if(PCPRE.hasOwnProperty(g.name)&&g.cur>0){var q=qoPre(g.name);if(q!=null&&q!==PCPRE[g.name])f.push(['wn','PC '+MN+'월 정산서에는 차감 '+W(-PCPRE[g.name])+'원 — 퀵옵스는 '+W(-q)+'원 (등록 시점 차이) → 앱 정산서에도 빠져 있음']);}
  return f;}
 /* ───── 1. 대시보드 ───── */
-function fgTaxGap(){var T=(B.tax||{}).issued||{},M=(B.tax||{}).ms||{},ms=[MN-1,MN].filter(function(m){return m>0;}),n=0,h=0;Object.keys(M).forEach(function(k){ms.forEach(function(m){if(M[k][m]){h++;if((T[k]||{})[m])n++;}});});return h&&!n?ms.join('월·')+'월 발행 체크가 한 명도 없음':'';}
+function fgTaxGap(){txMerge();var T=(B.tax||{}).issued||{},M=(B.tax||{}).ms||{},ms=[MN-1,MN].filter(function(m){return m>0;}),n=0,h=0;Object.keys(M).forEach(function(k){ms.forEach(function(m){if(M[k][m]){h++;if((T[k]||{})[m])n++;}});});return h&&!n?ms.join('월·')+'월 발행 체크가 한 명도 없음':'';}
 function dChecks(){var f=[];B.prepay.forEach(function(g){ppFlags(g).forEach(function(x){if(x[0]==='wn')f.push(['💰 선지급','pp',g.name+': '+x[1]]);});});var tc=fgTaxGap();if(tc)f.push(['🧾 세금계산서','tax',tc]);var na=B.xfer.filter(function(x){return !x.acct;}).map(function(x){return x.name;});if(na.length)f.push(['💳 계좌','acct',na.join(', ')+' — 계좌 없음']);if(F.gw.mode!=='off'&&B.gw&&B.gw.bad&&B.gw.bad.length)f.push(['⚖ 가중요인','gw','본사 파일에 쿠팡 값이 23이 아닌 줄 '+B.gw.bad.length+'개']);return f;}
 function vDash(){var D=stDr(),dl=0,rt=0,fr=0;D.forEach(function(d){d.daily.forEach(function(r){dl+=+r.delivery||0;rt+=+r.return_||0;fr+=+r.fresh||0;});});
  var gross=D.reduce(function(a,d){return a+d.total_rev;},0),net=D.reduce(function(a,d){return a+d.net_pay;},0),f=dChecks();
@@ -1665,7 +1665,7 @@ function fgXlsx(fname,sheets){function go(){try{var wb=XLSX.utils.book_new();she
 function fgCo(){return (typeof stCoName==='function'?stCoName():'')||stCo();}
 window.fgExDrv=function(){var H=['이름','쿠팡 아이디','직급','추가단가'].concat(B._boss?['숨은단가']:[]).concat(['보험','선지급 표시','간이','팀장수당','차량지원','기타 수당','세금계산서','은행','계좌(뒤 4자리)']);
  fgXlsx(fgCo()+'_기사관리_'+YR+'-'+p2(MN)+'.xlsx',[{n:'기사 관리',rows:[H].concat(B.drivers.map(function(d){return [d.name,d.id,d.rank,d.extra].concat(B._boss?[d.hidden]:[]).concat([d.ins,d.show_prepay,d.simpl,d.team,d.car,d.other,d.taxex,d.bank,d.acct]);}))}]);};
-window.fgExTax=function(){var T=B.tax.issued,MS=B.tax.ms,names=Object.keys(MS).sort(),M=[1,2,3,4,5,6,7,8,9,10,11,12];
+window.fgExTax=function(){txMerge();var T=B.tax.issued,MS=B.tax.ms,names=Object.keys(MS).sort(),M=[1,2,3,4,5,6,7,8,9,10,11,12];
  fgXlsx(fgCo()+'_세금계산서발행_'+YR+'.xlsx',[{n:YR+'년 세금계산서',rows:[['기사'].concat(M.map(function(m){return m+'월';}))].concat(names.map(function(n){return [n].concat(M.map(function(m){return !MS[n][m]?'':((T[n]||{})[m]?'발행':'미발행');}));}))}]);};
 window.fgExStat=function(){var ms=B.ms,names=Object.keys(ms).sort(),M=[1,2,3,4,5,6,7,8,9,10,11,12];
  fgXlsx(fgCo()+'_기사별월통계_'+YR+'.xlsx',[{n:'실지급',rows:[['기사'].concat(M.map(function(m){return m+'월';})).concat(['합계'])].concat(names.map(function(n){var t=0;return [n].concat(M.map(function(m){var v=ms[n][m];if(v)t+=v[1];return v?Math.floor(v[1]):'';})).concat([Math.floor(t)]);}))},
@@ -1881,8 +1881,19 @@ window.fgPPMonthGo=function(gid){var a=ppN('pmA');fgSave('prepay_month',gid,'mon
 window.fgPPDel=function(gid){var g=B.prepay.filter(function(x){return x.gid===gid;})[0]||{};if(!confirm((g.name||'')+' 선지급 묶음을 삭제할까요?\n(받아간 내역·납부 일정 모두 — PC에 백업 파일은 남아요)'))return;if(!confirm('정말 삭제할까요?'))return;fgSave('prepay_del',gid,'del',{}).then(function(){ppDone();B.prepay=(B.prepay||[]).filter(function(q){return q.gid!==String(gid);});stPaint();});/*[r100]*/};
 
 /* ───── 6. 세금계산서 ───── */
-window.fgTx=function(el){var x=fgK(el);if(!x){fgMock();return;}var on=el.dataset.v!=='1';
- fgSave('tax',x.target,'is_issued',on,x.ym).then(function(){el.dataset.v=on?'1':'0';el.innerHTML=on?'<span style="color:#047857;font-weight:900">✓</span>':'<span style="color:#c2410c;font-weight:900">✕</span>';el.style.background='#fef9c3';});};
+/* [r114] 세금계산서 체크: 바로 반영 + 서버 반영 전에 화면이 다시 그려져도 유지 */
+var TXO={};
+function txMerge(){if(!B||!B.tax||!B.tax.issued)return;var T=B.tax.issued,fresh=!B._txm,now=Date.now();B._txm=1;
+ Object.keys(TXO).forEach(function(k){var o=TXO[k],p=k.split('|'),n=p[0],m=+p[1];
+  if(now-o.t>10*60000){delete TXO[k];return;}
+  if(fresh&&!o.busy&&!!(T[n]||{})[m]===o.v){delete TXO[k];return;}   /* 서버 정리본도 같은 값 → 기억 해제 */
+  T[n]=T[n]||{};T[n][m]=o.v;});}
+function txCell(el,on,busy){el.dataset.v=on?'1':'0';el.innerHTML=on?'<span style="color:#047857;font-weight:900">✓</span>':'<span style="color:#c2410c;font-weight:900">✕</span>';el.style.background=busy?'#fef9c3':'#ecfdf5';}
+window.fgTx=function(el){var x=fgK(el);if(!x){fgMock();return;}txMerge();var n=x.target,m=+String(x.ym).slice(5,7),T=B.tax.issued;
+ var on=!(T[n]||{})[m],k=n+'|'+m;TXO[k]={v:on,t:Date.now(),busy:1};T[n]=T[n]||{};T[n][m]=on;txCell(el,on,1);
+ try{var c=el.closest('table'),hd=c&&c.querySelectorAll('th small');}catch(_e){}
+ fgSave('tax',n,'is_issued',on,x.ym).then(function(){if(TXO[k]&&TXO[k].v===on){TXO[k].busy=0;TXO[k].t=Date.now();}var c2=document.querySelector('td[data-k="tax|'+n.replace(/"/g,'&quot;')+'|is_issued"][data-ym="'+x.ym+'"]');if(c2)txCell(c2,on,0);})
+ .catch(function(){if(TXO[k]&&TXO[k].v===on){delete TXO[k];T[n][m]=!on;}stPaint();});};
 function fgQ(i){return [MON,[1,2,3],[4,5,6],[7,8,9],[10,11,12]][i].filter(function(m){return m<=MN;});}
 
 /* ───── [r108] 세금계산서 금액·공급가액 표 + 엑셀·PDF ───── */
@@ -1906,7 +1917,7 @@ window.fgTaxV=function(v){F.taxv=v?1:0;stPaint();};
 function txSup(g){return g?Math.round(g/1.1):0;}
 function txQ(){return F.txm?[F.txm]:fgQ(F.taxq);}
 function txSel(n){return !F.txd||!F.txd.length||F.txd.indexOf(n)>=0;}
-function txData(){var T=B.tax.issued||{},MS=B.tax.ms||{},Q=txQ(),rank={};(B.drivers||[]).forEach(function(d){rank[d.name]=d;});
+function txData(){txMerge();var T=B.tax.issued||{},MS=B.tax.ms||{},Q=txQ(),rank={};(B.drivers||[]).forEach(function(d){rank[d.name]=d;});
  var rows=Object.keys(MS).sort().map(function(n){var c=Q.map(function(m){var v=MS[n][m],g=v?Math.round(+v[0]||0):0;return {m:m,g:g,s:txSup(g),iss:!!(T[n]||{})[m],has:!!v};});
   return {n:n,ret:(rank[n]||{}).app==='퇴사',ex:false,sel:txSel(n),c:c,g:c.reduce(function(a,x){return a+x.g;},0),s:c.reduce(function(a,x){return a+x.s;},0)};}).filter(function(r){return r.g;});
  var X={};(B.tax.extra||[]).forEach(function(x){if(Q.indexOf(+x.month)<0)return;var k=x.name;X[k]=X[k]||{};X[k][+x.month]=x;});
@@ -1941,7 +1952,7 @@ window.fgTaxAmtP=function(){var D=txData(),Q=D.Q,w=window.open('','_blank');if(!
  var ft='<tr class="tot"><td class="n">합계</td>'+D.tot.map(function(x){return '<td>'+f(x.g)+'</td><td>'+f(x.s)+'</td>';}).join('')+'<td>'+f(D.G)+'</td><td>'+f(D.S)+'</td></tr><tr><td class="n">발행완료 공급가액</td>'+D.tot.map(function(x){return '<td colspan="2">'+(f(x.is)||'—')+'</td>';}).join('')+'<td colspan="2">'+f(D.tot.reduce(function(a,x){return a+x.is;},0))+'</td></tr><tr><td class="n">미발행 공급가액</td>'+D.tot.map(function(x){return '<td colspan="2">'+(f(x.us)||'—')+'</td>';}).join('')+'<td colspan="2">'+f(D.tot.reduce(function(a,x){return a+x.us;},0))+'</td></tr>';
  w.document.write('<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>'+E(fgCo()+' '+txTitle())+'</title><style>@page{size:A4 '+(Q.length>3?'landscape':'portrait')+';margin:10mm}body{font:11px/1.4 "Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#111;margin:0}h1{font-size:16px;margin:0 0 4px}p{margin:0 0 10px;color:#555}table{border-collapse:collapse;width:100%}th,td{border:1px solid #cbd5e1;padding:3px 5px;text-align:right;white-space:nowrap}th{background:#1e3a8a;color:#fff;text-align:center}td.n{text-align:left;font-weight:700}td.ok{background:#dcfce7}td.no{background:#fee2e2}td.sum{background:#eef2ff;font-weight:700}tr.tot td{background:#e2e8f0;font-weight:800}tr:nth-child(even) td.n{background:#f8fafc}@media print{.np{display:none}}</style></head><body><button class="np" onclick="print()" style="float:right;padding:8px 14px;font-size:14px">🖨 인쇄 / PDF로 저장</button><h1>'+E(fgCo())+' · '+txTitle()+'</h1><p>공급가액 = 세금계산서 금액 ÷ 1.1 (반올림) · 초록 = 발행, 빨강 = 미발행 · 출력 '+new Date().toLocaleString('ko-KR')+'</p><table>'+th+tb+ft+'</table><script>setTimeout(function(){print()},400)<\/script></body></html>');w.document.close();};
 
-function vTax(){if(F.taxv)return vTaxAmt();var T=B.tax.issued,MS=B.tax.ms,names=Object.keys(MS).sort(),Q=fgQ(F.taxq),cnt=Q.map(function(m){var a=0,b=0;names.forEach(function(n){if(MS[n][m]){a++;if((T[n]||{})[m])b++;}});return [a,b];});
+function vTax(){if(F.taxv)return vTaxAmt();txMerge();var T=B.tax.issued,MS=B.tax.ms,names=Object.keys(MS).sort(),Q=fgQ(F.taxq),cnt=Q.map(function(m){var a=0,b=0;names.forEach(function(n){if(MS[n][m]){a++;if((T[n]||{})[m])b++;}});return [a,b];});
  return card('🧾 세금계산서 발행 체크 ('+YR+'년)','<div class="fg-sub">'+['전체','1분기','2분기','3분기','4분기'].map(function(t,i){return '<button class="'+(F.taxq===i?'on':'')+'" onclick="FG.taxq='+i+';stPaint()">'+t+'</button>';}).join('')+'</div>'+row(btn('💰 금액 표시','fgTaxV(1)','pri'),btn('✏ 추가 기사 수기 입력','fgOpTaxEx()'),btn('⬇ 양식 다운로드','fgOpTaxTpl()'),btn('📤 엑셀 올리기','fgOpTaxX()'),btn('⬇ 엑셀로 내보내기','fgExTax()'),'<span class="muted" style="font-size:12px">칸을 누르면 ✓/✕ 바뀌고 저장 요청</span>')+
   tbl([['기사','l']].concat(Q.map(function(m,i){return [m+'월<br><small style="color:'+(cnt[i][1]<cnt[i][0]?'#c2410c':'#047857')+'">'+cnt[i][1]+'/'+cnt[i][0]+'</small>','m'];})),names.map(function(n){return '<tr><td><b>'+E(n)+'</b></td>'+Q.map(function(m){var has=MS[n][m],iss=(T[n]||{})[m];return '<td class="m" style="text-align:center'+(has?';cursor:pointer':'')+'"'+(has?' data-v="'+(iss?1:0)+'" data-k="tax|'+E(n)+'|is_issued" data-ym="'+YR+'-'+p2(m)+'" onclick="fgTx(this)"':'')+'>'+(!has?'<span class="muted">·</span>':iss?'<span style="color:#047857;font-weight:900">✓</span>':'<span style="color:#c2410c;font-weight:900">✕</span>')+'</td>';}).join('')+'</tr>';}),Q.length>5?720:200).replace('class="st-t"','class="st-t txt"')+
   (fgTaxGap()?'<div class="help warn" style="margin:10px 0 0">'+fgTaxGap()+' — 발행했는데 체크만 안 한 건지 확인이 필요해요.</div>':''))+
