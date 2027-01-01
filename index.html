@@ -1484,7 +1484,7 @@ function _tfAskMaster(after){
 /* 자동로그인 된 폰 → 저장된 정보로 출입증 받기 (받기 전까지 서버 요청은 잠깐 대기) */
 var _tfBindRetry=0;
 /* [v991] 앱 버전 보고: 누가 아직 예전 버전을 쓰는지 서버에서 확인 → 모두 새 버전일 때만 잠금을 다시 켬 */
-var TF_APPV='v1062';
+var TF_APPV='v1063';
 /* [v992] 화면 위 이름 아래 줄에 버전 표시 (예: 관리자 · v992) */
 setInterval(function(){try{var h=document.getElementById('har');if(h&&!document.getElementById('tf-ver-tag')){var t=document.createElement('span');t.id='tf-ver-tag';t.textContent=TF_APPV;t.style.cssText='display:inline-block;margin-left:5px;font-size:10px;font-weight:800;opacity:.55;vertical-align:middle;white-space:nowrap';h.appendChild(t);}}catch(e){}},1500);
 function _tfReportVer(){try{if(!window.CU||!CU.name||!sbClient)return;var k='appver:'+CU.name;var v=JSON.stringify({v:TF_APPV,at:new Date().toISOString(),bound:!!(_tfBindSt&&_tfBindSt.ok),role:CU.role||''});
@@ -25467,7 +25467,7 @@ h+=step('✅','기사가 열어서 확인',o&&o.at?hm(o.at):'아직 안 봄',!!(
 })();
 </script>
 <script>/* [s03] 빈칸 수정 */</script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='e078aa5c12';
+window.__TFB='31168ade4a';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
@@ -25845,7 +25845,7 @@ window.qsViewReset=function(){if(!confirm('예상 수익·백업용에서 고른
  if(ov)_qsRenderShell(ov);save();try{showToast('↺ 초기화했어요',true);}catch(e){}};
 function hook(n,f){var o=window[n];if(typeof o!=='function')return;window[n]=function(){var r=o.apply(this,arguments);if(!busy){try{f&&f.apply(null,arguments);}catch(e){}save();}return r;};}
 hook('qsCalc');hook('_qsBkCalc');hook('qsTab',function(i){V.tab=+i;});hook('_qsApplyKijun',function(m,ym){V.kj=(m==='avg')?{avg:true}:{ym:ym||(QSK&&QSK._cur)};});
-})();</script><script>/*[s65] 탭별 사용법*/
+})();</script><script>/*[s65] 탭별 사용법*//*[s66]*/
 /* [s65] 탭별 사용법 기본 글 — 대표·관리자가 앱에서 고치면 app_settings 'help:<키>'가 이걸 덮어씀
    형식: { t:제목, sub:한줄설명, drv:[{h:소제목, s:[[화면에서 찾을 글자 또는 #선택자, 설명], ...]}], adm:[...], lg:[[표시,뜻]], tip }
    s의 첫 칸이 있으면 그림·화면에 빨간 번호로 표시됨 (없으면 번호 없이 글만) */
@@ -26109,7 +26109,7 @@ bp:{t:'🤝 백업공유 사용법',sub:'일이 많은 날 다른 기사에게 �
 'bp:day':{t:'📅 날짜 상세 사용법',sub:'그 날의 요청·지원 가능 기사',
  drv:[{h:'보는 법',s:[['이 날 내 지원 가능 등록','<b>이 날 지원 가능 등록</b>'],['이 날 특정일 백업 요청','<b>이 날 백업 요청</b>'],['지원 가능 기사','<b>지원 가능 기사(익명)</b> — [매칭 신청(협상)]으로 수량·단가 제안']]}]},
 rl:{t:'🎮 놀이터 사용법',sub:'매달 1일~말일 게임 랭킹전 · 룰렛',
- drv:[{h:'즐기는 법',s:[['팀플 운빨','<b>🎯 룰렛</b> — 행운 추첨 [뽑기]'],['구슬 모으기','<b>게임 카드</b> — 눌러서 플레이, 최고 기록이 월간 랭킹에 올라가요']]}],
+ drv:[{h:'즐기는 법',s:[['행운 추첨','<b>🎯 룰렛</b> — 행운 추첨 [뽑기]'],['구슬 모으기','<b>게임 카드</b> — 눌러서 플레이, 최고 기록이 월간 랭킹에 올라가요']]}],
  adm:[{h:'관리자',s:[['이달의 게임','<b>이달의 게임 선정</b>'],['공개하기','<b>공개하기</b> — 기사들에게 보이기/숨기기'],['게임 인기 분석','<b>📊 게임 인기 분석</b>']]}],
  tip:'역대 최고기록 갱신 시 게임왕 +1점, 해당 월에 빼기면 -1점.'},
 /* ───────── 설정 메뉴 ───────── */
