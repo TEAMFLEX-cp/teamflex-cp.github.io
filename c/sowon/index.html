@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ko"><head><script>/* [co-shim] 업체 앱 사본 (sowon) — 원본 v1060 / f60abd73 */(function(){var CO='sowon',P='co.'+CO+':';window.TF_COMPANY=CO;window.__QO={url:'https://czpinyfirgvkhdfnvkls.supabase.co',key:'sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN'};window.TF_CO_BUILD='sowon/v1060/f60abd73';
+<!DOCTYPE html><html lang="ko"><head><script>/* [co-shim] 업체 앱 사본 (sowon) — 원본 v1061 / 2195f4fc */(function(){var CO='sowon',P='co.'+CO+':';window.TF_COMPANY=CO;window.__QO={url:'https://czpinyfirgvkhdfnvkls.supabase.co',key:'sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN'};window.TF_CO_BUILD='sowon/v1061/2195f4fc';
 try{var raw=window.localStorage;var keys=function(){var a=[];for(var i=0;i<raw.length;i++){var k=raw.key(i);if(k&&k.indexOf(P)===0)a.push(k);}return a;};
 var W={getItem:function(k){return raw.getItem(P+k);},setItem:function(k,v){return raw.setItem(P+k,String(v));},removeItem:function(k){return raw.removeItem(P+k);},clear:function(){keys().forEach(function(k){raw.removeItem(k);});},key:function(n){var a=keys();return n<a.length?a[n].slice(P.length):null;}};
 Object.defineProperty(W,'length',{get:function(){return keys().length;}});Object.defineProperty(window,'localStorage',{configurable:true,get:function(){return W;}});window.__CO_LS_OK=(window.localStorage===W);}catch(e){window.__CO_LS_OK=false;}
@@ -1518,7 +1518,7 @@ function _tfAskMaster(after){
 /* 자동로그인 된 폰 → 저장된 정보로 출입증 받기 (받기 전까지 서버 요청은 잠깐 대기) */
 var _tfBindRetry=0;
 /* [v991] 앱 버전 보고: 누가 아직 예전 버전을 쓰는지 서버에서 확인 → 모두 새 버전일 때만 잠금을 다시 켬 */
-var TF_APPV='v1060';
+var TF_APPV='v1061';
 /* [v992] 화면 위 이름 아래 줄에 버전 표시 (예: 관리자 · v992) */
 setInterval(function(){try{var h=document.getElementById('har');if(h&&!document.getElementById('tf-ver-tag')){var t=document.createElement('span');t.id='tf-ver-tag';t.textContent=TF_APPV;t.style.cssText='display:inline-block;margin-left:5px;font-size:10px;font-weight:800;opacity:.55;vertical-align:middle;white-space:nowrap';h.appendChild(t);}}catch(e){}},1500);
 function _tfReportVer(){try{if(!window.CU||!CU.name||!sbClient)return;var k='appver:'+CU.name;var v=JSON.stringify({v:TF_APPV,at:new Date().toISOString(),bound:!!(_tfBindSt&&_tfBindSt.ok),role:CU.role||''});
@@ -25597,7 +25597,7 @@ try{if(window.tfMdRp){var _rp=await window.tfMdRp.tick();if(_rp)log.push(_rp);}}
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   function pj(v){try{return typeof v==='string'?JSON.parse(v):v;}catch(e){return null;}}
   function hm(iso){if(!iso)return '';var d=new Date(iso);if(isNaN(d.getTime()))return '';var k=new Date(d.getTime()+d.getTimezoneOffset()*60000+9*3600000);return (k.getMonth()+1)+'.'+k.getDate()+' '+('0'+k.getHours()).slice(-2)+':'+('0'+k.getMinutes()).slice(-2);}
-  var WHY={nosub:'이 기사 폰에 알림이 등록돼 있지 않아요 (앱에서 알림을 안 켰거나 차단).',gone:'알림 등록이 만료됐어요 (폰을 바꿨거나 앱을 지웠다 깔았을 때). 기사가 앱을 열면 다시 등록돼요.',err:'알림 서버 오류로 못 보냈어요. [다시 알림 보내기]를 눌러 주세요.',quiet:'푸시 금지시간이라 아침에 모아서 보내요.',night:'푸시 금지시간(밤)에 들어온 미반납이라 알림을 보내지 않았어요.',dup:'오늘 먼저 보낸 미반납 알림에 같이 안내됐어요.'};
+  var WHY={nosub:'이 기사 폰에 알림이 등록돼 있지 않아요 (앱에서 알림을 안 켰거나 차단).',gone:'알림 등록이 만료됐어요 (폰을 바꿨거나 앱을 지웠다 깔았을 때). 기사가 앱을 열면 다시 등록돼요.',err:'알림 서버 오류로 못 보냈어요. [다시 알림 보내기]를 눌러 주세요.',quiet:'푸시 금지시간이라 아침에 모아서 보내요.',morning:'밤에 들어와서 아침에 모아서 보냈어요.',/*[s64]*/night:'푸시 금지시간(밤)에 들어온 미반납이라 알림을 보내지 않았어요.',dup:'오늘 먼저 보낸 미반납 알림에 같이 안내됐어요.'};
   M.why=function(w){return WHY[w]||WHY.err;};
   /* 목록용: 보이는 건들의 기록 한 번에 읽기 */
   M.loadFor=async function(cases){
@@ -25619,7 +25619,7 @@ try{if(window.tfMdRp){var _rp=await window.tfMdRp.tick();if(_rp)log.push(_rp);}}
   M.state=stOf;
   /* 목록 칩 (관리자·팀장) */
   M.chip=function(c,isAdmin,isLeader){
-    if(!(isAdmin||isLeader))return '';var s=stOf(c&&c._mdn);if(!s)return '';
+    if(!(isAdmin||isLeader))return '';var s=stOf(c&&c._mdn);if(!s){if(c&&!String(c.driver_name||'').trim()&&!/회수\s*시도율/.test(String(c.category||'')))return '<span class="mdn-chip" title="기사가 정해지지 않아 알림을 보낼 사람이 없어요 — 기사가 확인돼 이름이 바뀌면 그때 알림이 가요" style="display:inline-flex;align-items:center;gap:1px;flex-shrink:0;white-space:nowrap;font-size:10px;font-weight:900;line-height:1.3;padding:2px 5px;border-radius:7px;color:#5d4037;background:#efebe9;border:1px solid #bcaaa4">👤<span class="mdn-tx">미지정</span></span>';return '';}   /*[s64]*/
     var S={ok:['✅','확인','#1b5e20','#e8f5e9','#a5d6a7','기사가 열어서 확인함'],sent:['📲','푸시','#0d47a1','#e3f2fd','#90caf9','푸시 보냄 · 아직 안 봄'],q:['🌙','대기','#455a64','#eceff1','#b0bec5','금지시간 · 아침에 발송'],x:['✕','','#fff','#e53935','#e53935','알림이 안 감']}[s];
 try{var _rr=c._mdn&&c._mdn.r;if(s==='sent'&&_rr&&_rr.n>0)S=['🔁','재알림 '+_rr.n+'회','#e65100','#fff3e0','#ffb74d','안 열어봐서 다시 보냄 ('+_rr.n+'회)'];}catch(_e){}   /* [s11] */
     return '<span class="mdn-chip" title="'+S[5]+'" style="display:inline-flex;align-items:center;gap:1px;flex-shrink:0;white-space:nowrap;font-size:10px;font-weight:900;line-height:1.3;padding:2px 5px;border-radius:7px;color:'+S[2]+';background:'+S[3]+';border:1px solid '+S[4]+'">'+S[0]+(S[1]?'<span class="mdn-tx">'+S[1]+'</span>':'')+'</span>';
@@ -25760,7 +25760,7 @@ document.addEventListener('DOMContentLoaded',wrap);setTimeout(wrap,1500);
 window._coApprovers=async function(fallback){try{var r=await sbClient.from('drivers').select('name,role,status').in('role',['leader','admin']);var s={};(r.data||[]).forEach(function(d){if(d.name&&d.status!=='rejected')s[d.name]=1;});var a=Object.keys(s);return a.length?a:(fallback||[]);}catch(e){return fallback||[];}};
 })();
 </script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='481f3ea29a';
+window.__TFB='488da03b54';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
