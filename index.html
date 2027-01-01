@@ -1484,7 +1484,7 @@ function _tfAskMaster(after){
 /* 자동로그인 된 폰 → 저장된 정보로 출입증 받기 (받기 전까지 서버 요청은 잠깐 대기) */
 var _tfBindRetry=0;
 /* [v991] 앱 버전 보고: 누가 아직 예전 버전을 쓰는지 서버에서 확인 → 모두 새 버전일 때만 잠금을 다시 켬 */
-var TF_APPV='v1063';
+var TF_APPV='v1064';
 /* [v992] 화면 위 이름 아래 줄에 버전 표시 (예: 관리자 · v992) */
 setInterval(function(){try{var h=document.getElementById('har');if(h&&!document.getElementById('tf-ver-tag')){var t=document.createElement('span');t.id='tf-ver-tag';t.textContent=TF_APPV;t.style.cssText='display:inline-block;margin-left:5px;font-size:10px;font-weight:800;opacity:.55;vertical-align:middle;white-space:nowrap';h.appendChild(t);}}catch(e){}},1500);
 function _tfReportVer(){try{if(!window.CU||!CU.name||!sbClient)return;var k='appver:'+CU.name;var v=JSON.stringify({v:TF_APPV,at:new Date().toISOString(),bound:!!(_tfBindSt&&_tfBindSt.ok),role:CU.role||''});
@@ -25467,7 +25467,7 @@ h+=step('✅','기사가 열어서 확인',o&&o.at?hm(o.at):'아직 안 봄',!!(
 })();
 </script>
 <script>/* [s03] 빈칸 수정 */</script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='31168ade4a';
+window.__TFB='4d881e8072';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
@@ -26236,6 +26236,7 @@ function open(k){k=k||key();css();var _R=ROLE;close();ROLE=_R;clearCoach();var d
   var h='<div id="hp-sh"><div class="hp-hd"><div class="t">'+esc(d?d.t:'사용법')+'</div><div class="s">'+(d?d.sub||'':'')+'</div><button class="hp-x" onclick="tfHelp.close()">✕</button>';
   if(d&&adm&&d.drv&&d.adm)h+='<div class="hp-rt"><button class="'+(role==='drv'?'on':'')+'" onclick="tfHelp.role(\'drv\')">기사용</button><button class="'+(role==='adm'?'on':'')+'" onclick="tfHelp.role(\'adm\')">관리자용</button></div>';
   h+='</div>';
+  if(window.__hpIntro){window.__hpIntro=0;h+='<div style="margin:12px 14px 0;background:#fff8e1;border:1.5px solid #ffd54f;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.55;color:#5d4037">👋 <b>사용법 안내는 이번 한 번만 자동으로 떠요.</b><br>앞으로는 화면 오른쪽 위 <b style="display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#ffd54f;color:#0d1b6b">?</b> 를 누르면 언제든 그 화면 사용법을 볼 수 있어요.</div>';}   /*[s67]*/
   if(!d){h+='<div class="hp-none">이 화면의 사용법은 아직 준비 중이에요.'+(isAdm()?'<br><b>✏️ 이 설명 고치기</b>로 바로 써 넣을 수 있어요.':'')+'</div>';}
   else{var secImg=Object.keys(IMG).some(function(x){return x.indexOf(k+'|'+role+'|s')===0;});var im=secImg?null:(IMG[k+'|'+role]||IMG[k+'|drv']||IMG[k+'|adm']);
     if(im)h+='<div class="hp-shot" onclick="tfHelp.zoom(this)"><span class="cap">📸 실제 화면 · 빨간 번호 순서대로</span><img src="'+im+'" alt=""></div>';
@@ -26245,10 +26246,9 @@ function open(k){k=k||key();css();var _R=ROLE;close();ROLE=_R;clearCoach();var d
     if(d.lg&&d.lg.length)h+='<div class="hp-sec"><h4>표시 뜻</h4><table class="hp-lg">'+d.lg.map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>';}).join('')+'</table></div>';
     if(d.tip)h+='<div class="hp-tip">💡 '+d.tip+'</div>';}
   if(isAdm())h+='<div class="hp-ed" onclick="tfHelp.edit(\''+k+'\')">✏️ 이 설명 고치기 (대표·관리자만 보임)</div>';
-  var seen=false;try{seen=localStorage.getItem('hp_off_'+k)==='1';}catch(e){}
-  h+='<div class="hp-ft"><label><input type="checkbox" id="hp-off" '+(seen?'checked':'')+'> 처음 들어올 때 자동으로 보지 않기</label><button onclick="tfHelp.close()">알겠어요</button></div></div>';
+  h+='<div class="hp-ft"><span>다시 보려면 오른쪽 위 <b>?</b></span><button onclick="tfHelp.close()">알겠어요</button></div></div>';   /*[s67]*/
   ov.innerHTML=h;document.body.appendChild(ov);ov._k=k;}
-function close(){var o=document.getElementById('hp-ov');if(o){try{var c=document.getElementById('hp-off');localStorage.setItem('hp_off_'+o._k,c&&c.checked?'1':'0');localStorage.setItem('hp_seen_'+o._k,'1');}catch(e){}o.remove();}ROLE=null;}
+function close(){var o=document.getElementById('hp-ov');if(o){try{localStorage.setItem('hp_seen_'+o._k,'1');localStorage.setItem('hp_intro_done','1');}catch(e){}o.remove();}ROLE=null;}
 function zoom(el){var i=el.querySelector('img');if(!i)return;var z=document.createElement('div');z.id='hp-zoom';z.innerHTML='<img src="'+i.src+'">';z.onclick=function(){z.remove();};document.body.appendChild(z);}
 function edit(k){var d=get(k)||{t:'',sub:''};var t=prompt('제목',d.t||'');if(t===null)return;var s=prompt('한 줄 설명',d.sub||'');if(s===null)return;var tip=prompt('💡 팁 (비우면 없음)',d.tip||'');
   OVR[k]=Object.assign({},OVR[k]||{},{t:t,sub:s,tip:tip||''});
@@ -26258,7 +26258,9 @@ function edit(k){var d=get(k)||{t:'',sub:''};var t=prompt('제목',d.t||'');if(t
 function load(){try{if(!window.sbClient||window.__HP_MOCK)return;sbClient.from('app_settings').select('key,value').like('key','help:%').then(function(r){(r.data||[]).forEach(function(x){try{OVR[x.key.slice(5)]=JSON.parse(x.value);}catch(e){}});});}catch(e){}}
 /* 처음 들어온 화면이면 한 번 자동으로 */
 function busy(){try{var ap=document.getElementById('ann-popup');if(ap&&ap.style.display!=='none'&&ap.offsetHeight)return true;var ls=document.getElementById('ls');if(ls&&ls.offsetHeight)return true;if(!window.CU)return true;return [].some.call(document.querySelectorAll('body > div'),function(e){if(/^hp-|^app$|^hbg$|^bpshare-ov$|sub-sheet/.test(e.id))return false;var cs=getComputedStyle(e);return cs.position==='fixed'&&cs.display!=='none'&&cs.visibility!=='hidden'&&cs.pointerEvents!=='none'&&(parseInt(cs.zIndex,10)||0)>=50&&e.offsetHeight>300;});}catch(e){return false;}}
-var last='';function auto(){if(window.__HP_NOAUTO||busy())return;var k=key();if(k===last)return;last=k;if(!get(k))return;try{if(localStorage.getItem('hp_off_'+k)==='1'||localStorage.getItem('hp_seen_'+k)==='1')return;}catch(e){return;}setTimeout(function(){if(key()===k&&!document.getElementById('hp-ov')&&!busy())open(k);else last='';},900);}
+var last='';function auto(){if(window.__HP_NOAUTO||busy())return;var k=key();if(k===last)return;last=k;if(!get(k))return;if(introDone())return;setTimeout(function(){if(key()===k&&!document.getElementById('hp-ov')&&!busy()&&!introDone()){try{localStorage.setItem('hp_intro_done','1');}catch(e){}window.__hpIntro=1;open(k);}else last='';},900);}
+/*[s67] 자동 팝업은 처음 한 번만 — 이미 한 번이라도 본 사람(hp_seen_)도 끝난 것으로 봄. 저장 안 되는 폰은 자동으로 안 띄움 */
+function introDone(){try{if(localStorage.getItem('hp_intro_done')==='1')return true;for(var i=0;i<localStorage.length;i++){var x=localStorage.key(i)||'';if(x.indexOf('hp_seen_')===0){localStorage.setItem('hp_intro_done','1');return true;}}return false;}catch(e){return true;}}
 window.tfHelp={open:open,close:close,key:key,live:live,coach:coach,clearCoach:clearCoach,zoom:zoom,edit:edit,role:function(r){var k=document.getElementById('hp-ov')&&document.getElementById('hp-ov')._k;ROLE=r;open(k);},find:find};
 function boot(){mount();load();setInterval(function(){mount();auto();},400);}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
