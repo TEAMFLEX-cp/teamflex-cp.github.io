@@ -1484,7 +1484,7 @@ function _tfAskMaster(after){
 /* 자동로그인 된 폰 → 저장된 정보로 출입증 받기 (받기 전까지 서버 요청은 잠깐 대기) */
 var _tfBindRetry=0;
 /* [v991] 앱 버전 보고: 누가 아직 예전 버전을 쓰는지 서버에서 확인 → 모두 새 버전일 때만 잠금을 다시 켬 */
-var TF_APPV='v1065';
+var TF_APPV='v1066';
 /* [v992] 화면 위 이름 아래 줄에 버전 표시 (예: 관리자 · v992) */
 setInterval(function(){try{var h=document.getElementById('har');if(h&&!document.getElementById('tf-ver-tag')){var t=document.createElement('span');t.id='tf-ver-tag';t.textContent=TF_APPV;t.style.cssText='display:inline-block;margin-left:5px;font-size:10px;font-weight:800;opacity:.55;vertical-align:middle;white-space:nowrap';h.appendChild(t);}}catch(e){}},1500);
 function _tfReportVer(){try{if(!window.CU||!CU.name||!sbClient)return;var k='appver:'+CU.name;var v=JSON.stringify({v:TF_APPV,at:new Date().toISOString(),bound:!!(_tfBindSt&&_tfBindSt.ok),role:CU.role||''});
@@ -9755,7 +9755,7 @@ function pgFullSched(){
           var ok3=SCHED_WK+'|||'+lk+'|||'+g.rt[ri2+cnt].r+'|||'+dt2;
           var d2=getSchedOvr()[ok3]||g.rt[ri2+cnt].d[dt2]||'';
           var b2=splitDriverSuffix(d2).base;
-          if(b2&&b2===b1)cnt++;else break;
+          if(b2&&b2===b1&&(g.rt[ri2]._raw||'')===(g.rt[ri2+cnt]._raw||''))cnt++;else break;   /*[s69] 나눈 라우트 묶음 밖과는 칸을 합치지 않음*/
         }
         for(var kk=0;kk<cnt;kk++)spanMap[(ri2+kk)+'_'+di2]=(kk===0?cnt:0);
         ri2+=cnt;
@@ -9772,7 +9772,7 @@ function pgFullSched(){
     for(var ri=0;ri<g.rt.length;ri++){
       var rtObj=g.rt[ri];var route=rtObj.r;
       var _rrC=null;try{_rrC=(typeof _rrRouteCell==='function')?_rrRouteCell(route,SCHED_WK):null;}catch(_rre){_rrC=null;}
-      var routeCell='<td class="rtd" style="'+rtdStyle+'">'+String(_rrC||route).replace(/([A-Za-z0-9)])\/(?=[0-9])/g,'$1<wbr>/')+'</td>';
+      var routeCell='<td class="rtd" style="'+rtdStyle+'">'+String(_rrC||route).replace(/([A-Za-z0-9)])\/(?=[0-9])/g,'$1<wbr>/')+'</td>';var _s69s=!!(rtObj._raw&&rtObj._subs&&!EDIT_MODE&&!window._sreqMode);if(_s69s){routeCell=(rtObj._si===0)?'<td class="rtd s69rs" rowspan="'+rtObj._subs.length+'" style="'+rtdStyle+'">'+String(rtObj._raw).replace(/([A-Za-z0-9)])\/(?=[0-9])/g,'$1<wbr>/')+'</td>':'';}   /*[s69] 나눈 라우트: 라우트 칸 하나*/
       var cells='';
       for(var di=0;di<wk.dt.length;di++){
         var spanVal=spanMap[ri+'_'+di];
@@ -9853,10 +9853,10 @@ function pgFullSched(){
           var lStyle=isLead?(' style="'+_ldCellStyle(cellGC)+'"'):'';
           var _ldsp=(isLead&&spanVal>1&&ddisp.indexOf('class="ldin"')>=0);   // [v954] 병합칸 조장급 박스 → 칸 높이만큼 크게
           var _rawRt=rtObj._raw||route,_raRt=(rtObj._raw?(rtObj._si===0?rtObj._raw:''):route);
-          cells+='<td class="dname'+(tdCC?' '+tdCC:'')+newCls+(_ldsp?' ldsp':'')+'"'+lStyle+rowspanAttr+(window.tfSreq?tfSreq.cell(SCHED_WK,lk,_rawRt,dt,dBase,null):'')+'>'+newBadge+(_ldsp?'<span class="ldph">'+dBase+'</span>':'')+ddisp+(_raRt?_raHtml(dt,_raRt):'')+'</td>';
+          cells+='<td class="dname'+(tdCC?' '+tdCC:'')+newCls+(_ldsp?' ldsp':'')+'"'+lStyle+rowspanAttr+(window.tfSreq?tfSreq.cell(SCHED_WK,lk,_rawRt,dt,dBase,null):'')+'>'+newBadge+(_ldsp?'<span class="ldph">'+dBase+'</span>':'')+ddisp+((_s69s&&dBase&&!(spanVal>1))?'<i class="s69lb">'+(/^\d{3,4}[A-Z]+$/.test(String(rtObj._raw).replace(/\s+/g,''))?String(route).slice(-1):String(route))+'</i>':'')+(_raRt?_raHtml(dt,_raRt):'')+'</td>';   /*[s69] 나눈 날: 이름 뒤 A·B 뱃지*/
         }
       }
-      rows+='<tr>'+routeCell+cells+'</tr>';
+      rows+='<tr'+(_s69s?' class="s69sub"':'')+'>'+routeCell+cells+'</tr>';
     }
     var colGrp='<colgroup><col style="width:96px">';
     for(var ci=0;ci<wk.dt.length;ci++)colGrp+='<col>';
@@ -9868,7 +9868,7 @@ function pgFullSched(){
   }
   // 스크롤 컨테이너 닫기
   h+='</div></div>';
-  return _featureBar('schedule')+h;
+  setTimeout(function(){try{window._s69fit&&window._s69fit();}catch(_f){}},0);return _featureBar('schedule')+h;
 }
 // 쉐어 팝업 열기
 function openSharePopup(td){
@@ -25467,7 +25467,7 @@ h+=step('✅','기사가 열어서 확인',o&&o.at?hm(o.at):'아직 안 봄',!!(
 })();
 </script>
 <script>/* [s03] 빈칸 수정 */</script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='9eb8f19dc7';
+window.__TFB='f2b053b76a';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
@@ -26265,6 +26265,206 @@ window.tfHelp={open:open,close:close,key:key,live:live,coach:coach,clearCoach:cl
 function boot(){mount();load();setInterval(function(){mount();auto();},400);}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
+
+</script>
+<style>/*[s69]*/.s69lb{font-style:normal;display:inline-block;margin-left:3px;background:#1d4ed8;color:#fff;border-radius:4px;padding:0 4px;font-size:9px;font-weight:800;line-height:1.35;vertical-align:1px;letter-spacing:0}#sched-inner table.ft tr.s69sub>td{padding-top:0!important;padding-bottom:0!important;line-height:1.05}#sched-inner table.ft tr.s69sub>td.rtd{border-left:3px solid #2563eb}</style>
+<script>/*[s69] 스케줄 표 셀 통합*/
+/* [s69] 스케줄 표 — 셀 통합 방식 (모든 앱 공통) : 표 다운로드 / 표 올리기 */
+(function(){
+var G={};
+function isTF(){return (window.TF_COMPANY||'teamflex')==='teamflex';}
+function up(s){return String(s==null?'':s).trim();}
+function rawOf(r){return up(r.route_raw||r.route);}
+function fullRot(t){t=String(t||'');return !t||(t.indexOf('1')>=0&&t.indexOf('2')>=0);}
+function simpleLines(label){var b=String(label).toUpperCase().replace(/\s+/g,'');if(b.indexOf('(')>=0)return null;
+  var m=b.match(/^(\d{3,4})([A-Z]+)$/);if(m)return m[2].split('').map(function(c){return m[1]+c;});
+  if(b.indexOf('/')>=0){var p=b.split('/').filter(Boolean);if(p.every(function(x){return /^\d{3,4}[A-Z]$/.test(x);}))return p;}
+  return null;}
+G.simpleLines=simpleLines;
+function glArr(gl){if(typeof gl==='string'){try{gl=JSON.parse(gl);}catch(e){gl=[];}}return Array.isArray(gl)?gl:[];}
+G.glLabel=function(gl){return glArr(gl).join(' · ');};
+G.parseDiv=function(text,known){var t=up(text);if(known&&known[t])return known[t].slice();
+  var tk;if(/[·,\/|]/.test(t))tk=t.split(/\s*[·,\/|]+\s*/);else{tk=[];t.split(/\s+/).forEach(function(x){if(!x)return;if(/^(팀장|조장|총괄|관리자)$/.test(x)&&tk.length)tk[tk.length-1]+=' '+x;else tk.push(x);});}
+  return tk.map(up).filter(Boolean);};
+/* ── DB 행 → 표 모델 ── */
+G.model=function(rows,dates){
+  var grp={},gOrd=[];
+  rows.forEach(function(r){var gl=glArr(r.grp_leaders);var k=JSON.stringify(gl);if(!grp[k]){grp[k]={gl:gl,label:G.glLabel(gl),raws:{},rOrd:[]};gOrd.push(k);}var g=grp[k];var R=rawOf(r);if(!R)return;if(!g.raws[R]){g.raws[R]=[];g.rOrd.push(R);}g.raws[R].push(r);});
+  var groups=gOrd.map(function(k){var g=grp[k];var ord=g.rOrd.slice();
+    if(!isTF()){ /* 업체 앱: 예전에 801C·801D 따로 저장된 것 → 801CD 한 묶음 */
+      var byNum={};ord.forEach(function(R){var m=R.match(/^(\d{3,4})([A-Z])$/);if(m)(byNum[m[1]]=byNum[m[1]]||[]).push(R);});
+      Object.keys(byNum).forEach(function(n){var rs=byNum[n];if(rs.length<2)return;var lab=n+rs.map(function(x){return x.slice(-1);}).sort().join('');var all=[];rs.forEach(function(x){all=all.concat(g.raws[x]);delete g.raws[x];});g.raws[lab]=all;var pos=ord.indexOf(rs[0]);ord=ord.filter(function(x){return rs.indexOf(x)<0;});ord.splice(pos,0,lab);});
+      ord.sort(function(a,b){return a.localeCompare(b,'ko',{numeric:true});});}
+    var blocks=ord.map(function(R){var rr=g.raws[R];var lines=simpleLines(R);var cx=!lines;if(cx)lines=[R];
+      var cells={},rot={};dates.forEach(function(d){cells[d]=lines.map(function(){return '';});rot[d]={};});
+      rr.forEach(function(r){var d=r.work_date;if(!cells[d])return;var nm=up(r.driver_name);
+        if(cx){if(nm&&!cells[d][0])cells[d][0]=nm;return;}
+        var rt=up(r.route).toUpperCase();var cov=lines.indexOf(rt)>=0?[rt]:((simpleLines(rt)||[]).filter(function(x){return lines.indexOf(x)>=0;}));if(!cov.length)cov=lines.slice();
+        if(nm)cov.forEach(function(x){var i=lines.indexOf(x);if(!cells[d][i])cells[d][i]=nm;});
+        var sh=r.share;if(typeof sh==='string'){try{sh=JSON.parse(sh);}catch(e){sh=null;}}
+        if(Array.isArray(sh)&&sh.length)sh.forEach(function(s){var sr=(s.routes&&s.routes.length?s.routes:cov).map(function(x){return up(x).toUpperCase();});
+          sr.forEach(function(x){var i=lines.indexOf(x);if(i<0)return;if(fullRot(s.rot))cells[d][i]=up(s.driver);else{(rot[d][x]=rot[d][x]||{})[String(s.rot).indexOf('2')>=0?'2':'1']=up(s.driver);}});});});
+      dates.forEach(function(d){lines.forEach(function(x,i){var o=rot[d][x];if(o&&(o['1']||o['2'])&&o['1']!==o['2'])cells[d][i]='1회전:'+(o['1']||cells[d][i]||'')+' / 2회전:'+(o['2']||cells[d][i]||'');});});
+      return {label:R,lines:lines,complex:cx,cells:cells};});
+    return {gl:g.gl,label:g.label,blocks:blocks};});
+  return {dates:dates,groups:groups};};
+/* ── 모델 → 엑셀 (셀 통합 기본) ── */
+function campOf(gl){var c=gl.filter(function(x){return /캠프$/.test(x)||/^[가-힣]{1,4}\d{1,2}$/.test(x);});return c.join(' ')||'';}
+G.toSheet=function(M,dateVal){var nd=M.dates.length,NC=2+nd;var aoa=[['캠프','라우트'].concat(M.dates.map(dateVal))],mg=[];
+  M.groups.forEach(function(g){mg.push({s:{r:aoa.length,c:0},e:{r:aoa.length,c:NC-1}});aoa.push([g.label||'(구분 없음)']);var camp=campOf(g.gl);
+    g.blocks.forEach(function(b){var n=b.lines.length,r0=aoa.length;for(var k=0;k<n;k++)aoa.push([camp,k===0?b.label:'']);
+      if(n>1)mg.push({s:{r:r0,c:1},e:{r:r0+n-1,c:1}});
+      M.dates.forEach(function(d,di){var v=b.cells[d],c=2+di;var same=v.every(function(x){return x===v[0];})&&v[0].indexOf('회전')<0;
+        if(n>1&&same){aoa[r0][c]=v[0];mg.push({s:{r:r0,c:c},e:{r:r0+n-1,c:c}});}else v.forEach(function(x,k){aoa[r0+k][c]=x;});});});});
+  aoa.forEach(function(row){while(row.length<NC)row.push('');});
+  return {aoa:aoa,merges:mg};};
+/* ── 엑셀 → 표 모델 ── */
+G.parseSheet=function(rows,merges,dateOf,knownDiv){
+  var top={};(merges||[]).forEach(function(m){for(var r=m.s.r;r<=m.e.r;r++)for(var c=m.s.c;c<=m.e.c;c++)top[r+','+c]={r:m.s.r,c:m.s.c,vert:m.e.r>m.s.r,wide:m.e.c>m.s.c};});
+  function cell(r,c){var t=top[r+','+c];var rr=t?t.r:r,cc=t?t.c:c;var v=(rows[rr]||[])[cc];return up(v instanceof Date?'':v);}
+  var hdr=rows[0]||[],rc=-1,dc=[];hdr.forEach(function(h,c){if(up(h)==='라우트')rc=c;var d=dateOf(h);if(d)dc.push({c:c,d:d});});
+  if(rc<0)rc=dc.length?Math.max(0,dc[0].c-1):1;
+  var err=[],groups=[],cur=null,blk=null;
+  for(var r=1;r<rows.length;r++){var row=rows[r]||[];var c0=up(row[0]);if(/^예\)/.test(c0))continue;
+    var rtTop=top[r+','+rc];var rtv=cell(r,rc),anyDate=dc.some(function(x){return cell(r,x.c);});
+    var t0=top[r+',0'];var wideDiv=!!(t0&&t0.wide&&t0.r===r&&t0.c===0);
+    if(wideDiv){rtv='';anyDate=false;}
+    if(c0&&!rtv&&!anyDate){cur={label:c0,tokens:G.parseDiv(c0,knownDiv),blocks:[]};groups.push(cur);blk=null;continue;}
+    if(!cur||(cur._auto&&c0&&cur.label!==c0)){var ex=null;groups.forEach(function(g){if(g._auto&&g.label===c0)ex=g;});cur=ex||{label:c0,tokens:c0?G.parseDiv(c0,knownDiv):[],blocks:[],_auto:1};if(!ex)groups.push(cur);}   /* 구분선 없는 표: 캠프 칸으로 묶음 */
+    var cont=(rtTop&&rtTop.vert&&rtTop.r<r)||(!up(row[rc])&&!rtTop&&blk&&blk.lines&&blk.n<blk.lines.length&&anyDate);
+    if(!cont){if(!rtv)continue;var lab=rtv.toUpperCase().replace(/\s+(?=\()/,' ');var ln=simpleLines(lab);blk={label:lab,lines:ln||[lab],complex:!ln,n:0,row0:r,cells:{}};dc.forEach(function(x){blk.cells[x.d]=[];});cur.blocks.push(blk);}
+    var k=blk.n;blk.n++;
+    if(k>=blk.lines.length){err.push(blk.label+' 줄이 라우트 글자 수('+blk.lines.length+')보다 많아요 ('+(r+1)+'번째 줄)');continue;}
+    dc.forEach(function(x){blk.cells[x.d][k]=cell(r,x.c);});}
+  groups.forEach(function(g){g.blocks.forEach(function(b){ /* 줄을 덜 쓴 경우: 빈 줄 = 위 줄과 같은 기사(칸 통합을 안 한 것) */
+    if(b.n<b.lines.length&&b.n>=1)Object.keys(b.cells).forEach(function(d){for(var k=b.n;k<b.lines.length;k++)b.cells[d][k]=b.cells[d][0];});
+    Object.keys(b.cells).forEach(function(d){for(var k=0;k<b.lines.length;k++)if(b.cells[d][k]==null)b.cells[d][k]='';});});});
+  return {dates:dc.map(function(x){return x.d;}),groups:groups,errors:err};};
+/* 칸 글자 → [{name,rot}] */
+G.cellNames=function(v){v=up(v);if(!v)return [];var m,out=[],re=/([12])\s*회전\s*[:：]\s*([가-힣A-Za-z][가-힣A-Za-z0-9]*(?:\s+[A-Z]{1,3})?)/g;while((m=re.exec(v)))out.push({name:up(m[2]),rot:m[1]+'회전'});if(out.length)return out;return [{name:v,rot:''}];};
+G.baseName=function(n){return up(n).replace(/\s*[A-Z]{1,3}$/,'');};
+/* 검사: 명단에 없는 이름, 한 줄만 빈 칸 */
+G.check=function(P,roster,cur){var bad={},half=[];P.groups.forEach(function(g){g.blocks.forEach(function(b){var cb=cur&&cur[b.label.toUpperCase()];Object.keys(b.cells).forEach(function(d){var v=b.cells[d];if(cb&&cb.cells[d]&&JSON.stringify(cb.cells[d])===JSON.stringify(v))return;   /* 바뀌지 않은 칸은 검사 안 함 */
+    v.forEach(function(x){G.cellNames(x).forEach(function(o){var bn=G.baseName(o.name);if(bn&&bn!=='미배정'&&roster&&!roster[bn])(bad[bn]=bad[bn]||[]).push(d.slice(5)+' '+b.label);});});
+    if(b.lines.length>1&&v.some(function(x){return !x;})&&v.some(function(x){return x;}))half.push(d.slice(5)+' '+b.label);});});});
+  return {unknown:bad,half:half};};
+window.tfGrid=G;
+})();
+
+/* ── 올리기 계획: 지금 DB 행 + 올린 표 → 바꿀 것 목록 (DB에 쓰기 전 계산만) ── */
+(function(G){
+function up(s){return String(s==null?'':s).trim();}
+function sunOf(d){var x=new Date(d+'T12:00:00');x.setDate(x.getDate()-x.getDay());return x;}
+function ds(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
+function wkOf(d){var s=sunOf(d),e=new Date(s);e.setDate(s.getDate()+6);return {s:ds(s),e:ds(e)};}
+G.wkOf=wkOf;
+function cellRows(v,line){var ns=G.cellNames(v);if(!ns.length)return null;if(ns.length>=2&&ns.some(function(o){return o.rot;})){return {name:ns[0].name,share:JSON.stringify(ns.map(function(o){return {driver:o.name,rot:o.rot||'1회전,2회전',routes:[line]};}))};}return {name:ns[0].name,share:null};}
+G.cellRows=cellRows;
+function eqArr(a,b){return JSON.stringify(a)===JSON.stringify(b);}
+/* 팀플: 바뀐 칸만 고침 (파일에 없는 라우트는 그대로) */
+G.planTF=function(rows,P){
+  var dates=Array.from(new Set(rows.map(function(r){return r.work_date;}))).sort();
+  var M=G.model(rows,dates);var cur={},curG={};M.groups.forEach(function(g){g.blocks.forEach(function(b){cur[b.label.toUpperCase()]=b;curG[b.label.toUpperCase()]=g.gl;});});
+  var byRaw={};rows.forEach(function(r){var k=up(r.route_raw||r.route).toUpperCase();(byRaw[k]=byRaw[k]||[]).push(r);});
+  var ws=rows[0]&&rows[0].week_start,we=rows[0]&&rows[0].week_end;
+  var ops={upd:[],ins:[],del:[],cells:0,blocks:{},grp:[],newBlk:[],outside:[]};
+  P.dates.forEach(function(d){if(dates.indexOf(d)<0)ops.outside.push(d);});
+  var seen={};
+  P.groups.forEach(function(pg){pg.blocks.forEach(function(b){var L=b.label.toUpperCase();seen[L]=1;var cb=cur[L];var rs=byRaw[L]||[];
+    var gl=(pg.tokens&&pg.tokens.length)?pg.tokens:(curG[L]||[]);
+    if(cb&&pg.tokens&&pg.tokens.length&&!eqArr(pg.tokens,curG[L])){ops.grp.push(L+': '+(curG[L]||[]).join('·')+' → '+pg.tokens.join('·'));rs.forEach(function(r){ops.upd.push({id:r.id,set:{grp_leaders:JSON.stringify(pg.tokens)}});});}
+    if(!cb)ops.newBlk.push(L);
+    P.dates.forEach(function(d){if(dates.indexOf(d)<0)return;var nv=b.cells[d]||[],cv=cb?cb.cells[d]:b.lines.map(function(){return '';});
+      if(eqArr(nv,cv))return;ops.cells++;ops.blocks[L]=(ops.blocks[L]||0)+1;
+      var rd=rs.filter(function(r){return r.work_date===d;});
+      if(b.complex){var nm=up(nv[0]);if(rd.length)rd.forEach(function(r){if(up(r.driver_name)!==nm)ops.upd.push({id:r.id,set:{driver_name:nm}});});
+        else if(nm)ops.ins.push({week_start:ws,week_end:we,work_date:d,route:L,route_raw:L,driver_name:nm,grp_leaders:JSON.stringify(gl),is_backup:false,drv_suffix:'',share:null});return;}
+      b.lines.forEach(function(line,i){var cr=cellRows(nv[i],line);var row=rd.filter(function(r){return up(r.route).toUpperCase()===line;})[0];
+        if(row){var set={driver_name:cr?cr.name:'',share:cr?cr.share:null,drv_suffix:''};ops.upd.push({id:row.id,set:set});}
+        else if(cr){var tpl=rd[0]||{};ops.ins.push({week_start:ws,week_end:we,work_date:d,route:line,route_raw:L,driver_name:cr.name,grp_leaders:JSON.stringify(gl),is_backup:!!tpl.is_backup,drv_suffix:'',share:cr.share});}});
+      /* 같은 라우트 묶음에 줄 라우트가 아닌 통 행(예: 801CD 한 줄)이 있으면 지움 — 줄별 행으로 대신함 */
+      rd.forEach(function(r){var rt=up(r.route).toUpperCase();if(b.lines.indexOf(rt)<0&&rt===L&&b.lines.length>1)ops.del.push(r.id);});});});});
+  ops.untouched=Object.keys(cur).filter(function(k){return !seen[k];});
+  return ops;};
+/* 업체 앱: 파일 내용으로 그 주를 바꿈 (예전과 같음) */
+G.planCo=function(P,existing){var out=[],keys={},dup={};
+  P.groups.forEach(function(pg){var gl=(pg.tokens&&pg.tokens.length)?pg.tokens:['캠프'];pg.blocks.forEach(function(b){var L=b.label.toUpperCase();
+    P.dates.forEach(function(d){var nv=b.cells[d]||[];if(!nv.some(function(x){return up(x);}))return;var w=wkOf(d);
+      var same=nv.every(function(x){return up(x)===up(nv[0]);})&&G.cellNames(nv[0]).every(function(o){return !o.rot;});
+      var items=(b.complex||b.lines.length===1||same)?[{route:b.complex?L:(b.lines.length===1?b.lines[0]:L),cr:cellRows(nv[0],b.lines.length===1?b.lines[0]:L)}]:b.lines.map(function(line,i){return {route:line,cr:cellRows(nv[i],line)};});
+      items.forEach(function(it){if(!it.cr||!it.cr.name)return;var o={week_start:w.s,week_end:w.e,work_date:d,route:it.route,route_raw:L,driver_name:it.cr.name,grp_leaders:JSON.stringify(gl),is_backup:false,drv_suffix:'',share:it.cr.share};
+        var k=o.week_start+'|'+o.work_date+'|'+o.route+'|'+o.driver_name;if(keys[k]){if(out[keys[k]-1].grp_leaders!==o.grp_leaders)dup[o.route]=1;out[keys[k]-1]=o;}else{out.push(o);keys[k]=out.length;}});});});});
+  var wks={};out.forEach(function(o){wks[o.week_start]=1;});
+  var del=(existing||[]).filter(function(x){return wks[x.week_start]&&!keys[x.week_start+'|'+x.work_date+'|'+x.route+'|'+x.driver_name];}).map(function(x){return x.id;});
+  return {rows:out,keys:keys,del:del,weeks:Object.keys(wks).sort(),dup:Object.keys(dup)};};
+})(window.tfGrid);
+
+/* ── 화면 버튼: 표 다운로드(셀 통합) / 표 올리기 — 팀플·업체 앱 공통 ── */
+(function(G){
+function st(t){var e=document.getElementById('sx-status')||document.getElementById('co-sched-st');if(e)e.textContent=t||'';}
+function canSx(){return !!(window.CU&&((typeof _tpA==='function'&&_tpA('sched'))||CU.role==='admin'));}
+function isTF(){return (window.TF_COMPANY||'teamflex')==='teamflex';}
+function dv(d){return (typeof _sxDateVal==='function')?_sxDateVal(d):new Date(d+'T00:00:00');}
+function dOf(v){return (typeof _sxCellDate==='function')?_sxCellDate(v):'';}
+async function weekRows(ws){var out=[],o=0;while(true){var q=await sbClient.from('weekly_schedules').select('*').eq('week_start',ws).order('id',{ascending:true}).range(o,o+999);if(q&&q.error)throw q.error;var d=(q&&q.data)||[];out=out.concat(d);if(d.length<1000)break;o+=1000;}return out;}
+G.down=function(){if(!canSx())return;st('엑셀 준비 중…');hcLoadXLSX(async function(ok){if(!ok){st('엑셀 모듈 로드 실패');return;}
+  try{var ws=window.SCHED_WK||(typeof findCurWeek==='function'?findCurWeek():'');var rows=await weekRows(ws);if(!rows.length){st('');if(!isTF()&&typeof coSchedTemplate==='function')return coSchedTemplate();alert('이 주차 스케줄 데이터가 없습니다.');return;}
+    var dates=Array.from(new Set(rows.map(function(r){return r.work_date;}))).sort();var M=G.model(rows,dates);var S=G.toSheet(M,dv);
+    var sh=XLSX.utils.aoa_to_sheet(S.aoa,{cellDates:true});sh['!merges']=S.merges;for(var c=2;c<2+dates.length;c++){var ad=XLSX.utils.encode_cell({r:0,c:c});if(sh[ad])sh[ad].z='m/d(aaa)';}
+    sh['!cols']=[{wch:12},{wch:12}].concat(dates.map(function(){return {wch:11};}));var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,sh,'스케줄');
+    XLSX.writeFile(wb,isTF()?((typeof _sxWeekLabel==='function'?_sxWeekLabel(ws):ws)+'_스케줄표.xlsx'):((window.TF_COMPANY||'')+'_스케줄_'+ws+'.xlsx'));
+    st('✅ 표 다운로드 ('+M.groups.length+'개 구분 · 셀 통합)');}catch(e){st('');alert('표 다운로드 오류: '+((e&&e.message)||e));}});};
+async function roster(){try{var q=await sbClient.from('drivers').select('name');var m={};((q&&q.data)||[]).forEach(function(d){if(d.name)m[String(d.name).trim()]=1;});return Object.keys(m).length?m:null;}catch(e){return null;}}
+G.up=function(file){if(!file||!canSx())return;st('엑셀 읽는 중…');hcLoadXLSX(async function(ok){if(!ok){st('엑셀 모듈 로드 실패');return;}
+  try{var wb=XLSX.read(new Uint8Array(await file.arrayBuffer()),{type:'array',cellDates:true});var sh=wb.Sheets[wb.SheetNames[0]];
+    var rows=XLSX.utils.sheet_to_json(sh,{header:1,raw:true,defval:null});if(!rows.length){alert('빈 파일입니다.');st('');return;}
+    var ws=window.SCHED_WK||(typeof findCurWeek==='function'?findCurWeek():'');
+    var cur=isTF()?await weekRows(ws):[];var known={},curB=null;
+    if(isTF()){curB={};var dts=Array.from(new Set(cur.map(function(r){return r.work_date;}))).sort();G.model(cur,dts).groups.forEach(function(g){known[g.label]=g.gl;known[g.gl.join(' ')]=g.gl;g.blocks.forEach(function(b){curB[b.label.toUpperCase()]=b;});});}
+    var P=G.parseSheet(rows,sh['!merges']||[],dOf,known);
+    if(!P.dates.length){alert('날짜 칸을 찾지 못했어요. 앱에서 받은 표를 그대로 써 주세요.');st('');return;}
+    if(P.errors.length){alert('⚠ 표를 읽을 수 없어요\n\n'+P.errors.slice(0,10).join('\n'));st('');return;}
+    var C=G.check(P,await roster(),curB);var un=Object.keys(C.unknown);
+    if(un.length){alert('⚠ 기사 명단에 없는 이름이 있어요 — 고친 뒤 다시 올려 주세요\n\n'+un.slice(0,15).map(function(n){return '· '+n+' ('+C.unknown[n].slice(0,3).join(', ')+(C.unknown[n].length>3?' 외 '+(C.unknown[n].length-3):'')+')';}).join('\n'));st('');return;}
+    var splits=[];P.groups.forEach(function(g){g.blocks.forEach(function(b){if(b.lines.length<2)return;var n=P.dates.filter(function(d){var v=b.cells[d];return v.some(function(x){return x!==v[0];});}).length;if(n)splits.push(b.label+' '+n+'일');});});
+    var msg='📤 스케줄 올리기\n\n구분선 '+P.groups.length+'개: '+P.groups.map(function(g){return g.label;}).join(' / ')+(splits.length?'\n🧩 나눔 인식: '+splits.join(', '):'');
+    if(C.half.length)msg+='\n\n⚠ 두 줄 중 한 줄만 비어 있어요: '+C.half.slice(0,8).join(', ')+(C.half.length>8?' 외 '+(C.half.length-8):'')+'\n(메타어드민에는 다른 줄 기사가 통으로 올라가요)';
+    if(isTF()){
+      var ops=G.planTF(cur,P);
+      if(ops.outside.length){alert('⚠ 지금 보고 있는 주('+ws+')가 아닌 날짜가 있어요: '+ops.outside.join(', ')+'\n해당 주로 이동한 뒤 올려 주세요.');st('');return;}
+      if(!ops.upd.length&&!ops.ins.length&&!ops.del.length){alert('바뀐 칸이 없어요 (지금 스케줄과 같아요).');st('');return;}
+      msg+='\n\n바뀌는 칸 '+ops.cells+'개 ('+Object.keys(ops.blocks).join(', ')+')'+(ops.grp.length?'\n📂 구분선 변경: '+ops.grp.join(' / '):'')+(ops.newBlk.length?'\n➕ 새 라우트: '+ops.newBlk.join(', '):'')+'\n\n파일에 없는 라우트·칸은 그대로 둬요. 올릴까요?';
+      if(!confirm(msg)){st('');return;}
+      var n=0,now=new Date().toISOString();
+      for(var i=0;i<ops.upd.length;i++){var u=ops.upd[i];u.set.synced_at=now;var r=await sbClient.from('weekly_schedules').update(u.set).eq('id',u.id);if(r&&r.error)throw r.error;n++;if(n%20===0)st('반영 중… '+n);}
+      if(ops.ins.length){var ri=await sbClient.from('weekly_schedules').insert(ops.ins.map(function(o){o.synced_at=now;return o;}));if(ri&&ri.error)throw ri.error;}
+      if(ops.del.length){var rd=await sbClient.from('weekly_schedules').delete().in('id',ops.del);if(rd&&rd.error)throw rd.error;}
+      st('✅ 표 반영 '+ops.cells+'칸');
+      try{if(typeof schedRefresh==='function')await schedRefresh();}catch(_r){}
+      try{if(window.tfFixRule)setTimeout(function(){tfFixRule.afterUpload(ws);},800);}catch(_fx){}
+    }else{
+      var ws2=Array.from(new Set(P.dates.map(function(d){return G.wkOf(d).s;})));
+      var ex=await sbClient.from('weekly_schedules').select('id,week_start,work_date,route,driver_name').in('week_start',ws2);if(ex&&ex.error)throw ex.error;
+      var pc=G.planCo(P,(ex&&ex.data)||[]);if(!pc.rows.length){alert('넣을 기사 배정이 없어요.');st('');return;}
+      if(pc.dup.length)msg+='\n\n⚠ 같은 라우트가 여러 구분선에 있어요: '+pc.dup.join(', ')+' (맨 아래 것만 남아요)';
+      msg+='\n\n'+pc.weeks.join(', ')+' 주 스케줄을 이 파일 내용으로 바꿀까요? ('+pc.rows.length+'칸 · 파일에 없는 칸은 지워져요)';
+      if(!confirm(msg)){st('');return;}
+      var now2=new Date().toISOString();
+      for(var k=0;k<pc.rows.length;k+=500){var rs=await sbClient.from('weekly_schedules').upsert(pc.rows.slice(k,k+500).map(function(o){o.synced_at=now2;return o;}),{onConflict:'week_start,work_date,route,driver_name'});if(rs&&rs.error)throw rs.error;st('넣는 중… '+Math.min(pc.rows.length,k+500)+'/'+pc.rows.length);}
+      for(var j=0;j<pc.del.length;j+=200){var dr=await sbClient.from('weekly_schedules').delete().in('id',pc.del.slice(j,j+200));if(dr&&dr.error)throw dr.error;}
+      st('✅ '+pc.rows.length+'칸 넣음'+(pc.del.length?' · '+pc.del.length+'칸 지움':''));
+      try{window.SCHED_WK=pc.weeks[0];await schedRefresh();var _mc=document.getElementById('mc');if(_mc&&(CUR_TAB==='fs'||CUR_TAB==='as')){_mc.innerHTML=pgFullSched();requestAnimationFrame(function(){try{initSchedScrollSync();}catch(e){}});}}catch(_re){location.reload();}
+    }
+  }catch(e){st('');alert('표 올리기 오류: '+((e&&e.message)||e));}});};
+/* 기존 버튼이 새 방식으로 동작하게 연결 (예전 함수는 _old로 보관) */
+function bind(){try{if(!window._s69old)window._s69old={d:window.schedDownloadTable,u:window.schedUploadTable,cd:window.coSchedDownload,cu:window.coSchedUpload};
+  window.schedDownloadTable=G.down;window.schedUploadTable=G.up;if(typeof window.coSchedDownload==='function')window.coSchedDownload=G.down;if(typeof window.coSchedUpload==='function')window.coSchedUpload=G.up;}catch(e){}}
+bind();setTimeout(bind,0);window.addEventListener('load',bind);document.addEventListener('DOMContentLoaded',bind);
+window.addEventListener('resize',function(){clearTimeout(window._s69rt);window._s69rt=setTimeout(function(){window._s69fit&&window._s69fit();},150);});
+/* 앱 화면: 나눈 라우트 두 줄 높이 = 일반 한 줄 */
+window._s69fit=function(){try{document.querySelectorAll('#sched-inner table.ft').forEach(function(t){var h=0;var trs=t.querySelectorAll('tbody tr');for(var i=0;i<trs.length;i++){if(!trs[i].classList.contains('s69sub')){h=trs[i].getBoundingClientRect().height;if(h)break;}}
+  if(!h)h=40;t.querySelectorAll('tr.s69sub').forEach(function(tr){tr.style.height=(h/2)+'px';Array.prototype.forEach.call(tr.children,function(td){if(!td.hasAttribute('rowspan'))td.style.height=(h/2)+'px';});});});}catch(e){}};
+})(window.tfGrid);
 
 </script>
 </body></html>
