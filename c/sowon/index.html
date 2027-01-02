@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ko"><head><script>/* [co-shim] 업체 앱 사본 (sowon) — 원본 v1072 / 9545ae04 */(function(){var CO='sowon',P='co.'+CO+':';window.TF_COMPANY=CO;window.__QO={url:'https://czpinyfirgvkhdfnvkls.supabase.co',key:'sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN'};window.TF_CO_BUILD='sowon/v1072/9545ae04';
+<!DOCTYPE html><html lang="ko"><head><script>/* [co-shim] 업체 앱 사본 (sowon) — 원본 v1073 / 827b6317 */(function(){var CO='sowon',P='co.'+CO+':';window.TF_COMPANY=CO;window.__QO={url:'https://czpinyfirgvkhdfnvkls.supabase.co',key:'sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN'};window.TF_CO_BUILD='sowon/v1073/827b6317';
 try{var raw=window.localStorage;var keys=function(){var a=[];for(var i=0;i<raw.length;i++){var k=raw.key(i);if(k&&k.indexOf(P)===0)a.push(k);}return a;};
 var W={getItem:function(k){return raw.getItem(P+k);},setItem:function(k,v){return raw.setItem(P+k,String(v));},removeItem:function(k){return raw.removeItem(P+k);},clear:function(){keys().forEach(function(k){raw.removeItem(k);});},key:function(n){var a=keys();return n<a.length?a[n].slice(P.length):null;}};
 Object.defineProperty(W,'length',{get:function(){return keys().length;}});Object.defineProperty(window,'localStorage',{configurable:true,get:function(){return W;}});window.__CO_LS_OK=(window.localStorage===W);}catch(e){window.__CO_LS_OK=false;}
@@ -1518,7 +1518,7 @@ function _tfAskMaster(after){
 /* 자동로그인 된 폰 → 저장된 정보로 출입증 받기 (받기 전까지 서버 요청은 잠깐 대기) */
 var _tfBindRetry=0;
 /* [v991] 앱 버전 보고: 누가 아직 예전 버전을 쓰는지 서버에서 확인 → 모두 새 버전일 때만 잠금을 다시 켬 */
-var TF_APPV='v1072';
+var TF_APPV='v1073';
 /* [v992] 화면 위 이름 아래 줄에 버전 표시 (예: 관리자 · v992) */
 setInterval(function(){try{var h=document.getElementById('har');if(h&&!document.getElementById('tf-ver-tag')){var t=document.createElement('span');t.id='tf-ver-tag';t.textContent=TF_APPV;t.style.cssText='display:inline-block;margin-left:5px;font-size:10px;font-weight:800;opacity:.55;vertical-align:middle;white-space:nowrap';h.appendChild(t);}}catch(e){}},1500);
 function _tfReportVer(){try{if(!window.CU||!CU.name||!sbClient)return;var k='appver:'+CU.name;var v=JSON.stringify({v:TF_APPV,at:new Date().toISOString(),bound:!!(_tfBindSt&&_tfBindSt.ok),role:CU.role||''});
@@ -25760,7 +25760,7 @@ document.addEventListener('DOMContentLoaded',wrap);setTimeout(wrap,1500);
 window._coApprovers=async function(fallback){try{var r=await sbClient.from('drivers').select('name,role,status').in('role',['leader','admin']);var s={};(r.data||[]).forEach(function(d){if(d.name&&d.status!=='rejected')s[d.name]=1;});var a=Object.keys(s);return a.length?a:(fallback||[]);}catch(e){return fallback||[];}};
 })();
 </script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='253c7a2f49';
+window.__TFB='123bad8308';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
@@ -26799,6 +26799,120 @@ window._s74align=al;
 var f0=window._s69fit;window._s69fit=function(){try{f0&&f0.apply(this,arguments);}catch(e){}al();setTimeout(al,250);};
 window.addEventListener('resize',function(){clearTimeout(window._s74t);window._s74t=setTimeout(al,120);});
 try{document.fonts&&document.fonts.ready&&document.fonts.ready.then(al);}catch(e){}
+})();
+</script>
+<script>/*[s76] 감지 제외 인원 — '오배송 감지 설정' 창의 세 번째 탭 (팀플·업체 공통, 업체별 저장)
+  app_settings.teams_ignore_senders  = {list:[{n,m,in,r2}], allow:[{n,m}], at, by}   ← 앱에서 저장
+  app_settings.teams_recent_senders  = {at, s:{이름:{c,p,t,e}}}                       ← 서버가 기록
+  app_settings.teams_ignore_log      = {at, l:[...]}                                   ← 서버가 기록
+  서버는 1분마다 목록을 다시 읽어요. */
+(function(){
+var K='teams_ignore_senders';
+var S={d:{list:[],allow:[]},rec:{},log:[],loaded:false,busy:false};
+function isCo(){return !!(window.TF_COMPANY&&window.TF_COMPANY!=='teamflex');}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function norm(s){return String(s||'').replace(/\s+/g,'').toLowerCase();}
+function inL(a,n){return (a||[]).some(function(x){return norm(x.n)===norm(n);});}
+function pj(v){try{return typeof v==='string'?JSON.parse(v):(v||null);}catch(e){return null;}}
+function toast(m,ok){try{if(typeof showToast==='function')showToast(m,ok!==false);else alert(m);}catch(e){}}
+async function load(){
+  try{var r=await sbClient.from('app_settings').select('key,value').in('key',[K,'teams_recent_senders','teams_ignore_log']);
+    (r&&r.data||[]).forEach(function(x){var v=pj(x.value);if(!v)return;
+      if(x.key===K&&Array.isArray(v.list))S.d={list:v.list.filter(function(o){return o&&o.n;}),allow:(v.allow||[]).filter(function(o){return o&&o.n;}),at:v.at,by:v.by};
+      if(x.key==='teams_recent_senders')S.rec=v.s||{};
+      if(x.key==='teams_ignore_log')S.log=v.l||[];});
+    S.loaded=true;}catch(e){S.err=String(e&&e.message||e);}
+}
+async function save(msg){
+  if(S.busy)return;S.busy=true;
+  try{var v={list:S.d.list,allow:S.d.allow||[],at:new Date().toISOString(),by:(window.CU&&CU.name)||''};
+    var r=await sbClient.from('app_settings').upsert({key:K,value:JSON.stringify(v)},{onConflict:'key'});
+    if(r&&r.error)throw r.error;
+    toast('✅ '+(msg||'저장됨')+' · 1분 안에 반영',true);
+  }catch(e){toast('저장 실패: '+(e&&e.message||e),false);await load();}
+  S.busy=false;render();
+}
+function row(x,i,key){
+  var sc=key==='list'?('<span class="s76tg '+(+x.in!==0?'on':'off')+'" onclick="_s76.tg('+i+',\'in\')">인입</span><span class="s76tg '+(+x.r2!==0?'on':'off')+'" onclick="_s76.tg('+i+',\'r2\')">2회전</span>'):'<span class="s76tg ok">인입으로 받기</span>';
+  return '<div class="s76row"><div style="min-width:0"><div class="s76nm">'+esc(x.n)+'</div>'+(x.m?'<div class="s76mm">'+esc(x.m)+'</div>':'')+'</div><div class="s76sc">'+sc+'</div><button class="s76x" onclick="_s76.del(\''+key+'\','+i+')">✕</button></div>';
+}
+function render(){
+  var b=document.getElementById('mdtab-ex-body');if(!b)return;
+  if(!S.loaded){b.innerHTML='<div style="font-size:12px;color:#9e9e9e;padding:10px">불러오는 중…'+(S.err?'<br>⚠ '+esc(S.err):'')+'</div>';return;}
+  var co=isCo(),d=S.d,h='';
+  if(!co){
+    h+='<div style="font-size:11px;color:#9e9e9e;margin-bottom:12px;line-height:1.5">여기 있는 사람이 팀즈에 올린 글은 <b>인입·2회전으로 감지하지 않아요</b>. 팀즈 표시 이름 전체가 같을 때만 빠져요(띄어쓰기·대소문자 무시).</div>';
+    h+='<div class="s76card"><div class="s76ct">🙈 감지 제외 인원 <span class="s76chip">'+d.list.length+'명</span></div>'+(d.list.length?d.list.map(function(x,i){return row(x,i,'list');}).join(''):'<div class="s76mm">없음</div>')+'</div>';
+  }else{
+    h+='<div class="s76rule">📌 <b>기본 규칙</b> · 쿠팡 직원(팀즈 이름에 <b>[ISN]</b>)·자동 안내 글만 인입으로 받아요. 대표·관리자·총괄·팀장 등 <b>우리 업체 사람 글은 자동으로 빠져요</b>. 아래는 규칙에서 벗어나는 사람만 넣으면 돼요.</div>';
+    h+='<div class="s76card"><div class="s76ct">🙈 추가로 뺄 사람 <span class="s76chip">'+d.list.length+'명</span></div>'+(d.list.length?d.list.map(function(x,i){return row(x,i,'list');}).join(''):'<div class="s76mm">없음 — [ISN] 표시가 있어도 빼고 싶은 사람</div>')+'</div>';
+    h+='<div class="s76card"><div class="s76ct">✅ 예외로 받을 사람 <span class="s76chip">'+(d.allow||[]).length+'명</span></div>'+((d.allow||[]).length?d.allow.map(function(x,i){return row(x,i,'allow');}).join(''):'<div class="s76mm">없음</div>')+'<div class="s76mm" style="margin-top:4px">[ISN] 표시는 없지만 쿠팡 직원이라 꼭 받아야 하는 사람</div></div>';
+  }
+  var now=Date.now()/1000,rec=Object.keys(S.rec||{}).map(function(n){var o=S.rec[n]||{};return {n:n,c:o.c||0,p:o.p||'',t:o.t||'',e:o.e||0};}).filter(function(o){return !o.e||now-o.e<3*86400;}).sort(function(a,b){return b.e-a.e;}).slice(0,15);
+  h+='<div class="s76card"><div class="s76ct">👀 최근 팀즈에 글 올린 사람 <span class="s76chip">최근 3일</span></div>';
+  if(!rec.length)h+='<div class="s76mm">아직 기록이 없어요. 팀즈에 감지 키워드가 들어간 글이 올라오면 여기에 쌓여요.</div>';
+  rec.forEach(function(r,i){
+    var ex=inL(d.list,r.n),al=co&&inL(d.allow,r.n),auto=co&&!/\[ISN/i.test(r.n)&&!/workflow|power automate|bot/i.test(r.n),btn;
+    if(ex)btn='<span class="s76done">제외 중</span>';else if(al)btn='<span class="s76done">받는 중</span>';
+    else if(co&&auto)btn='<span class="s76done" style="margin-right:6px">자동 제외</span><button class="s76add g" onclick="_s76.addR('+i+',\'allow\')">＋ 받기</button>';
+    else btn='<button class="s76add" onclick="_s76.addR('+i+',\'list\')">＋ 제외</button>';
+    h+='<div class="s76rc"><div style="min-width:0;flex:1"><div class="s76nm">'+esc(r.n)+' <span class="s76chip">'+r.c+'건</span></div><div class="s76pv">'+(r.t?esc(r.t)+' · ':'')+'"'+esc(r.p)+'"</div></div><div style="flex:none;display:flex;align-items:center">'+btn+'</div></div>';
+  });
+  S._rec=rec;
+  h+='<div class="s76in"><input id="s76n" placeholder="팀즈 표시 이름 직접 입력"><input id="s76m" placeholder="메모 (예: 김승태 팀장)"><button onclick="_s76.addM()">추가</button></div></div>';
+  h+='<div class="s76card"><div class="s76ct">🧾 최근 제외된 글 <span class="s76chip">확인용</span></div>'+((S.log||[]).length?'<div class="s76lg">'+S.log.slice(0,10).map(function(l){return '<div>'+esc(l)+'</div>';}).join('')+'</div>':'<div class="s76mm">아직 없어요</div>')+'</div>';
+  if(d.at)h+='<div class="s76mm" style="text-align:right">마지막 저장 '+esc(String(d.at).slice(0,16).replace('T',' '))+(d.by?' · '+esc(d.by):'')+'</div>';
+  b.innerHTML=h;
+}
+window._s76={
+  tg:function(i,k){var x=S.d.list[i];if(!x)return;var on=+x[k]!==0;x[k]=on?0:1;if(+x.in===0&&+x.r2===0){x[k]=1;alert('둘 다 끄면 제외할 게 없어요. 빼려면 ✕ 를 눌러 주세요.');return;}save(x.n+' '+(k==='in'?'인입':'2회전')+(on?' 감지함':' 제외'));},
+  del:function(key,i){var a=S.d[key]||[];var x=a[i];if(!x)return;if(!confirm('"'+x.n+'" 을(를) 목록에서 뺄까요?'))return;a.splice(i,1);save(x.n+' 뺌');},
+  addR:function(i,key){var r=(S._rec||[])[i];if(!r)return;S.d[key]=S.d[key]||[];if(inL(S.d[key],r.n))return;S.d[key].push(key==='list'?{n:r.n,m:'',in:1,r2:1}:{n:r.n,m:''});save(r.n+(key==='list'?' 제외':' 받기'));},
+  addM:function(){var n=(document.getElementById('s76n')||{}).value||'',m=(document.getElementById('s76m')||{}).value||'';n=n.trim();m=m.trim();if(!n){toast('팀즈 표시 이름을 넣어 주세요',false);return;}if(inL(S.d.list,n)){toast('이미 있어요',false);return;}S.d.list.push({n:n,m:m,in:1,r2:1});save(n+' 제외');},
+  reload:async function(){await load();render();}
+};
+function ensure(){
+  var kwBtn=document.getElementById('mdtab-kw'),kwBody=document.getElementById('mdtab-kw-body');
+  if(!kwBtn||!kwBody)return false;
+  if(!document.getElementById('mdtab-ex')){
+    var bt=document.createElement('button');bt.id='mdtab-ex';bt.innerHTML='&#x1F648; 감지 제외';bt.setAttribute('style',kwBtn.getAttribute('style')||'');
+    bt.style.background='transparent';bt.style.color='#888';bt.style.fontWeight='600';bt.onclick=function(){mdKwTab('ex');};
+    kwBtn.parentNode.appendChild(bt);
+    var bd=document.createElement('div');bd.id='mdtab-ex-body';bd.style.display='none';kwBody.parentNode.insertBefore(bd,kwBody.nextSibling);
+  }
+  return true;
+}
+function setBtn(el,on){if(!el)return;el.style.background=on?'#1565c0':'transparent';el.style.color=on?'#fff':'#888';el.style.fontWeight=on?'700':'600';}
+function hook(){
+  if(typeof window.mdKwTab!=='function'||window.mdKwTab._s76)return false;
+  var o=window.mdKwTab;
+  var f=function(tab){ensure();var exB=document.getElementById('mdtab-ex-body'),exT=document.getElementById('mdtab-ex');
+    if(tab==='ex'){var cb=document.getElementById('mdtab-chat-body'),kb=document.getElementById('mdtab-kw-body');if(cb)cb.style.display='none';if(kb)kb.style.display='none';if(exB)exB.style.display='';
+      setBtn(document.getElementById('mdtab-chat'),false);setBtn(document.getElementById('mdtab-kw'),false);setBtn(exT,true);render();load().then(render);return;}
+    if(exB)exB.style.display='none';setBtn(exT,false);return o.apply(this,arguments);};
+  f._s76=1;window.mdKwTab=f;
+  var op=window.openMdKwPopup;
+  if(typeof op==='function'&&!op._s76){var g=async function(){var r=op.apply(this,arguments);try{await r;}catch(e){}ensure();return r;};g._s76=1;window.openMdKwPopup=g;}
+  return true;
+}
+if(!hook()){var n=0,t=setInterval(function(){if(hook()||++n>40)clearInterval(t);},250);}
+try{var st=document.createElement('style');st.textContent=
+'.s76card{background:#fafafa;border:1px solid #eee;border-radius:12px;padding:12px;margin-bottom:12px}'+
+'.s76ct{font-size:13px;font-weight:800;margin-bottom:8px;display:flex;align-items:center;gap:6px}'+
+'.s76row{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #e6e9ef;border-radius:10px;padding:8px 10px;margin-bottom:6px}'+
+'.s76nm{font-size:13px;font-weight:800;word-break:break-all}.s76mm{font-size:11px;color:#78909c}'+
+'.s76sc{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}'+
+'.s76tg{font-size:10px;font-weight:800;border-radius:6px;padding:2px 6px;cursor:pointer;border:1px solid}.s76tg.on{background:#e3f2fd;color:#1565c0;border-color:#90caf9}.s76tg.off{background:#fff;color:#b0bec5;border-color:#eceff1;text-decoration:line-through}.s76tg.ok{background:#e8f5e9;color:#2e7d32;border-color:#a5d6a7;cursor:default}'+
+'.s76x{border:0;background:#ffebee;color:#c62828;border-radius:7px;width:26px;height:26px;font-weight:900;cursor:pointer;flex:none}'+
+'.s76rc{display:flex;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px dashed #eceff1}.s76rc:last-of-type{border-bottom:0}'+
+'.s76pv{font-size:11px;color:#90a4ae;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+'.s76add{border:0;border-radius:8px;padding:6px 10px;font-size:11.5px;font-weight:800;cursor:pointer;background:#c62828;color:#fff}.s76add.g{background:#2e7d32}'+
+'.s76done{font-size:11px;color:#9e9e9e;font-weight:700}'+
+'.s76in{display:flex;gap:6px;margin-top:8px}.s76in input{flex:1;min-width:0;border:1.5px solid #e0e0e0;border-radius:8px;padding:8px 10px;font-size:13px}.s76in input#s76m{max-width:40%}.s76in button{border:0;border-radius:8px;padding:0 14px;font-weight:800;color:#fff;background:#c62828;cursor:pointer;flex:none}'+
+'.s76rule{background:#fff8e1;border:1px solid #ffe082;border-radius:10px;padding:10px;font-size:12px;line-height:1.55;margin-bottom:12px}'+
+'.s76lg{font-size:11.5px;line-height:1.55;background:#fff;border:1px solid #eceff1;border-radius:10px;padding:8px 10px}.s76lg div{padding:3px 0;border-bottom:1px solid #f5f5f5}.s76lg div:last-child{border:0}'+
+'.s76chip{display:inline-block;font-size:10px;font-weight:800;border-radius:6px;padding:1px 6px;background:#eceff1;color:#546e7a}';
+document.head.appendChild(st);}catch(e){}
 })();
 </script>
 </body></html>
