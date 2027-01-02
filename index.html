@@ -1484,7 +1484,7 @@ function _tfAskMaster(after){
 /* 자동로그인 된 폰 → 저장된 정보로 출입증 받기 (받기 전까지 서버 요청은 잠깐 대기) */
 var _tfBindRetry=0;
 /* [v991] 앱 버전 보고: 누가 아직 예전 버전을 쓰는지 서버에서 확인 → 모두 새 버전일 때만 잠금을 다시 켬 */
-var TF_APPV='v1067';
+var TF_APPV='v1068';
 /* [v992] 화면 위 이름 아래 줄에 버전 표시 (예: 관리자 · v992) */
 setInterval(function(){try{var h=document.getElementById('har');if(h&&!document.getElementById('tf-ver-tag')){var t=document.createElement('span');t.id='tf-ver-tag';t.textContent=TF_APPV;t.style.cssText='display:inline-block;margin-left:5px;font-size:10px;font-weight:800;opacity:.55;vertical-align:middle;white-space:nowrap';h.appendChild(t);}}catch(e){}},1500);
 function _tfReportVer(){try{if(!window.CU||!CU.name||!sbClient)return;var k='appver:'+CU.name;var v=JSON.stringify({v:TF_APPV,at:new Date().toISOString(),bound:!!(_tfBindSt&&_tfBindSt.ok),role:CU.role||''});
@@ -25467,7 +25467,7 @@ h+=step('✅','기사가 열어서 확인',o&&o.at?hm(o.at):'아직 안 봄',!!(
 })();
 </script>
 <script>/* [s03] 빈칸 수정 */</script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='dfe776260e';
+window.__TFB='fb3b039112';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
@@ -26268,6 +26268,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 </script>
 <style>/*[s69]*/.s69lb{font-style:normal;display:inline-block;margin-left:3px;background:#1d4ed8;color:#fff;border-radius:4px;padding:0 4px;font-size:9px;font-weight:800;line-height:1.35;vertical-align:1px;letter-spacing:0}#sched-inner table.ft tr.s69sub>td{padding-top:0!important;padding-bottom:0!important;line-height:1.05}#sched-inner table.ft tr.s69sub>td.rtd{border-left:3px solid #2563eb}</style>
+<style>/*[s71]*/#sched-inner table.ft tr.s69sub>td.dname{position:relative;white-space:nowrap;vertical-align:middle}tr.s69sub>td.dname.ldsp>.ldph{display:none!important}tr.s69sub>td.dname .ldin,tr.s69sub>td.dname.ldsp>.ldin{position:static!important;display:inline-flex!important;flex-direction:column;align-items:center;justify-content:center;min-height:0!important;height:auto;padding:1px 6px 2px!important;margin:0 auto;border-radius:5px;font-size:11px!important;line-height:11px!important;vertical-align:middle;max-width:100%;box-sizing:border-box}tr.s69sub>td.dname .ldin .ldb{margin:0!important;line-height:7px!important;display:block}tr.s69sub>td.dname .ldin .ldb .ldg{font-size:5.6px!important;line-height:7px!important;padding:0 3px!important;letter-spacing:.2px!important;border-radius:2px}tr.s69sub>td.dname .ldin~i.s69lb{margin-left:2px;vertical-align:middle}@media (max-width:820px){tr.s69sub>td.dname .ldin,tr.s69sub>td.dname.ldsp>.ldin{flex-direction:row;padding:0 4px 1px!important;font-size:10px!important;line-height:12px!important;border-radius:4px}tr.s69sub>td.dname .ldin .ldb{display:none!important}tr.s69sub>td.dname{text-overflow:clip!important;overflow:visible!important}tr.s69sub>td.dname .ldin{padding:0 3px 1px!important;max-width:calc(100% - 4px)}tr.s69sub>td.dname .ldin~i.s69lb{position:relative;top:-4px;margin-left:-3px;font-size:7px;padding:0 2px;line-height:1.25;z-index:2}}</style>
 <script>/*[s69] 스케줄 표 셀 통합*/
 /* [s69] 스케줄 표 — 셀 통합 방식 (모든 앱 공통) : 표 다운로드 / 표 올리기 */
 (function(){
