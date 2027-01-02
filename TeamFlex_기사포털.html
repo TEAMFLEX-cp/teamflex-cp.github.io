@@ -1484,7 +1484,7 @@ function _tfAskMaster(after){
 /* 자동로그인 된 폰 → 저장된 정보로 출입증 받기 (받기 전까지 서버 요청은 잠깐 대기) */
 var _tfBindRetry=0;
 /* [v991] 앱 버전 보고: 누가 아직 예전 버전을 쓰는지 서버에서 확인 → 모두 새 버전일 때만 잠금을 다시 켬 */
-var TF_APPV='v1070';
+var TF_APPV='v1071';
 /* [v992] 화면 위 이름 아래 줄에 버전 표시 (예: 관리자 · v992) */
 setInterval(function(){try{var h=document.getElementById('har');if(h&&!document.getElementById('tf-ver-tag')){var t=document.createElement('span');t.id='tf-ver-tag';t.textContent=TF_APPV;t.style.cssText='display:inline-block;margin-left:5px;font-size:10px;font-weight:800;opacity:.55;vertical-align:middle;white-space:nowrap';h.appendChild(t);}}catch(e){}},1500);
 function _tfReportVer(){try{if(!window.CU||!CU.name||!sbClient)return;var k='appver:'+CU.name;var v=JSON.stringify({v:TF_APPV,at:new Date().toISOString(),bound:!!(_tfBindSt&&_tfBindSt.ok),role:CU.role||''});
@@ -25467,7 +25467,7 @@ h+=step('✅','기사가 열어서 확인',o&&o.at?hm(o.at):'아직 안 봄',!!(
 })();
 </script>
 <script>/* [s03] 빈칸 수정 */</script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='6e1725d16a';
+window.__TFB='4fae09b28b';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
@@ -26484,5 +26484,28 @@ window._s69fit=function(){try{document.querySelectorAll('#sched-inner table.ft')
   if(!h)h=40;t.querySelectorAll('tr.s69sub').forEach(function(tr){tr.style.height=(h/2)+'px';Array.prototype.forEach.call(tr.children,function(td){if(!td.hasAttribute('rowspan'))td.style.height=(h/2)+'px';});});});}catch(e){}};
 })(window.tfGrid);
 /*[s70]*/
+</script>
+<style>/*[s74]*/tr.s69sub>td.dname>i.s69lb.s74a{position:absolute!important;top:50%!important;transform:translateY(-50%);margin:0!important} @media (max-width:820px){tr.s69sub>td.dname:not([rowspan]) .ldin,tr.s69sub>td.dname:not([rowspan]).ldsp>.ldin{max-width:100%!important;padding-left:3px!important;padding-right:3px!important}} </style><script>/*[s74] 나눈 줄 A·B 뱃지 세로 줄 맞춤 — 같은 날짜 칸에서 가장 긴 이름 바로 옆 같은 위치에*/
+(function(){
+function al(){try{
+  var tds=[].slice.call(document.querySelectorAll('tr.s69sub>td.dname:not([rowspan])'));if(!tds.length)return;
+  var info=[],grp={};
+  tds.forEach(function(td){var b=td.querySelector('i.s69lb');if(!b)return;b.classList.remove('s74a');td.style.paddingRight='';b.style.left='';
+    var r=document.createRange();r.setStart(td,0);r.setEndBefore(b);var nw=r.getBoundingClientRect().width;
+    var tb=td.closest('table');var k=(tb?(tb._s74id||(tb._s74id=Math.random())):0)+'|'+Math.round(td.getBoundingClientRect().left);
+    var it={td:td,b:b,nw:nw,k:k};info.push(it);(grp[k]=grp[k]||[]).push(it);});
+  info.forEach(function(it){var mx=0;grp[it.k].forEach(function(o){if(o.nw>mx)mx=o.nw;});it.mx=mx;});
+  Object.keys(grp).forEach(function(k){var g=grp[k];var mx=g[0].mx;var need=false;
+    g.forEach(function(it){var cw=it.td.clientWidth,bw=it.b.offsetWidth;if(cw/2+mx/2+3+bw>cw-1)need=true;});
+    g.forEach(function(it){var td=it.td,b=it.b,cw=td.clientWidth,bw=b.offsetWidth;var pl=parseFloat(getComputedStyle(td).paddingLeft)||0,pr=parseFloat(getComputedStyle(td).paddingRight)||0;
+      if(need){pr=bw+4;td.style.paddingRight=pr+'px';}
+      var c=(pl+cw-pr)/2;var left=Math.min(c+mx/2+3,cw-bw-1);
+      b.classList.add('s74a');b.style.left=Math.max(0,Math.round(left))+'px';});});
+}catch(e){}}
+window._s74align=al;
+var f0=window._s69fit;window._s69fit=function(){try{f0&&f0.apply(this,arguments);}catch(e){}al();setTimeout(al,250);};
+window.addEventListener('resize',function(){clearTimeout(window._s74t);window._s74t=setTimeout(al,120);});
+try{document.fonts&&document.fonts.ready&&document.fonts.ready.then(al);}catch(e){}
+})();
 </script>
 </body></html>
