@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ko"><head><script>/* [co-shim] 업체 앱 사본 (sowon) — 원본 v1069 / d94a99b1 */(function(){var CO='sowon',P='co.'+CO+':';window.TF_COMPANY=CO;window.__QO={url:'https://czpinyfirgvkhdfnvkls.supabase.co',key:'sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN'};window.TF_CO_BUILD='sowon/v1069/d94a99b1';
+<!DOCTYPE html><html lang="ko"><head><script>/* [co-shim] 업체 앱 사본 (sowon) — 원본 v1070 / ca0529fd */(function(){var CO='sowon',P='co.'+CO+':';window.TF_COMPANY=CO;window.__QO={url:'https://czpinyfirgvkhdfnvkls.supabase.co',key:'sb_publishable_pRqR_NjX5quStpY26IjHfw_YQAhtwoN'};window.TF_CO_BUILD='sowon/v1070/ca0529fd';
 try{var raw=window.localStorage;var keys=function(){var a=[];for(var i=0;i<raw.length;i++){var k=raw.key(i);if(k&&k.indexOf(P)===0)a.push(k);}return a;};
 var W={getItem:function(k){return raw.getItem(P+k);},setItem:function(k,v){return raw.setItem(P+k,String(v));},removeItem:function(k){return raw.removeItem(P+k);},clear:function(){keys().forEach(function(k){raw.removeItem(k);});},key:function(n){var a=keys();return n<a.length?a[n].slice(P.length):null;}};
 Object.defineProperty(W,'length',{get:function(){return keys().length;}});Object.defineProperty(window,'localStorage',{configurable:true,get:function(){return W;}});window.__CO_LS_OK=(window.localStorage===W);}catch(e){window.__CO_LS_OK=false;}
@@ -1518,7 +1518,7 @@ function _tfAskMaster(after){
 /* 자동로그인 된 폰 → 저장된 정보로 출입증 받기 (받기 전까지 서버 요청은 잠깐 대기) */
 var _tfBindRetry=0;
 /* [v991] 앱 버전 보고: 누가 아직 예전 버전을 쓰는지 서버에서 확인 → 모두 새 버전일 때만 잠금을 다시 켬 */
-var TF_APPV='v1069';
+var TF_APPV='v1070';
 /* [v992] 화면 위 이름 아래 줄에 버전 표시 (예: 관리자 · v992) */
 setInterval(function(){try{var h=document.getElementById('har');if(h&&!document.getElementById('tf-ver-tag')){var t=document.createElement('span');t.id='tf-ver-tag';t.textContent=TF_APPV;t.style.cssText='display:inline-block;margin-left:5px;font-size:10px;font-weight:800;opacity:.55;vertical-align:middle;white-space:nowrap';h.appendChild(t);}}catch(e){}},1500);
 function _tfReportVer(){try{if(!window.CU||!CU.name||!sbClient)return;var k='appver:'+CU.name;var v=JSON.stringify({v:TF_APPV,at:new Date().toISOString(),bound:!!(_tfBindSt&&_tfBindSt.ok),role:CU.role||''});
@@ -10089,7 +10089,7 @@ function pgFullSched(){
           var lStyle=isLead?(' style="'+_ldCellStyle(cellGC)+'"'):'';
           var _ldsp=(isLead&&spanVal>1&&ddisp.indexOf('class="ldin"')>=0);   // [v954] 병합칸 조장급 박스 → 칸 높이만큼 크게
           var _rawRt=rtObj._raw||route,_raRt=(rtObj._raw?(rtObj._si===0?rtObj._raw:''):route);
-          cells+='<td class="dname'+(tdCC?' '+tdCC:'')+newCls+(_ldsp?' ldsp':'')+'"'+lStyle+rowspanAttr+(window.tfSreq?tfSreq.cell(SCHED_WK,lk,_rawRt,dt,dBase,null):'')+'>'+newBadge+(_ldsp?'<span class="ldph">'+dBase+'</span>':'')+ddisp+((_s69s&&dBase&&!(spanVal>1))?'<i class="s69lb">'+(/^\d{3,4}[A-Z]+$/.test(String(rtObj._raw).replace(/\s+/g,''))?String(route).slice(-1):String(route))+'</i>':'')+(_raRt?_raHtml(dt,_raRt):'')+'</td>';   /*[s69] 나눈 날: 이름 뒤 A·B 뱃지*/
+          cells+='<td class="dname'+(tdCC?' '+tdCC:'')+newCls+(_ldsp?' ldsp':'')+'"'+lStyle+rowspanAttr+(window.tfSreq?tfSreq.cell(SCHED_WK,lk,_rawRt,dt,dBase,null):'')+'>'+newBadge+(_ldsp?'<span class="ldph">'+dBase+'</span>':'')+ddisp+((_s69s&&dBase&&!(spanVal>1))?'<i class="s69lb">'+(/[A-Z]$/.test(String(route).replace(/\s*\(.*\)\s*$/,''))?String(route).replace(/\s*\(.*\)\s*$/,'').slice(-1):String(route))/*[s73]*/+'</i>':'')+(_raRt?_raHtml(dt,_raRt):'')+'</td>';   /*[s69] 나눈 날: 이름 뒤 A·B 뱃지*/
         }
       }
       rows+='<tr'+(_s69s?' class="s69sub"':'')+'>'+routeCell+cells+'</tr>';
@@ -25760,7 +25760,7 @@ document.addEventListener('DOMContentLoaded',wrap);setTimeout(wrap,1500);
 window._coApprovers=async function(fallback){try{var r=await sbClient.from('drivers').select('name,role,status').in('role',['leader','admin']);var s={};(r.data||[]).forEach(function(d){if(d.name&&d.status!=='rejected')s[d.name]=1;});var a=Object.keys(s);return a.length?a:(fallback||[]);}catch(e){return fallback||[];}};
 })();
 </script><script>/* [s01] 스케줄 도구 · 수량 요청 글 · 새 버전 자동 적용 */
-window.__TFB='db2eba34e0';
+window.__TFB='7d382045b0';
 (function(){
 function D(x){return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);}
 function sb(){return window.sbClient;}
@@ -26561,7 +26561,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 </script>
 <style>/*[s69]*/.s69lb{font-style:normal;display:inline-block;margin-left:3px;background:#1d4ed8;color:#fff;border-radius:4px;padding:0 4px;font-size:9px;font-weight:800;line-height:1.35;vertical-align:1px;letter-spacing:0}#sched-inner table.ft tr.s69sub>td{padding-top:0!important;padding-bottom:0!important;line-height:1.05}#sched-inner table.ft tr.s69sub>td.rtd{border-left:3px solid #2563eb}</style>
-<style>/*[s71][s72]*/#sched-inner table.ft tr.s69sub>td.dname{position:relative;white-space:nowrap;vertical-align:middle} tr.s69sub>td.dname:not([rowspan]).ldsp>.ldph{display:none!important} tr.s69sub>td.dname:not([rowspan]) .ldin,tr.s69sub>td.dname:not([rowspan]).ldsp>.ldin{position:static!important;display:inline-flex!important;flex-direction:column;align-items:center;justify-content:center;min-height:0!important;height:auto;padding:2px 7px 4px!important;margin:1px auto;border-radius:6px;font-size:13px!important;line-height:14px!important;vertical-align:middle;max-width:100%;box-sizing:border-box} tr.s69sub>td.dname:not([rowspan]) .ldin .ldb{margin:1px 0 0!important;line-height:9px!important;display:block} tr.s69sub>td.dname:not([rowspan]) .ldin .ldb .ldg{font-size:7px!important;line-height:9px!important;padding:0 4px!important;letter-spacing:.2px!important;border-radius:3px} tr.s69sub>td.dname:not([rowspan]) .ldin~i.s69lb{margin-left:3px;vertical-align:middle} @media (max-width:820px){ tr.s69sub>td.dname:not([rowspan]) .ldin,tr.s69sub>td.dname:not([rowspan]).ldsp>.ldin{flex-direction:row;padding:2px 5px 3px!important;font-size:11.5px!important;line-height:14px!important;border-radius:5px;max-width:calc(100% - 2px)} tr.s69sub>td.dname:not([rowspan]) .ldin .ldb{display:none!important} tr.s69sub>td.dname{text-overflow:clip!important;overflow:visible!important} tr.s69sub>td.dname:not([rowspan]) .ldin~i.s69lb{position:relative;top:-6px;margin-left:-4px;font-size:8px;padding:0 3px;line-height:1.3;z-index:2} } </style>
+<style>/*[s71][s72]*/#sched-inner table.ft tr.s69sub>td.dname{position:relative;white-space:nowrap;vertical-align:middle} tr.s69sub>td.dname:not([rowspan]).ldsp>.ldph{display:none!important} tr.s69sub>td.dname:not([rowspan]) .ldin,tr.s69sub>td.dname:not([rowspan]).ldsp>.ldin{position:static!important;display:inline-flex!important;flex-direction:column;align-items:center;justify-content:center;min-height:0!important;height:auto;padding:2px 7px 4px!important;margin:1px auto;border-radius:6px;font-size:13px!important;line-height:14px!important;vertical-align:middle;max-width:100%;box-sizing:border-box} tr.s69sub>td.dname:not([rowspan]) .ldin .ldb{margin:1px 0 0!important;line-height:9px!important;display:block} tr.s69sub>td.dname:not([rowspan]) .ldin .ldb .ldg{font-size:7px!important;line-height:9px!important;padding:0 4px!important;letter-spacing:.2px!important;border-radius:3px} tr.s69sub>td.dname:not([rowspan]) .ldin~i.s69lb{margin-left:3px;vertical-align:middle} @media (max-width:820px){ tr.s69sub>td.dname:not([rowspan]) .ldin,tr.s69sub>td.dname:not([rowspan]).ldsp>.ldin{flex-direction:row;padding:2px 5px 3px!important;font-size:11.5px!important;line-height:14px!important;border-radius:5px;max-width:calc(100% - 20px)} tr.s69sub>td.dname:not([rowspan]) .ldin .ldb{display:none!important} tr.s69sub>td.dname{text-overflow:clip!important;overflow:visible!important} tr.s69sub>td.dname:not([rowspan]) .ldin~i.s69lb{position:static;margin-left:3px;vertical-align:middle} } </style>
 <script>/*[s69] 스케줄 표 셀 통합*/
 /* [s69] 스케줄 표 — 셀 통합 방식 (모든 앱 공통) : 표 다운로드 / 표 올리기 */
 (function(){
